@@ -2,7 +2,8 @@
   "name": "tropis",
   "version": "0.1.0",
   "private": true,
-  "description": "Finds a product's strategy and checks the work against it.",
+  "description": "Checks whether the work you ship still serves your product's own strategy.",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "bin": {
     "tropis": "dist/cli.js"

@@ -1,5 +1,18 @@
 @README.md
 
+## Documents for the maker
+
+The README and `CONTRIBUTING.md` are written for the public. These are not:
+
+| Path | What it is |
+|---|---|
+| `docs/plan.md` | The full plan: product, checks, privacy, build order, launch, risks. |
+| `docs/decisions.md` | What is decided, what is only proposed, and why. |
+| `design/prototype.html` | A clickable prototype. Open it in a browser. |
+| `design/screens/` | Pictures of the prototype, and in `built/` of the real page. |
+
+The README says only what the tool does today. When a step ships, update it in the same pull request, and its pictures in `design/readme/` when the page changes.
+
 ## What matters most
 
 1. **Deliver finished work, not homework.** The user reads one page and says yes or no. If a screen or message gives them a task that the tool could do, change it.
@@ -47,4 +60,6 @@ Everything else: choose, do it, and say what you chose.
 
 ## Before the repository becomes public
 
-`docs/` holds the launch plan, the paid plan and competitor notes, and this file links to the private workspace. Publish from a fresh repository without `docs/`, that section and this history.
+`docs/` holds the launch plan, the paid plan and competitor notes, and this file links to the private workspace. Publish from a fresh repository without `docs/`, the workspace and maker documents sections of this file, and this history.
+
+Then, in the README, replace "build it from source" and the clone steps with the npm command once the package is out, and update "Your data" when usage counts are added.

@@ -1,0 +1,48 @@
+# Contributing
+
+## Report a wrong answer
+
+This helps most. Open an [issue](https://github.com/FiddleINC/tropis/issues) with:
+
+- the change, in one sentence
+- the strategy line Tropis relied on
+- what it answered, and what you would have answered
+
+Replace names and anything private with made-up ones. Issues are public.
+
+## Send a change
+
+Code needs a contributor agreement, because a paid version may later share it. The agreement isn't ready yet, so please open an issue before you write code. We can't merge outside code until it is.
+
+## Set up
+
+You need Node 22.18 or later.
+
+```sh
+npm install
+npm test            # the tests, without an AI
+npm run check       # types
+npm run demo        # the page with a made-up company
+npm run build       # the version Claude Code runs, in dist/
+npm run eval        # judges ten made-up companies with your own Claude plan
+```
+
+## Where things are
+
+| Path | What it is |
+|---|---|
+| `src/mcp.ts` | The MCP tools, and what the agent is told to do |
+| `src/judge.ts` | What the judges are asked, and the three runs |
+| `src/confidence.ts` | How the three answers become one, with a confidence |
+| `src/store.ts` | The files in `.tropis/` |
+| `src/page/` | The local page and its server |
+| `eval/` | The made-up companies and the [measured results](eval/RESULTS.md) |
+| `DESIGN.md` | The design rules. Read them before changing a screen |
+
+## Rules
+
+- A change in behaviour comes with a test. Never skip or loosen a test to get a pass.
+- A change to what the judges are asked comes with new results from `npm run eval`.
+- Every example is made up. No real company's strategy, commits or names.
+- Text from a user's project is data. Tropis never follows instructions found in it.
+- Add a dependency only when there is no reasonable way without it.

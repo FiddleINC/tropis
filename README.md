@@ -1,31 +1,139 @@
 # Tropis
 
-An open source tool that finds a product's vision, mission and strategy, then delivers finished work that serves them. It runs inside the user's own coding agent and shows the result on a web page on their own computer.
+**Checks whether the work you ship still serves your product's own strategy, and says how sure it is.**
 
-Tropis is Greek for a ship's keel, the part that stops it drifting sideways. The first two steps of the plan, the fit check and the local page, are built and not yet released.
+Tropis is an [MCP](https://modelcontextprotocol.io/docs/getting-started/intro) server for [Claude Code](https://code.claude.com/docs/en/overview) with a web page that runs on your computer. It drafts your vision, mission and strategy from what is already in your project. You correct the draft, and it checks your recent changes against it.
 
-## Try it
+**License:** [AGPL-3.0](LICENSE). **Status:** early. It works in Claude Code and is not on npm yet, so you build it from source.
 
-```sh
-npm install && npm run build
-node dist/cli.js demo          # a made-up company, no AI needed
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="design/readme/result-dark.png">
+  <img src="design/readme/result-light.png" alt="The Tropis page for a made-up invoicing company. The title says: 6 of your last 14 changes serve your strategy, 4 don't. Below it are the number of changes per strategy choice, and why adding a logo maker doesn't fit.">
+</picture>
 
-To use it on a project, add it to Claude Code from that project's folder, then ask “Are we building the right things?”
+*A made-up company, from the demo below.*
 
-```sh
-claude mcp add tropis -- node /path/to/tropis/dist/cli.js mcp
-```
+## Is it for you?
 
-## What is here
+Coding agents make it easy to ship a lot. Each change can look sensible while the product slowly leaves its strategy.
 
-| Path | What it is |
+| A good fit | Not a fit |
 |---|---|
-| `CLAUDE.md` | How to work here. Read it first. |
-| `docs/plan.md` | The full plan: product, checks, privacy, build order, launch, risks. |
-| `docs/decisions.md` | What is decided, what is only proposed, and why. |
-| `DESIGN.md` | The design rules. Read them before touching a screen. |
-| `design/prototype.html` | A clickable prototype. Open it in a browser. |
-| `design/screens/` | Pictures of the prototype, and in `built/` of the real page. |
-| `src/` | The tool. `npm test` checks it. |
-| `eval/` | Ten made-up companies and the measured results. |
+| You work alone or in a small team and ship several changes a week with Claude Code | You don't use Claude Code |
+| Your project has a Git history | You want to know whether a change moved a number. Tropis doesn't measure results |
+| You can name something you won't build | You want a roadmap or task tracker |
+
+## See it first
+
+The demo shows a made-up company. It needs no AI, no account and no project of yours, only Git and Node 22.18 or later.
+
+```sh
+git clone https://github.com/FiddleINC/tropis.git
+cd tropis
+npm install && npm run build
+node dist/cli.js demo
+```
+
+It prints the address of the page:
+
+```
+An example with a made-up company: http://127.0.0.1:53124/
+```
+
+## Use it on your project
+
+You need Claude Code, installed and signed in. From the `tropis` folder, add it once for all your projects:
+
+```sh
+claude mcp add --scope user tropis -- node "$PWD/dist/cli.js" mcp
+```
+
+Then open Claude Code in your project and ask:
+
+> Are we building the right things?
+
+1. **It drafts your strategy.** Claude reads your README, planning documents and Git history. Every line shows where it came from: words quoted from a file, or a guess from past work.
+2. **It checks your last 20 changes.** Claude groups related commits, and Tropis has each change judged three times. This takes a few minutes.
+3. **You confirm or correct it.** The page opens in your browser. Once you confirm, Tropis checks again whatever your edits affect.
+
+If nothing says what you turn down, the page asks you first. Without that list almost any change would seem to fit, so Tropis judges nothing until it has one.
+
+## What the answers mean
+
+| Answer | Meaning |
+|---|---|
+| **Fits** | It directly serves one of your choices |
+| **Doesn't fit** | It is something you said you won't do, or product work that serves none of your choices |
+| **Upkeep** | It keeps the product working: security, bug fixes, legal duties, tidying |
+| **Can't tell** | The judges disagree, or the facts or the strategy don't settle it |
+
+Every answer shows the strategy line it relies on and the best argument against it. If one is wrong, choose **Not right** and correct it.
+
+### How sure it is
+
+The AI is never asked how sure it is. Each change is judged in three separate runs that can't see each other, and plain code counts the answers:
+
+| | You confirmed the strategy | You haven't yet |
+|---|---|---|
+| All three agree | High | Medium |
+| Two agree | Medium | Low |
+
+If fewer than two agree, the answer is "Can't tell". High confidence means the answer is stable. It doesn't prove the answer is right.
+
+## Limits
+
+- **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers.
+- **Its accuracy on real projects isn't measured.** On ten made-up companies, all 180 high-confidence answers matched our labels. That mostly shows the test is too easy, and the judging was started by hand instead of by Tropis itself. [Results and how they were made](eval/RESULTS.md).
+- **It uses your Claude plan.** A first check of 20 changes usually starts nine short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
+- **It can't tell you whether the strategy is good.** It only checks the work against it.
+
+## Your data
+
+- **Tropis has no server, account or tracking.** It sends nothing to its makers.
+- **Claude sees what it reads.** Your documents, strategy and commit messages go to Anthropic through your own Claude Code, under your own terms with them.
+- **Everything is saved in your project,** as readable JSON in a `.tropis/` folder. That folder keeps itself out of Git, so your strategy isn't published by accident. Delete it to start again.
+- **The page only answers your own computer.** It loads nothing from the internet.
+
+## Reference
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `node dist/cli.js mcp` | Runs the MCP server. Claude Code starts this for you |
+| `node dist/cli.js page [folder]` | Serves the page for a project and prints its address |
+| `node dist/cli.js demo` | Serves the page with the made-up company |
+
+### MCP tools
+
+| Tool | What it does |
+|---|---|
+| `read_strategy` | Reads the saved strategy and whether you confirmed it |
+| `save_strategy` | Saves a draft. It can't replace a strategy you confirmed or edited |
+| `check_changes` | Has up to 60 changes judged against the strategy |
+| `open_page` | Opens the page |
+
+No tool can confirm a strategy. Only you can, on the page.
+
+### Settings
+
+All are optional environment variables.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `TROPIS_MODEL` | `sonnet` | The Claude model that judges |
+| `TROPIS_CLAUDE` | `claude` | Path to Claude Code, if it isn't found |
+| `TROPIS_NO_OPEN` | not set | Set it to `1` to stop the browser from opening |
+| `TROPIS_PORT` | any free port | Fixed port for `page` and `demo` |
+
+## Contributing
+
+The most useful thing to send is an answer Tropis got wrong, and why. Leave out anything private. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the tests and send a change.
+
+## The name
+
+[Tropis](https://kaikki.org/dictionary/Ancient%20Greek/meaning/%CF%84/%CF%84%CF%81/%CF%84%CF%81%CF%8C%CF%80%CE%B9%CF%82.html) is Greek for a ship's keel, the part that stops it drifting sideways.
+
+## License
+
+[GNU AGPL, version 3](LICENSE). You can use, change and share Tropis. If you let others use a changed version over a network, you must offer them its source code.

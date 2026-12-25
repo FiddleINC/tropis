@@ -15,6 +15,7 @@
 | Learning | Release it, post about it and learn from the reaction. No interviews first. |
 | Usage counts | The maker needs to see how people use it. |
 | Name | Tropis, Greek for a ship's keel. Trademarks still need checking before it is used in public. tropis.com and tropis.ai are taken, tropis.dev and tropis.io were free on 25 December 2026. |
+| Licence | AGPL, version 3, with a contributor agreement. The paid version can share the code. The agreement still has to be written. |
 | Design | It is key, with work on Dribbble as the reference. |
 
 ## Proposed, not approved yet
@@ -24,7 +25,6 @@
 | Strategy, fit and predictions in the first release, results in the second | Predictions take weeks to come due, so results can follow. The owner was asked whether they want both halves at once and said to start. |
 | Small changes ship by themselves only after the user turns that on | Removals, prices and customer data always wait for a yes. |
 | Usage counts only after the user says yes, sent to PostHog in the EU | A tool that reads strategies loses trust if it reports quietly. |
-| AGPL licence with a contributor agreement | Others can use it, and the paid version can share the code. |
 | The tool starts each of the three runs itself, as a fresh Claude Code with no tools or settings (model: Sonnet) | The agent that built the work can't steer the judge. The page can also re-check after an edit. |
 | `.tropis/` keeps itself out of Git | A strategy can't reach a public repository by accident. |
 | "You agreed with 26 of 30" counts only answers marked Right or changed | Counting silence as agreement would inflate the number. |
