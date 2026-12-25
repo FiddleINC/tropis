@@ -1,0 +1,33 @@
+{
+  "name": "tropis",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Finds a product's strategy and checks the work against it.",
+  "type": "module",
+  "bin": {
+    "tropis": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/page/index.html dist/page/",
+    "check": "tsc -p tsconfig.json",
+    "test": "node --test test/*.test.ts",
+    "demo": "node src/cli.ts demo",
+    "eval": "node eval/run.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^6.0.0",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}
