@@ -74,12 +74,11 @@ test("a won't do section the draft never quoted is reported, from anywhere in th
   assert.deepEqual(store.unread(), []);
 });
 
-test("a new draft keeps what the owner already corrected on the page", () => {
+test("once the owner has edited a draft, the agent cannot replace it", () => {
   const store = new Store(project());
   store.saveDraft(draft());
-  store.editLine("c2", "Get paid within a week", { fromToday: false });
-  store.editLine("w+", "Payroll", { fromToday: false });
   store.saveDraft(draft());
-  assert.equal(store.current()!.choices[1].text, "Get paid within a week");
-  assert.deepEqual(store.current()!.wontDo.map((w) => w.text), ["Design tools", "Payroll"]);
+  store.editLine("w1", "", { fromToday: false });
+  assert.throws(() => store.saveDraft(draft()), /owner has edited/);
+  assert.deepEqual(store.current()!.wontDo, []);
 });

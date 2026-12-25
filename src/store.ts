@@ -46,6 +46,8 @@ export class Store {
 
   saveDraft(draft: Draft): Strategy {
     if (this.current()?.confirmed) throw new Error("This strategy is already confirmed. Only its owner changes it, on the page.");
+    // Every change made on the page leaves this file. After that the draft is the owner's, removals included.
+    if (existsSync(join(this.dir, "strategy.undo.json"))) throw new Error("The owner has edited this draft on the page, so it can't be replaced. Tell them what you found and they can add it there.");
     if (draft.choices.length < 3 || draft.choices.length > 5) throw new Error("A strategy needs three to five choices.");
     const line = (name: string, id: string, from: Omit<Line, "id">): Line => {
       if (!from.text.trim()) throw new Error(`${name} is empty.`);
@@ -61,17 +63,6 @@ export class Store {
       wontDo: draft.wontDo.map((w, i) => line(`Won't do ${i + 1}`, `w${i + 1}`, w)),
       number: line("Main number", "n", draft.number),
     };
-    // A new draft never undoes what the owner typed on the page.
-    const before = this.current();
-    if (before) {
-      for (const key of ["vision", "mission", "challenge", "number"] as const) {
-        if (before[key].source.kind === "you") strategy[key] = before[key];
-      }
-      strategy.choices = strategy.choices.map((c) => before.choices.find((old) => old.id === c.id && old.source.kind === "you") ?? c);
-      const typed = before.wontDo.filter((w) => w.source.kind === "you");
-      strategy.wontDo = [...strategy.wontDo, ...typed.filter((t) => !strategy.wontDo.some((w) => flat(w.text) === flat(t.text)))]
-        .map((w, i) => ({ ...w, id: `w${i + 1}` }));
-    }
     this.write("strategy.json", [strategy]);
     return strategy;
   }
