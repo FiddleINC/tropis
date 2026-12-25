@@ -78,14 +78,15 @@ test("the founder's answer wins, both are kept, and the score shows after 30", a
   const { store } = setup(Array.from({ length: 30 }, (_, i) => `Change ${i}`));
   await check(store, fakeRunner(() => ({ verdict: "fits" })));
   const ids = view(store).changes.map((c) => c.id);
-  ids.slice(0, 29).forEach((id) => store.judgeAnswer(id, "right"));
+  const keys = view(store).changes.map((c) => c.key);
+  keys.slice(0, 29).forEach((key) => store.judgeAnswer(key, "right", "fits"));
   assert.equal(view(store).score, null);
-  store.judgeAnswer(ids[29], "doesnt_fit");
+  store.judgeAnswer(keys[29], "doesnt_fit", "fits");
   const after = view(store);
   assert.deepEqual(after.score, { agreed: 29, of: 30 });
   const changed = after.changes.find((c) => c.id === ids[29])!;
   assert.deepEqual([changed.verdict, changed.toolVerdict], ["doesnt_fit", "fits"]);
-  store.judgeAnswer(ids[29], null);
+  store.judgeAnswer(keys[29], null);
   assert.equal(view(store).changes.find((c) => c.id === ids[29])!.verdict, "fits");
 });
 
@@ -93,4 +94,25 @@ test("fitting the mission alone is not enough, a choice must be quoted", async (
   const { store } = setup(["One"]);
   await check(store, fakeRunner(() => ({ verdict: "fits", line: "m", quote: draft().mission.text })));
   assert.equal(view(store).changes[0].verdict, "cant_tell");
+});
+
+test("a new answer does not inherit what the founder said about the old one", async () => {
+  const { store } = setup(["One"]);
+  await check(store, fakeRunner(() => ({ verdict: "fits" })));
+  store.judgeAnswer(view(store).changes[0].key, "right", "fits");
+  store.editLine("c1", "Sell only to large firms", { fromToday: false });
+  await check(store, fakeRunner(() => ({ verdict: "doesnt_fit" })));
+  const change = view(store).changes[0];
+  assert.deepEqual([change.verdict, change.mark], ["doesnt_fit", null]);
+});
+
+test("work judged by an earlier direction is not counted for the new one", async () => {
+  const { store } = setup([]);
+  store.saveChanges([{ title: "Old work", commits: [], date: "2000-01-01" }]);
+  store.confirm();
+  await check(store, fakeRunner(() => ({ verdict: "fits" })));
+  assert.equal(view(store).strategy!.choices[0].count, 1);
+  store.editLine("c1", "Only enterprise sales now", { fromToday: true, today: "2099-01-01" });
+  assert.equal(view(store).strategy!.choices[0].count, 0);
+  assert.equal(view(store).earlier, 1);
 });

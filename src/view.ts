@@ -16,7 +16,7 @@ const shown = (line: Line) => ({ id: line.id, text: line.text, ...label(line) })
 /** What the page shows. Confidence is worked out here, every time, from the stored runs. */
 export function view(store: Store) {
   const strategy = store.current();
-  if (!strategy) return { strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0 };
+  if (!strategy) return { strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0 };
   const answers = store.answers();
   const marks = store.marks();
   const textOf = (s: Strategy, id: string | null) => [s.mission, ...s.choices, ...s.wontDo].find((l) => l.id === id)?.text ?? null;
@@ -24,13 +24,14 @@ export function view(store: Store) {
   const changes = store.changes().map((change) => {
     let s = store.forDate(change.date)!;
     if (!s.wontDo.length) s = strategy;
-    const runs = Object.values(answers[fitKey(change, s)] ?? {});
+    const key = fitKey(change, s);
+    const runs = Object.values(answers[key] ?? {});
     const decision = decide(runs, () => s.confirmed);
     const toolVerdict = (decision?.verdict ?? null) as FitVerdict | null;
-    const mark = marks[change.id] ?? null;
+    const mark = marks[key]?.mark ?? null;
     const overruled = decision && mark && mark !== "right" && mark !== toolVerdict;
     return {
-      id: change.id, title: change.title, date: change.date,
+      id: change.id, key, title: change.title, date: change.date,
       verdict: overruled ? (mark as FitVerdict) : toolVerdict,
       toolVerdict,
       confidence: (decision?.confidence ?? null) as Confidence | null,
@@ -42,18 +43,21 @@ export function view(store: Store) {
     };
   });
 
+  // Choice ids are reused between versions, so work counts for a choice only if its words were the ones judged.
+  const fitting = changes.filter((c) => c.verdict === "fits" && c.toolVerdict === "fits");
   const choices = strategy.choices.map((choice) => {
     const mission = decide(Object.values(answers[missionKey(choice.text, strategy)] ?? {}), () => strategy.confirmed);
     return {
       ...shown(choice),
       // Only a fit the founder can see counts, so an overruled answer moves out of its choice.
-      count: changes.filter((c) => c.verdict === "fits" && c.lineId === choice.id && c.toolVerdict === "fits").length,
+      count: fitting.filter((c) => c.lineId === choice.id && c.line === choice.text).length,
       offMission: mission ? mission.verdict !== "serves" : false,
     };
   });
+  const earlier = fitting.length - choices.reduce((sum, c) => sum + c.count, 0);
 
-  const marked = changes.filter((c) => c.mark);
-  const score = marked.length >= 30 ? { agreed: marked.filter((c) => c.mark === "right" || c.mark === c.toolVerdict).length, of: marked.length } : null;
+  const all = Object.values(marks);
+  const score = all.length >= 30 ? { agreed: all.filter((m) => m.mark === "right" || m.mark === m.said).length, of: all.length } : null;
 
   return {
     strategy: {
@@ -65,6 +69,7 @@ export function view(store: Store) {
     changes,
     needsWontDo: !strategy.wontDo.length,
     score,
+    earlier,
     waiting: strategy.wontDo.length ? changes.filter((c) => !c.verdict).length : 0,
   };
 }

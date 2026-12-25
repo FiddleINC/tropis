@@ -148,11 +148,12 @@ export class Store {
     this.write("answers.json", all);
   }
 
-  marks(): Record<string, Mark> { return this.read("marks.json", {}); }
-  judgeAnswer(changeId: string, mark: Mark | null) {
+  /** What the owner said, kept with the answer they saw. A new answer starts without it. */
+  marks(): Record<string, { mark: Mark; said: FitVerdict }> { return this.read("marks.json", {}); }
+  judgeAnswer(key: string, mark: Mark | null, said?: FitVerdict) {
     const all = this.marks();
-    if (mark) all[changeId] = mark;
-    else delete all[changeId];
+    if (mark && said) all[key] = { mark, said };
+    else delete all[key];
     this.write("marks.json", all);
   }
 }

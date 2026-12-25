@@ -89,7 +89,9 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
       } else if (path === "/api/answer") {
         const mark = input.mark === null ? null : String(input.mark);
         if (mark !== null && !MARKS.includes(mark)) return json(400, { error: "Unknown answer." });
-        store.judgeAnswer(String(input.id), mark as Mark | null);
+        const answer = view(store).changes.find((c) => c.key === input.key);
+        if (!answer?.toolVerdict) return json(409, { error: "This answer has changed. Reload the page." });
+        store.judgeAnswer(answer.key, mark as Mark | null, answer.toolVerdict);
       } else if (path === "/api/undo") {
         store.undo();
         if (store.current()?.confirmed) inBackground();

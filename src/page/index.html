@@ -157,9 +157,9 @@ function answer(c) {
   if (c.mark) {
     const changed = c.mark !== "right" && c.mark !== c.toolVerdict;
     return h("div", { class: "row" }, h("span", null, changed ? `You changed this. Tropis said “${WORDS[c.toolVerdict]}”.` : "You agreed."),
-      button("Undo", "unmark-" + c.id, () => send("/api/answer", { id: c.id, mark: null }), "txt"));
+      button("Undo", "unmark-" + c.id, () => send("/api/answer", { key: c.key, mark: null }), "txt"));
   }
-  const mark = (value) => send("/api/answer", { id: c.id, mark: value }, "Saved.", () => send("/api/answer", { id: c.id, mark: null }));
+  const mark = (value) => send("/api/answer", { key: c.key, mark: value }, "Saved.", () => send("/api/answer", { key: c.key, mark: null }));
   if (correcting === c.id) return h("div", { class: "row" }, h("span", null, "It should be"), Object.keys(WORDS).filter((v) => v !== c.toolVerdict).map((v) => button(WORDS[v], v + c.id, () => mark(v))), button("Cancel", "nocorrect" + c.id, () => { correcting = null; render(); }, "txt"));
   return h("div", { class: "row" }, button("Right", "right-" + c.id, () => mark("right")), button("Not right", "wrong-" + c.id, () => { correcting = c.id; render(); }));
 }
@@ -202,6 +202,7 @@ function workView() {
         }, "go"))) : null,
       S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h3", null, complete ? "Where the work went" : "Where the work went so far"), h("ul", null,
         s.choices.map((c) => h("li", { class: "ln has" }, h("p", { class: "name" }, c.text), pips(c.count), h("span"))),
+        S.earlier ? h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, "Fit an earlier direction"), pips(S.earlier), h("span")) : null,
         [["Fixes and upkeep", "upkeep"], ["Outside the strategy", "doesnt_fit"], ["Can’t tell", "cant_tell"]].map(([name, v]) => h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, name), pips(count(v), v), h("span")))),
         complete && least && least.count <= 1 ? h("p", null, `“${least.text}” ${least.count ? "had only one change" : "had no work"}.`) : null) : null,
       S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h3", null, "Every change"),
