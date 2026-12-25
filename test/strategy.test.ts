@@ -62,3 +62,24 @@ test("undo puts the last strategy change back, confirming included", () => {
   store.undo();
   assert.equal(store.current()!.choices[0].text, "Make the first invoice effortless");
 });
+
+test("a won't do section the draft never quoted is reported, from anywhere in the document", () => {
+  const plan = "# Plan\n" + "Details.\n".repeat(200) + "## Explicitly outside the first version\n\n- Payroll\n- A mobile app\n\n## Next\n";
+  const store = new Store(project({ "plan.md": plan }));
+  store.saveDraft(draft());
+  assert.deepEqual(store.unread(), ["plan.md, line 202: Explicitly outside the first version"]);
+  const fuller = draft();
+  fuller.wontDo.push({ text: "Payroll", source: { kind: "written", file: "plan.md", quote: "- Payroll" } });
+  store.saveDraft(fuller);
+  assert.deepEqual(store.unread(), []);
+});
+
+test("a new draft keeps what the owner already corrected on the page", () => {
+  const store = new Store(project());
+  store.saveDraft(draft());
+  store.editLine("c2", "Get paid within a week", { fromToday: false });
+  store.editLine("w+", "Payroll", { fromToday: false });
+  store.saveDraft(draft());
+  assert.equal(store.current()!.choices[1].text, "Get paid within a week");
+  assert.deepEqual(store.current()!.wontDo.map((w) => w.text), ["Design tools", "Payroll"]);
+});

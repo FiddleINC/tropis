@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import type { Answer, Change, Draft, FitVerdict, Line, NewChange, Source, Strategy } from "./types.ts";
 
@@ -8,6 +8,7 @@ export type Mark = "right" | FitVerdict;
 
 export const today = () => new Date().toLocaleDateString("sv-SE");
 export const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
+const TURNS_DOWN = /\b(out of scope|outside|won['’]?t|will not|do not|does not|don['’]t|not (yet|doing|building|included)|non-?goals?|excluded|later)\b/i;
 const flat = (text: string) => text.replace(/[*_`>#]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 /** Everything the tool keeps, as readable files in the project's .tropis folder. */
@@ -60,8 +61,42 @@ export class Store {
       wontDo: draft.wontDo.map((w, i) => line(`Won't do ${i + 1}`, `w${i + 1}`, w)),
       number: line("Main number", "n", draft.number),
     };
+    // A new draft never undoes what the owner typed on the page.
+    const before = this.current();
+    if (before) {
+      for (const key of ["vision", "mission", "challenge", "number"] as const) {
+        if (before[key].source.kind === "you") strategy[key] = before[key];
+      }
+      strategy.choices = strategy.choices.map((c) => before.choices.find((old) => old.id === c.id && old.source.kind === "you") ?? c);
+      const typed = before.wontDo.filter((w) => w.source.kind === "you");
+      strategy.wontDo = [...strategy.wontDo, ...typed.filter((t) => !strategy.wontDo.some((w) => flat(w.text) === flat(t.text)))]
+        .map((w, i) => ({ ...w, id: `w${i + 1}` }));
+    }
     this.write("strategy.json", [strategy]);
     return strategy;
+  }
+
+  /** Headings that sound like a "won't do" list which no line of the draft quotes. Agents often stop reading early. */
+  unread(): string[] {
+    const quoted = (this.current()?.wontDo ?? []).flatMap((w) => (w.source.kind === "written" ? [w.source] : []));
+    const files = [".", "docs"].flatMap((folder) => {
+      const path = join(this.root, folder);
+      if (!existsSync(path)) return [];
+      return readdirSync(path, { withFileTypes: true }).filter((f) => f.isFile() && /\.(md|mdx|txt)$/i.test(f.name)).map((f) => join(folder, f.name));
+    });
+    return files.slice(0, 40).flatMap((file) => {
+      const path = join(this.root, file);
+      if (statSync(path).size > 2_000_000) return [];
+      const lines = readFileSync(path, "utf8").split("\n");
+      return lines.flatMap((text, i) => {
+        const heading = /^(#{1,6})\s+(.*)/.exec(text);
+        if (!heading || !TURNS_DOWN.test(heading[2])) return [];
+        const end = lines.findIndex((l, j) => j > i && new RegExp(`^#{1,${heading[1].length}}\\s`).test(l));
+        const section = flat(lines.slice(i, end < 0 ? undefined : end).join("\n"));
+        const used = quoted.some((q) => resolve(this.root, q.file) === path && section.includes(flat(q.quote)));
+        return used ? [] : [`${file}, line ${i + 1}: ${heading[2].trim()}`];
+      });
+    }).slice(0, 10);
   }
 
   private verify(name: string, source: Source) {
@@ -131,7 +166,9 @@ export class Store {
           throw new Error(`There is no commit ${sha}.`);
         }
       });
-      const facts = [change.note?.trim().slice(0, 600), ...commits.map((c) => c.text)].filter(Boolean).join("\n\n").slice(0, 4000);
+      const shared = changes.some((other) => other !== change && other.title !== change.title && other.commits.some((c) => change.commits.includes(c)));
+      const part = shared ? `This commit holds other work too. Judge only: ${change.title.trim()}` : "";
+      const facts = [part, change.note?.trim().slice(0, 600), ...commits.map((c) => c.text)].filter(Boolean).join("\n\n").slice(0, 4000);
       const date = commits.map((c) => c.date).sort().at(-1) ?? change.date ?? today();
       const title = change.title.trim().slice(0, 160);
       // Everything that tells two changes apart is in the id, so one never receives the other's answers.

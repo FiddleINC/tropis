@@ -134,3 +134,13 @@ test("changes that differ only in their notes or titles are judged separately", 
   assert.equal(changes.length, 4);
   assert.deepEqual(changes.map((c) => c.verdict), ["fits", "fits", "fits", "fits"]);
 });
+
+test("when two changes share a commit, the judge is told which part each one is", async () => {
+  const { dir, store } = setup([]);
+  const sha = commit(dir, "Add reminders and a logo maker", "b.ts");
+  store.saveChanges([{ title: "Reminders", commits: [sha] }, { title: "Logo maker", commits: [sha] }]);
+  const runner = fakeRunner(() => ({ verdict: "fits" }));
+  await check(store, runner);
+  const items = runner.jobs.find((j) => j.task === "fit")!.items;
+  for (const item of items) assert.match(item.facts, new RegExp(`holds other work too. Judge only: ${item.title}`));
+});
