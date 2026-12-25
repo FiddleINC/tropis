@@ -183,3 +183,13 @@ test("correcting one of two look-alike changes leaves the other alone", async ()
   store.judgeAnswer(view(store).changes[0].key, "doesnt_fit", "fits");
   assert.deepEqual(view(store).changes.map((c) => c.verdict).sort(), ["doesnt_fit", "fits"]);
 });
+
+test("editing the main challenge asks again how each choice serves the mission", async () => {
+  const { store } = setup([]);
+  await check(store, fakeRunner(() => ({ verdict: "serves" })));
+  store.editLine("h", "Invoices go unpaid for months.", { fromToday: false });
+  const again = fakeRunner(() => ({ verdict: "does_not" }));
+  await check(store, again);
+  assert.equal(again.jobs.filter((j) => j.task === "mission").length, 3);
+  assert.equal(view(store).strategy!.choices[0].offMission, true);
+});

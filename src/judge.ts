@@ -87,7 +87,7 @@ const fitLines = (s: Strategy): JobLine[] => [
 
 /** An answer is reused while neither the change nor the strategy it was judged by has changed. */
 export const fitKey = (change: Change, s: Strategy) => hash(["fit", change.title, change.facts, s.challenge.text, fitLines(s)]);
-export const missionKey = (choice: string, s: Strategy) => hash(["mission", choice, s.mission.text]);
+export const missionKey = (choice: string, s: Strategy) => hash(["mission", choice, s.mission.text, s.challenge.text, s.company]);
 
 interface Pending { key: string; job: Omit<Job, "items" | "run">; item: Job["items"][number] }
 
