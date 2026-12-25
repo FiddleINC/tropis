@@ -8,7 +8,7 @@ export type Mark = "right" | FitVerdict;
 
 export const today = () => new Date().toLocaleDateString("sv-SE");
 export const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
-const TURNS_DOWN = /\b(out of scope|outside|won['’]?t|will not|do not|does not|don['’]t|not (yet|doing|building|included)|non-?goals?|excluded|later)\b/i;
+const TURNS_DOWN = /\b(out of scope|outside|won['’]?t|will not|do not|does not|don['’]t|not in scope|deferred|not (yet|doing|building|included)|non-?goals?|excluded|later)\b/i;
 const flat = (text: string) => text.replace(/[*_`>#]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 /** Everything the tool keeps, as readable files in the project's .tropis folder. */
@@ -70,12 +70,16 @@ export class Store {
   /** Headings that sound like a "won't do" list which no line of the draft quotes. Agents often stop reading early. */
   unread(): string[] {
     const quoted = (this.current()?.wontDo ?? []).flatMap((w) => (w.source.kind === "written" ? [w.source] : []));
-    const files = [".", "docs"].flatMap((folder) => {
-      const path = join(this.root, folder);
-      if (!existsSync(path)) return [];
-      return readdirSync(path, { withFileTypes: true }).filter((f) => f.isFile() && /\.(md|mdx|txt)$/i.test(f.name)).map((f) => join(folder, f.name));
-    });
-    return files.slice(0, 40).flatMap((file) => {
+    const files: string[] = [];
+    const look = (folder: string, depth: number) => {
+      for (const f of readdirSync(join(this.root, folder), { withFileTypes: true })) {
+        if (f.name.startsWith(".") || /^(node_modules|vendor|dist|build|target|coverage)$/.test(f.name)) continue;
+        if (f.isDirectory() && depth < 4) look(join(folder, f.name), depth + 1);
+        else if (f.isFile() && /\.(md|mdx|txt)$/i.test(f.name)) files.push(join(folder, f.name));
+      }
+    };
+    look(".", 0);
+    return files.sort().slice(0, 300).flatMap((file) => {
       const path = join(this.root, file);
       if (statSync(path).size > 2_000_000) return [];
       const lines = readFileSync(path, "utf8").split("\n");

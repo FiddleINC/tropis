@@ -48,7 +48,7 @@ if (mode === "export") {
 
 for (const [set, list] of Object.entries(sets)) {
   for (const { store } of list) {
-    const runner: Runner = mode === "report" ? async (job) => (job.task === "mission" ? [] : fromFiles(set)(job)) : claudeRunner();
+    const runner: Runner = mode === "report" ? async (job) => (job.task === "mission" ? job.items.map((i) => ({ item: i.id, verdict: "cant_tell" as const, line: null, quote: "", against: "" })) : fromFiles(set)(job)) : claudeRunner();
     await check(store, runner);
   }
 }

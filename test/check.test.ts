@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { check } from "../src/judge.ts";
+import { check, schema } from "../src/judge.ts";
 import { Store } from "../src/store.ts";
 import { view } from "../src/view.ts";
 import { commit, draft, fakeRunner, project } from "./helpers.ts";
@@ -143,4 +143,35 @@ test("when two changes share a commit, the judge is told which part each one is"
   await check(store, runner);
   const items = runner.jobs.find((j) => j.task === "fit")!.items;
   for (const item of items) assert.match(item.facts, new RegExp(`holds other work too. Judge only: ${item.title}`));
+});
+
+test("an answer labelled with the change's title still counts", async () => {
+  const { store } = setup(["One", "Two"]);
+  const good = fakeRunner(() => ({ verdict: "fits" }));
+  await check(store, async (job) => (await good(job)).map((a) => ({ ...a, item: job.items.find((i) => i.id === a.item)!.title })));
+  assert.deepEqual(view(store).changes.map((c) => c.verdict), ["fits", "fits"]);
+});
+
+test("a skipped answer is asked for again", async () => {
+  const { store } = setup(["One", "Two"]);
+  const good = fakeRunner(() => ({ verdict: "fits" }));
+  const skipped = new Set<string>();
+  await check(store, async (job) => {
+    const answers = await good(job);
+    const first = `${job.task}${job.run}`;
+    if (skipped.has(first)) return answers;
+    skipped.add(first);
+    return answers.slice(1);
+  });
+  assert.deepEqual(view(store).changes.map((c) => c.verdict), ["fits", "fits"]);
+});
+
+test("answers that never arrive are an error, not a finished check", async () => {
+  const { store } = setup(["One"]);
+  await assert.rejects(check(store, async () => []), /left .* unanswered/);
+});
+
+test("the schema only accepts the ids that were asked about", () => {
+  const job = { task: "fit" as const, run: 1, company: "x", context: "", lines: [], items: [{ id: "i1", title: "t", facts: "" }] };
+  assert.deepEqual(schema(job).properties.answers.items.properties.item, { enum: ["i1"] });
 });

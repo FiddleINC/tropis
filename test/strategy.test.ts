@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Store } from "../src/store.ts";
 import { draft, project } from "./helpers.ts";
@@ -81,4 +81,15 @@ test("once the owner has edited a draft, the agent cannot replace it", () => {
   store.editLine("w1", "", { fromToday: false });
   assert.throws(() => store.saveDraft(draft()), /owner has edited/);
   assert.deepEqual(store.current()!.wontDo, []);
+});
+
+test("won't do sections are found in deeper folders and under other headings", () => {
+  const dir = project();
+  mkdirSync(join(dir, "docs/specs/deep"), { recursive: true });
+  mkdirSync(join(dir, "node_modules/pkg"), { recursive: true });
+  writeFileSync(join(dir, "docs/specs/deep/a.md"), "## What's Not In Scope (yet)\n- x\n\n## What's Deferred\n- y\n");
+  writeFileSync(join(dir, "node_modules/pkg/README.md"), "## Out of scope\n");
+  const store = new Store(dir);
+  store.saveDraft(draft());
+  assert.deepEqual(store.unread(), ["docs/specs/deep/a.md, line 1: What's Not In Scope (yet)", "docs/specs/deep/a.md, line 4: What's Deferred"]);
 });
