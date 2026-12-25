@@ -1,0 +1,83 @@
+import { decide } from "./confidence.ts";
+import { fitKey, missionKey } from "./judge.ts";
+import { hash, type Store } from "./store.ts";
+import type { Confidence, FitVerdict, Line, Strategy } from "./types.ts";
+
+const label = (line: Line) => {
+  const s = line.source;
+  if (s.kind === "written") return { from: `From ${s.file}`, detail: `“${s.quote}”` };
+  if (s.kind === "web") return { from: `From ${s.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]}, not checked`, detail: `“${s.quote}”` };
+  if (s.kind === "guessed") return { from: "Guessed from past work", detail: s.note };
+  if (s.kind === "answered") return { from: "From your answer", detail: `“${s.quote}”` };
+  return { from: "Written by you", detail: "" };
+};
+const shown = (line: Line) => ({ id: line.id, text: line.text, ...label(line) });
+
+/** What the page shows. Confidence is worked out here, every time, from the stored runs. */
+export function view(store: Store) {
+  const strategy = store.current();
+  if (!strategy) return { strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0 };
+  const answers = store.answers();
+  const marks = store.marks();
+  const textOf = (s: Strategy, id: string | null) => [s.mission, ...s.choices, ...s.wontDo].find((l) => l.id === id)?.text ?? null;
+
+  const changes = store.changes().map((change) => {
+    let s = store.forDate(change.date)!;
+    if (!s.wontDo.length) s = strategy;
+    const judged = fitKey(change, s);
+    const runs = Object.values(answers[judged] ?? {});
+    // Look-alike changes share the judges' answers, but what the owner says is about one change.
+    const key = hash([change.id, judged]);
+    const decision = decide(runs, () => s.confirmed);
+    const toolVerdict = (decision?.verdict ?? null) as FitVerdict | null;
+    const mark = marks[key]?.mark ?? null;
+    const overruled = decision && mark && mark !== "right" && mark !== toolVerdict;
+    return {
+      id: change.id, key, title: change.title, date: change.date,
+      verdict: overruled ? (mark as FitVerdict) : toolVerdict,
+      toolVerdict,
+      confidence: (decision?.confidence ?? null) as Confidence | null,
+      lineId: decision?.line ?? null,
+      line: textOf(s, decision?.line ?? null),
+      against: decision?.against ?? "",
+      runs: runs.map((r) => r.verdict as FitVerdict),
+      mark: decision ? mark : null,
+    };
+  });
+
+  // Choice ids are reused between versions, so work counts for a choice only if its words were the ones judged.
+  const fitting = changes.filter((c) => c.verdict === "fits" && c.toolVerdict === "fits");
+  const choices = strategy.choices.map((choice) => {
+    const mission = decide(Object.values(answers[missionKey(choice.text, strategy)] ?? {}), () => strategy.confirmed);
+    return {
+      ...shown(choice),
+      // Only a fit the founder can see counts, so an overruled answer moves out of its choice.
+      count: fitting.filter((c) => c.lineId === choice.id && c.line === choice.text).length,
+      offMission: mission ? mission.verdict !== "serves" : false,
+    };
+  });
+  const earlier = fitting.length - choices.reduce((sum, c) => sum + c.count, 0);
+
+  // The owner can say a change fits without saying which choice, so it gets a row of its own.
+  const yours = changes.filter((c) => c.verdict === "fits" && c.toolVerdict !== "fits").length;
+
+  const all = Object.values(marks);
+  const score = all.length >= 30 ? { agreed: all.filter((m) => m.mark === "right" || m.mark === m.said).length, of: all.length } : null;
+
+  return {
+    strategy: {
+      company: strategy.company, confirmed: strategy.confirmed, version: strategy.version, date: strategy.date,
+      vision: shown(strategy.vision), mission: shown(strategy.mission), challenge: shown(strategy.challenge), number: shown(strategy.number),
+      choices, wontDo: strategy.wontDo.map(shown),
+      history: store.versions().slice(1).map((s) => ({ date: s.date, reason: s.reason })),
+    },
+    changes,
+    needsWontDo: !strategy.wontDo.length,
+    score,
+    earlier,
+    yours,
+    waiting: strategy.wontDo.length ? changes.filter((c) => !c.verdict).length : 0,
+  };
+}
+
+export type View = ReturnType<typeof view>;

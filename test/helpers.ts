@@ -1,0 +1,59 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Draft } from "../src/types.ts";
+import type { Job, Runner, RawAnswer } from "../src/judge.ts";
+
+export function project(files: Record<string, string> = {}): string {
+  const dir = mkdtempSync(join(tmpdir(), "tropis-test-"));
+  for (const [name, text] of Object.entries({ "README.md": README, ...files })) writeFileSync(join(dir, name), text);
+  return dir;
+}
+
+export function commit(dir: string, message: string, file: string): string {
+  const git = (...args: string[]) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { encoding: "utf8" }).trim();
+  git("init", "-q");
+  writeFileSync(join(dir, file), message);
+  git("add", file);
+  git("commit", "-q", "-m", message);
+  return git("rev-parse", "HEAD");
+}
+
+export const README = `# Ledgerly
+Every freelancer gets paid on time.
+We help people who work alone send a correct invoice in two minutes.
+We will not build design tools.
+`;
+
+const written = (quote: string) => ({ kind: "written" as const, file: "README.md", quote });
+const guessed = { kind: "guessed" as const, note: "Most commits are about this." };
+
+export const draft = (): Draft => ({
+  company: "Ledgerly",
+  vision: { text: "Every freelancer gets paid on time.", source: written("Every freelancer gets paid on time.") },
+  mission: { text: "Help people who work alone send a correct invoice in two minutes.", source: written("send a correct invoice in two minutes") },
+  challenge: { text: "New users give up before the first invoice.", source: guessed },
+  choices: [
+    { text: "Make the first invoice effortless", source: guessed },
+    { text: "Get invoices paid faster", source: guessed },
+    { text: "Stay simple enough for one person", source: guessed },
+  ],
+  wontDo: [{ text: "Design tools", source: written("We will not build design tools.") }],
+  number: { text: "New users who send an invoice in their first week", source: guessed },
+});
+
+/** A judge whose verdict depends on the run number, so tests can stage agreement and disagreement. */
+export function fakeRunner(verdicts: (run: number, title: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }): Runner & { jobs: Job[] } {
+  const jobs: Job[] = [];
+  const run = (async (job: Job) => {
+    jobs.push(job);
+    return job.items.map((item) => {
+      const answer = verdicts(job.run, item.title);
+      const line = answer.verdict === "fits" ? job.lines.find((l) => l.id === "c1")! : answer.verdict === "serves" ? job.lines.find((l) => l.kind === "mission")! : answer.verdict === "doesnt_fit" ? job.lines.find((l) => l.kind === "wont")! : undefined;
+      return { item: item.id, line: line?.id ?? null, quote: line?.text ?? "", against: "It could be read the other way.", ...answer };
+    });
+  }) as Runner & { jobs: Job[] };
+  run.jobs = jobs;
+  return run;
+}

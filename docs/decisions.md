@@ -25,9 +25,15 @@
 | Small changes ship by themselves only after the user turns that on | Removals, prices and customer data always wait for a yes. |
 | Usage counts only after the user says yes, sent to PostHog in the EU | A tool that reads strategies loses trust if it reports quietly. |
 | AGPL licence with a contributor agreement | Others can use it, and the paid version can share the code. |
+| The tool starts each of the three runs itself, as a fresh Claude Code with no tools or settings (model: Sonnet) | The agent that built the work can't steer the judge. The page can also re-check after an edit. |
+| `.tropis/` keeps itself out of Git | A strategy can't reach a public repository by accident. |
+| "You agreed with 26 of 30" counts only answers marked Right or changed | Counting silence as agreement would inflate the number. |
+| Fitting the mission alone is not enough, a choice has to be quoted | Almost anything fits a broad mission. |
 
 ## Known weak points
 
 - Drift is documented in larger companies. No solid data was found for small teams. The launch tests this.
 - The rule that decides whether a change had an effect is wrong too often: 8 to 10% on made-up drifting numbers with 90 to 180 days of history. The aim is under 5%.
+- The judge reads commit messages and file names, not the code itself.
+- The known-answers test is too easy: every answer matched.
 - Finished work can be promised. Better numbers can't.

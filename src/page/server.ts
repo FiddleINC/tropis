@@ -1,0 +1,117 @@
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createServer, type IncomingMessage } from "node:http";
+import { createRequire } from "node:module";
+import { check, type Runner } from "../judge.ts";
+import type { Mark, Store } from "../store.ts";
+import { view } from "../view.ts";
+
+export interface Page {
+  url: string;
+  port: number;
+  /** Judges whatever has no answer yet. Safe to call while a check is running. */
+  check(): Promise<void>;
+  idle(): Promise<void>;
+  close(): void;
+}
+
+const MARKS = ["right", "fits", "doesnt_fit", "upkeep", "cant_tell"];
+
+async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
+  let text = "";
+  for await (const chunk of req) {
+    text += chunk;
+    if (text.length > 10_000) throw new Error("Too long.");
+  }
+  return JSON.parse(text || "{}");
+}
+
+export async function servePage(store: Store, runner: Runner, port = 0): Promise<Page> {
+  const token = randomBytes(24).toString("hex");
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8").replace("__TOKEN__", token);
+  // The font ships with the tool, so opening the page tells no other server anything.
+  const font = readFileSync(createRequire(import.meta.url).resolve("@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"));
+
+  let running: Promise<void> | null = null;
+  let again = false;
+  let problem = "";
+  const run = (): Promise<void> => {
+    if (running) {
+      again = true;
+      return running;
+    }
+    problem = "";
+    running = (async () => {
+      do {
+        again = false;
+        await check(store, runner);
+      } while (again);
+    })()
+      .catch((error: Error) => {
+        problem = error.message;
+        throw error;
+      })
+      .finally(() => (running = null));
+    return running;
+  };
+  const inBackground = () => void run().catch(() => {});
+
+  const server = createServer(async (req, res) => {
+    const reply = (status: number, type: string, content: string | Buffer) => {
+      res.writeHead(status, {
+        "content-type": type,
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      });
+      res.end(content);
+    };
+    const json = (status: number, value: unknown) => reply(status, "application/json", JSON.stringify(value));
+    try {
+      // Only this computer, and only under its own name, so another site cannot reach in through DNS.
+      const own = (server.address() as { port: number }).port;
+      if (![`127.0.0.1:${own}`, `localhost:${own}`].includes(req.headers.host ?? "")) return json(403, { error: "Refused." });
+      const path = new URL(req.url ?? "/", "http://x").pathname;
+      if (req.method === "GET") {
+        if (path === "/") return reply(200, "text/html; charset=utf-8", html);
+        if (path === "/geist.woff2") return reply(200, "font/woff2", font);
+        if (path === "/api/state") return json(200, { ...view(store), checking: !!running, problem });
+        return json(404, { error: "Not found." });
+      }
+      if (req.method !== "POST" || req.headers["x-tropis-token"] !== token) return json(403, { error: "Reload the page." });
+      const input = await body(req);
+      if (path === "/api/confirm") {
+        store.confirm();
+        inBackground();
+      } else if (path === "/api/line") {
+        store.editLine(String(input.id), String(input.text ?? ""), { fromToday: input.fromToday === true, reason: String(input.reason ?? "").slice(0, 300) });
+        if (store.current()?.confirmed) inBackground();
+      } else if (path === "/api/answer") {
+        const mark = input.mark === null ? null : String(input.mark);
+        if (mark !== null && !MARKS.includes(mark)) return json(400, { error: "Unknown answer." });
+        const answer = view(store).changes.find((c) => c.key === input.key);
+        if (!answer?.toolVerdict) return json(409, { error: "This answer has changed. Reload the page." });
+        store.judgeAnswer(answer.key, mark as Mark | null, answer.toolVerdict);
+      } else if (path === "/api/undo") {
+        store.undo();
+        if (store.current()?.confirmed) inBackground();
+      } else if (path === "/api/check") {
+        inBackground();
+      } else {
+        return json(404, { error: "Not found." });
+      }
+      return json(200, { ok: true });
+    } catch (error) {
+      return json(400, { error: (error as Error).message });
+    }
+  });
+  await new Promise<void>((resolve, reject) => server.once("error", reject).listen(port, "127.0.0.1", resolve));
+  const actual = (server.address() as { port: number }).port;
+  return {
+    url: `http://127.0.0.1:${actual}/`,
+    port: actual,
+    check: run,
+    idle: async () => { await running?.catch(() => {}); },
+    close: () => { server.close(); server.closeAllConnections(); },
+  };
+}

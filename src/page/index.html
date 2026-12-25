@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<title>Tropis</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='13' fill='%2315161a'/%3E%3Cpath d='M7 16h30c-1 5-4 9-8 9H15c-4 0-7-4-8-9z' fill='%23fff'/%3E%3Cpath d='M18 27h9l-2.5 8h-5z' fill='%23d7e65a'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Geist;src:url(/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--p1:light-dark(#e9eaed,#1b1c20);--p2:light-dark(#d6d7dc,#111215);--sheet:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.05));--card:light-dark(#fff,#26282e);--field:light-dark(#eeeff2,#33353c);--ink:light-dark(#15161a,#f1f2f4);--mut:light-dark(#565962,#a9acb6);--on:light-dark(#fff,#15161a);--line:light-dark(#e3e4e8,#3a3c44);--vio:light-dark(#6b4fe0,#a896ff)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:var(--p2)}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--p1),var(--p2));color:var(--ink);font:400 16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:auto;padding:18px clamp(14px,3vw,32px) 90px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:500;font-size:17px}.brand svg{width:44px;height:44px;flex:none}
+nav{display:flex;background:var(--sheet);border-radius:99px;padding:4px}
+nav button{background:none;min-height:44px}nav button[aria-current]{background:light-dark(#fff,#454851);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.08;font-weight:300;letter-spacing:-.035em;margin:clamp(28px,4.5vw,52px) 0 clamp(20px,3vw,34px);max-width:16em;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,32px);line-height:1.15;font-weight:300;letter-spacing:-.03em;margin:0;text-wrap:balance}
+h3{font-size:22px;font-weight:400;letter-spacing:-.015em;line-height:1.25;margin:0}
+p{margin:12px 0 0;max-width:60ch}.mut{color:var(--mut);font-size:15px}
+.grid{display:grid;gap:18px}
+.card{background:var(--card);border-radius:26px;padding:clamp(22px,2.8vw,36px);display:flex;flex-direction:column}
+.sheet{background:var(--sheet);border-radius:26px;padding:clamp(20px,2.4vw,30px)}
+@media(min-width:900px){.three{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr}}
+.say{font-size:clamp(22px,2.2vw,28px);line-height:1.22;font-weight:300;letter-spacing:-.025em;margin-top:14px}
+.foot{margin-top:auto;padding-top:18px}
+.tag{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:500;margin-bottom:14px}.tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--vio)}
+button{font:500 15px/1.2 Geist,system-ui,sans-serif;min-height:46px;padding:10px 22px;border-radius:99px;border:0;background:var(--field);color:var(--ink);cursor:pointer}
+button.go{background:var(--ink);color:var(--on)}
+button.txt{background:none;padding:10px 0;min-height:44px;min-width:44px;text-align:left;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--mut);text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--vio);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+textarea,input{font:inherit;width:100%;padding:13px 14px;border-radius:16px;border:0;background:var(--field);color:var(--ink);margin-top:12px}textarea{min-height:96px;resize:vertical}
+ul{list-style:none;margin:8px 0 0;padding:0}li{border-top:1px solid var(--line)}li:first-child{border:0}
+.ln{display:grid;gap:4px 24px;padding:16px 0}.name{font-size:18px;font-weight:500;margin:0}
+.ln.edit{display:block}
+@media(min-width:760px){.ln.has{grid-template-columns:1.6fr 1fr auto;align-items:center}}
+.pips{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.pips span{margin-left:6px;font-size:15px}
+.sq{display:inline-block;width:14px;height:14px;border-radius:5px;background:var(--ink);flex:none}
+.sq.upkeep{background:var(--mut);opacity:.55}.sq.doesnt_fit{background:none;border:1.5px dashed var(--ink)}.sq.cant_tell{background:linear-gradient(135deg,var(--ink) 50%,transparent 50%);border:1.5px solid var(--ink)}.sq.wait{background:var(--field)}
+.item{display:flex;flex-wrap:wrap;gap:2px 18px;padding:14px 0;align-items:center}.item .name{flex-basis:100%}.item>button{margin-left:auto}
+@media(min-width:860px){.item{display:grid;grid-template-columns:minmax(0,1fr) 11em 12em 6em;gap:6px 24px;padding:16px 0}.item>button{margin-left:0}}
+.verdict,.conf{display:flex;align-items:center;gap:9px;font-size:15px}
+.bars{display:flex;gap:3px;align-items:flex-end}.bars i{width:5px;border-radius:2px;background:var(--line)}.bars i:nth-child(1){height:8px}.bars i:nth-child(2){height:11px}.bars i:nth-child(3){height:14px}.bars i.f{background:var(--ink)}
+.why{background:var(--field);border-radius:18px;padding:18px 20px;margin:0 0 18px}.why button{background:var(--card)}.why button.go{background:var(--ink)}.why button.txt{background:none}
+dl{display:grid;gap:4px 16px;margin:0 0 14px;font-size:15px}dt{color:var(--mut)}dd{margin:0 0 8px}@media(min-width:620px){dl{grid-template-columns:9em minmax(0,1fr)}dd{margin:0 0 4px}}
+.need{margin:clamp(28px,4.5vw,52px) 0 0}h1.ask{margin-top:6px;margin-bottom:20px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--on);border-radius:26px;padding:4px 10px 4px 22px;display:flex;gap:14px;align-items:center}#toast button{background:none;color:inherit;text-decoration:underline}
+@media(max-width:480px){nav{width:100%}nav button{flex:1}}
+</style></head><body><div class="wrap">
+<header><div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#15161a"/><path d="M7 16h30c-1 5-4 9-8 9H15c-4 0-7-4-8-9z" fill="#fff"/><path d="M18 27h9l-2.5 8h-5z" fill="#d7e65a"/></svg>Tropis</div><nav id="nav" aria-label="Pages" hidden></nav></header>
+<main id="main"></main></div><div id="toast" role="status" hidden></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const token = document.querySelector('meta[name=token]').content;
+// Text always goes in as text: titles come from commit messages, which anyone may have written.
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "on") el.addEventListener("click", v);
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...kids.flat().filter((k) => k !== null && k !== false && k !== undefined));
+  return el;
+}
+const button = (label, key, on, cls, extra) => h("button", { type: "button", class: cls, "data-key": key, on, ...extra }, label);
+const WORDS = { fits: "Fits", doesnt_fit: "Doesn’t fit", upkeep: "Upkeep", cant_tell: "Can’t tell" };
+const ORDER = { doesnt_fit: 0, cant_tell: 1, fits: 2, upkeep: 3 };
+const SURE = { high: ["High confidence", 3], medium: ["Medium confidence", 2], low: ["Low confidence", 1] };
+
+let S = null, last = "", tab = null, editing = null, open = new Set(), correcting = null, timer;
+
+async function load(force) {
+  clearTimeout(timer);
+  try {
+    const text = await (await fetch("/api/state")).text();
+    if (force || (text !== last && !editing)) { last = text; S = JSON.parse(text); render(); }
+  } catch { toast("Tropis has stopped. Ask your coding agent to open the page again."); }
+  timer = setTimeout(load, S && S.checking ? 1500 : 5000);
+}
+async function send(path, body, said, undo) {
+  const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json", "x-tropis-token": token }, body: JSON.stringify(body || {}) });
+  if (!res.ok) return toast((await res.json()).error);
+  editing = correcting = null;
+  await load(true);
+  if (said) toast(said, undo);
+}
+let toastTimer;
+function toast(text, undo) {
+  const t = $("toast");
+  t.replaceChildren(h("span", null, text), undo ? button("Undo", "undo", () => { t.hidden = true; undo(); }) : "");
+  t.style.padding = undo ? "" : "14px 22px";
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.hidden = true), 8000);
+}
+const undoStrategy = () => send("/api/undo");
+
+function pips(n, kind) {
+  return h("div", { class: "pips" }, Array.from({ length: Math.min(n, 20) }, () => h("i", { class: "sq " + (kind || ""), "aria-hidden": "true" })), h("span", null, n === 0 ? "None" : String(n)));
+}
+
+function editor(line, label) {
+  const confirmed = S.strategy.confirmed;
+  const field = h("textarea", { "aria-label": label, maxlength: 400, "data-key": "field" }, line.text);
+  const why = confirmed ? h("input", { "aria-label": "Why it changes", placeholder: "Why it changes, if it does" }) : null;
+  const save = (fromToday, text) => send("/api/line", { id: line.id, text: text ?? field.value, fromToday, reason: why ? why.value : "" }, "Saved.", undoStrategy);
+  return h("div", null, field, why, h("div", { class: "row", style: "margin-top:12px" },
+    button(confirmed ? "Fix the wording" : "Save", "save", () => save(false), "go"),
+    confirmed ? button("Change from today", "today", () => save(true)) : null,
+    line.id.startsWith("w") && line.id !== "w+" ? button("Remove", "remove", () => save(false, ""), "txt") : null,
+    button("Cancel", "cancel", () => { editing = null; load(true); }, "txt")));
+}
+const edit = (line, label, word) => button(word || "Change", "edit-" + line.id, () => { editing = line.id; render(); document.querySelector('[data-key=field]').focus(); }, "txt", { "aria-label": (word || "Change") + ": " + label });
+const source = (line) => h("p", { class: "mut" }, line.from, line.detail ? ". " + line.detail : "");
+
+function card(title, line) {
+  return h("div", { class: "card" }, h("h3", null, title), editing === line.id ? editor(line, title) : [
+    h("p", { class: "say" }, line.text), h("div", { class: "foot" }, source(line), edit(line, title))]);
+}
+
+function strategyView() {
+  const s = S.strategy;
+  const wontRows = s.wontDo.map((w) => h("li", null, editing === w.id ? h("div", { class: "ln edit" }, editor(w, "Won’t do")) :
+    h("div", { class: "ln has" }, h("p", { class: "name" }, w.text), h("span", { class: "mut" }, w.from), edit(w, w.text))));
+  const wont = h("div", { class: "card" }, h("h3", null, "Won’t do"), s.wontDo.length ? h("ul", null, wontRows) : h("p", null, "Nothing yet. Add something so the work can be checked."),
+    editing === "w+" ? editor({ id: "w+", text: "" }, "Something you won’t do") : h("div", null, edit({ id: "w+" }, "something you won’t do", "Add one")));
+  const confirm = () => { tab = "work"; send("/api/confirm", {}, "Strategy confirmed.", () => { tab = "strategy"; undoStrategy(); }); };
+  return [
+    s.confirmed ? null : h("div", { class: "tag need" }, "Needs you"),
+    h("h1", { class: s.confirmed ? "" : "ask" }, s.confirmed ? "All the work is checked against this." : "Is this your strategy?"),
+    s.confirmed ? null : h("div", { class: "row", style: "margin:0 0 30px" }, button("Yes, this is it", "confirm", confirm, "go")),
+    h("div", { class: "grid" },
+      h("div", { class: "grid two" }, card("Vision", s.vision), card("Mission", s.mission)),
+      h("div", { class: "card" }, h("h3", null, "Choices"), h("ul", null, s.choices.map((c) => h("li", null,
+        editing === c.id ? h("div", { class: "ln edit" }, editor(c, "Choice")) : h("div", { class: "ln has" },
+          h("div", null, h("p", { class: "name" }, c.text), c.offMission ? h("p", { class: "mut" }, "It isn’t clear how this serves your mission.") : null),
+          h("span", { class: "mut" }, c.from), edit(c, c.text)))))),
+      wont,
+      h("div", { class: "grid two" }, card("Main challenge", s.challenge), card("Main number", s.number)),
+      s.history.length ? h("div", { class: "sheet" }, h("h3", null, "Changes of direction"), h("ul", null, s.history.map((v) => h("li", { class: "ln" }, h("span", null, v.date + ". " + v.reason))))) : null),
+  ];
+}
+
+function headline() {
+  const done = S.changes.filter((c) => c.verdict);
+  if (S.needsWontDo) return "What do you turn down?";
+  if (!S.changes.length) return "No changes checked yet.";
+  if (done.length < S.changes.length) return S.checking ? "Checking your last " + S.changes.length + " changes." : "Some changes aren’t checked yet.";
+  const n = (v) => done.filter((c) => c.verdict === v).length;
+  const parts = [`${n("fits")} of your last ${done.length} changes serve your strategy.`];
+  if (n("doesnt_fit")) parts.push(`${n("doesnt_fit")} ${n("doesnt_fit") === 1 ? "doesn’t" : "don’t"}.`);
+  return parts.join(" ");
+}
+
+function answer(c) {
+  if (c.mark) {
+    const changed = c.mark !== "right" && c.mark !== c.toolVerdict;
+    return h("div", { class: "row" }, h("span", null, changed ? `You changed this. Tropis said “${WORDS[c.toolVerdict]}”.` : "You agreed."),
+      button("Undo", "unmark-" + c.id, () => send("/api/answer", { key: c.key, mark: null }), "txt"));
+  }
+  const mark = (value) => send("/api/answer", { key: c.key, mark: value }, "Saved.", () => send("/api/answer", { key: c.key, mark: null }));
+  if (correcting === c.id) return h("div", { class: "row" }, h("span", null, "It should be"), Object.keys(WORDS).filter((v) => v !== c.toolVerdict).map((v) => button(WORDS[v], v + c.id, () => mark(v))), button("Cancel", "nocorrect" + c.id, () => { correcting = null; render(); }, "txt"));
+  return h("div", { class: "row" }, button("Right", "right-" + c.id, () => mark("right")), button("Not right", "wrong-" + c.id, () => { correcting = c.id; render(); }));
+}
+
+function item(c) {
+  const sure = SURE[c.confidence];
+  const shown = open.has(c.id);
+  const agree = c.runs.filter((r) => r === c.toolVerdict).length;
+  return h("li", null,
+    h("div", { class: "item" },
+      h("div", { class: "name", style: "font-size:17px" }, c.title),
+      h("div", { class: "verdict" }, h("i", { class: "sq " + (c.verdict || "wait"), "aria-hidden": "true" }), c.verdict ? WORDS[c.verdict] : S.checking ? "Checking" : "Not checked"),
+      h("div", { class: "conf" }, sure ? [h("span", { class: "bars", "aria-hidden": "true" }, [1, 2, 3].map((i) => h("i", { class: i <= sure[1] ? "f" : "" }))), sure[0]] : null),
+      c.verdict ? button(shown ? "Close" : "Why", "why-" + c.id, () => { shown ? open.delete(c.id) : open.add(c.id); render(); }, "txt", { "aria-expanded": String(shown), "aria-label": (shown ? "Close: " : "Why: ") + c.title }) : h("span")),
+    shown && c.verdict ? h("div", { class: "why" }, h("dl", null,
+      h("dt", null, "Strategy"), h("dd", null, c.line ? `“${c.line}”` : c.toolVerdict === "upkeep" ? "Keeping the product working needs no line." : "No line clearly covers it."),
+      h("dt", null, "Three checks"), h("dd", null, c.toolVerdict === "cant_tell" ? c.runs.map((r) => WORDS[r]).join(", ") : agree === 3 ? "All three agree." : `${agree} of 3 agree.`),
+      c.against ? [h("dt", null, "Case against"), h("dd", null, c.against)] : null,
+      h("dt", null, "Shipped"), h("dd", null, new Date(c.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" }))), answer(c)) : null);
+}
+
+function workView() {
+  const s = S.strategy;
+  const count = (v) => S.changes.filter((c) => c.verdict === v).length;
+  const complete = S.changes.length && S.changes.every((c) => c.verdict);
+  const least = [...s.choices].sort((a, b) => a.count - b.count)[0];
+  const sorted = [...S.changes].sort((a, b) => (ORDER[a.verdict] ?? 4) - (ORDER[b.verdict] ?? 4));
+  const wontField = h("textarea", { "aria-label": "Things you won’t do, one per line", placeholder: "One per line, for example: accounts for large teams", "data-key": "field" });
+  wontField.addEventListener("focus", () => (editing = "wont"));
+  wontField.addEventListener("blur", () => { if (!wontField.value) editing = null; });
+  return [
+    h("h1", null, headline()),
+    h("div", { class: "grid" },
+      S.problem ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "The check stopped"), h("p", null, S.problem), h("div", { class: "row foot" }, button("Try again", "retry", () => send("/api/check"), "go"))) : null,
+      S.waiting && !S.checking && !S.problem ? h("div", { class: "row" }, button("Check them now", "rest", () => send("/api/check"), "go")) : null,
+      S.needsWontDo ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "Name what you won’t do, even if it’s a good idea"), h("p", null, "Without this almost everything fits, so nothing is judged yet."), wontField,
+        h("div", { class: "row foot" }, button("Save", "savewont", async () => {
+          for (const text of wontField.value.split("\n").map((t) => t.trim()).filter(Boolean).slice(0, 10)) await send("/api/line", { id: "w+", text, fromToday: false });
+          await send("/api/check");
+        }, "go"))) : null,
+      S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h3", null, complete ? "Where the work went" : "Where the work went so far"), h("ul", null,
+        s.choices.map((c) => h("li", { class: "ln has" }, h("p", { class: "name" }, c.text), pips(c.count), h("span"))),
+        S.earlier ? h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, "Fit an earlier direction"), pips(S.earlier), h("span")) : null,
+        S.yours ? h("li", { class: "ln has" }, h("p", { class: "name" }, "Fits, by your answer"), pips(S.yours), h("span")) : null,
+        [["Fixes and upkeep", "upkeep"], ["Outside the strategy", "doesnt_fit"], ["Can’t tell", "cant_tell"]].map(([name, v]) => h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, name), pips(count(v), v), h("span")))),
+        complete && least && least.count <= 1 ? h("p", null, `“${least.text}” ${least.count ? "had only one change" : "had no work"}.`) : null) : null,
+      S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h3", null, "Every change"),
+        S.score ? h("p", null, `You agreed with ${S.score.agreed} of ${S.score.of} answers.`) : null,
+        h("ul", null, sorted.map(item))) : null,
+      !S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h2", null, "Ask your coding agent to check your recent work")) : null),
+  ];
+}
+
+function render() {
+  const key = document.activeElement && document.activeElement.dataset.key;
+  const main = $("main"), nav = $("nav");
+  if (!S.strategy) {
+    nav.hidden = true;
+    const ask = "Are we building the right things?";
+    main.replaceChildren(h("h1", null, "Ask your coding agent one question."), h("div", { class: "card" }, h("h2", null, `“${ask}”`), h("div", { class: "row foot" }, button("Copy", "copy", () => navigator.clipboard.writeText(ask).then(() => toast("Copied.")), "go"))));
+    return;
+  }
+  const view = tab || (S.strategy.confirmed || S.needsWontDo ? "work" : "strategy");
+  nav.hidden = false;
+  nav.replaceChildren(...[["work", "The work"], ["strategy", "Strategy"]].map(([id, label]) => button(label, "nav-" + id, () => { tab = id; editing = null; render(); scrollTo(0, 0); }, "", { "aria-current": view === id ? "page" : null })));
+  main.replaceChildren(...(view === "work" ? workView() : strategyView()).flat().filter(Boolean));
+  if (key) { const el = document.querySelector(`[data-key="${CSS.escape(key)}"]`); if (el) el.focus(); }
+}
+load();
+</script></body></html>
