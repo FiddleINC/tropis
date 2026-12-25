@@ -134,9 +134,11 @@ export class Store {
       const facts = [change.note?.trim().slice(0, 600), ...commits.map((c) => c.text)].filter(Boolean).join("\n\n").slice(0, 4000);
       const date = commits.map((c) => c.date).sort().at(-1) ?? change.date ?? today();
       const title = change.title.trim().slice(0, 160);
-      return { id: hash(change.commits.length ? change.commits : [title, date]), title, date, facts };
+      // Everything that tells two changes apart is in the id, so one never receives the other's answers.
+      return { id: hash([change.commits, title, date, facts]), title, date, facts };
     });
-    this.write("changes.json", saved.sort((a, b) => b.date.localeCompare(a.date)));
+    const unique = [...new Map(saved.map((c) => [c.id, c])).values()];
+    this.write("changes.json", unique.sort((a, b) => b.date.localeCompare(a.date)));
   }
 
   changes(): Change[] { return this.read<Change[]>("changes.json", []); }

@@ -123,3 +123,14 @@ test("work the owner says fits still appears in the breakdown", async () => {
   store.judgeAnswer(view(store).changes[0].key, "fits", "doesnt_fit");
   assert.deepEqual([view(store).yours, view(store).earlier], [1, 0]);
 });
+
+test("changes that differ only in their notes or titles are judged separately", async () => {
+  const { dir, store } = setup([]);
+  const sha = commit(dir, "Two things at once", "a.ts");
+  const twin = { title: "Price change", commits: [], date: "2026-01-01" };
+  store.saveChanges([{ ...twin, note: "Raised" }, { ...twin, note: "Lowered" }, { title: "First half", commits: [sha] }, { title: "Second half", commits: [sha] }, { title: "Second half", commits: [sha] }]);
+  await check(store, fakeRunner(() => ({ verdict: "fits" })));
+  const changes = view(store).changes;
+  assert.equal(changes.length, 4);
+  assert.deepEqual(changes.map((c) => c.verdict), ["fits", "fits", "fits", "fits"]);
+});
