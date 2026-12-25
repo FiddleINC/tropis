@@ -175,3 +175,11 @@ test("the schema only accepts the ids that were asked about", () => {
   const job = { task: "fit" as const, run: 1, company: "x", context: "", lines: [], items: [{ id: "i1", title: "t", facts: "" }] };
   assert.deepEqual(schema(job).properties.answers.items.properties.item, { enum: ["i1"] });
 });
+
+test("correcting one of two look-alike changes leaves the other alone", async () => {
+  const { store } = setup([]);
+  store.saveChanges([{ title: "Weekly calls", commits: [], date: "2026-01-01" }, { title: "Weekly calls", commits: [], date: "2026-01-08" }]);
+  await check(store, fakeRunner(() => ({ verdict: "fits" })));
+  store.judgeAnswer(view(store).changes[0].key, "doesnt_fit", "fits");
+  assert.deepEqual(view(store).changes.map((c) => c.verdict).sort(), ["doesnt_fit", "fits"]);
+});

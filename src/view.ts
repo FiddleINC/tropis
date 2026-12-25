@@ -1,6 +1,6 @@
 import { decide } from "./confidence.ts";
 import { fitKey, missionKey } from "./judge.ts";
-import type { Store } from "./store.ts";
+import { hash, type Store } from "./store.ts";
 import type { Confidence, FitVerdict, Line, Strategy } from "./types.ts";
 
 const label = (line: Line) => {
@@ -24,8 +24,10 @@ export function view(store: Store) {
   const changes = store.changes().map((change) => {
     let s = store.forDate(change.date)!;
     if (!s.wontDo.length) s = strategy;
-    const key = fitKey(change, s);
-    const runs = Object.values(answers[key] ?? {});
+    const judged = fitKey(change, s);
+    const runs = Object.values(answers[judged] ?? {});
+    // Look-alike changes share the judges' answers, but what the owner says is about one change.
+    const key = hash([change.id, judged]);
     const decision = decide(runs, () => s.confirmed);
     const toolVerdict = (decision?.verdict ?? null) as FitVerdict | null;
     const mark = marks[key]?.mark ?? null;
