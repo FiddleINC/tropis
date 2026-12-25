@@ -14,13 +14,13 @@
 | Free and open source | Paid extras come later. |
 | Learning | Release it, post about it and learn from the reaction. No interviews first. |
 | Usage counts | The maker needs to see how people use it. |
+| Name | Tropis, Greek for a ship's keel. Trademarks still need checking before it is used in public. tropis.com and tropis.ai are taken, tropis.dev and tropis.io were free on 25 December 2026. |
 | Design | It is key, with work on Dribbble as the reference. |
 
 ## Proposed, not approved yet
 
 | Proposal | Why |
 |---|---|
-| Name: Ship on Purpose | "Ship" is the finished work, "on purpose" is the mission. The .com and .dev addresses and the package names were free on 25 December 2026. Trademarks aren't checked. |
 | Strategy, fit and predictions in the first release, results in the second | Predictions take weeks to come due, so results can follow. The owner was asked whether they want both halves at once and said to start. |
 | Small changes ship by themselves only after the user turns that on | Removals, prices and customer data always wait for a yes. |
 | Usage counts only after the user says yes, sent to PostHog in the EU | A tool that reads strategies loses trust if it reports quietly. |

@@ -249,6 +249,7 @@ A good name is easy to say and spell, hints at the result, works as a command, a
 
 | Idea | What it suggests | npm and PyPI | .dev | .com |
 | --- | --- | --- | --- | --- |
+| **Tropis (chosen)** | The keel that stops drift | Free | Free | Taken |
 | Ship on Purpose | Finished work that serves the mission | Free | Free | Free |
 | Truewright | A maker who keeps things true | Free | Free | Taken |
 | **Keepcourse** | Stay on course, and the verdict “keep” | Free | Free | Taken |
@@ -256,7 +257,7 @@ A good name is easy to say and spell, hints at the result, works as a command, a
 | Northwise | A sense of direction | Free | Free | Not checked |
 | Keepworthy | Is this change worth keeping? | Free | Free | Taken |
 
-Ship on Purpose fits best. “Ship” is the finished work, and “on purpose” is both the mission and doing it deliberately. The .com and .dev addresses and the package names were all free. Its weak point is length: three words, and “ship” mostly speaks to people who build software. A quick web search found no product with this name, while [an investment research site](https://northwiseproject.com/research/neocloud-vs-hyperscaler) already uses Northwise. Trademarks still need checking before anyone uses a name. The names were checked on 25 December 2026.
+The name is **Tropis**, decided on 25 December 2026. It is [Greek for a ship’s keel](https://kaikki.org/dictionary/Ancient%20Greek/meaning/%CF%84/%CF%84%CF%81/%CF%84%CF%81%CF%8C%CF%80%CE%B9%CF%82.html), the part that stops it drifting sideways, and was also used for the core of a matter. Its weak points are that tropis.com and tropis.ai are taken, and that a small [open source project](https://github.com/JieWei-114/Tropis) has the same name. Trademarks still need checking before anyone uses it in public. The names were checked on 25 December 2026.
 
 **Look and voice.** The brand should feel like a calm adviser who knows the plan and says when it doesn’t know. Fit, effect and confidence each have their own words and symbols, used the same way everywhere. “Can’t tell” and “too early to say” look as confident as the other answers. The line to use is “Your agents build fast. Are they still building your strategy?”
 
@@ -358,6 +359,6 @@ Two things were not found in any of them: linking work through the strategy to t
 | Form | Decided on 25 December 2026: MCP server with a local web page | Done |
 | Testing the idea | Decided on 25 December 2026: release it and learn from the reaction, without interviews first | Done |
 | What goes out first | Strategy, fit and predictions. Results follow in the second release | Any building |
-| Name | Ship on Purpose, if the trademark check is clean | Step 5, the first public release |
+| Name | Decided on 25 December 2026: Tropis. The trademark check is still open | Step 5, the first public release |
 | Licence | AGPL with a contributor agreement | Step 5 |
 | Usage counts | Ask each user first, and send the counts to PostHog’s EU hosting | Step 5 |

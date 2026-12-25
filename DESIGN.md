@@ -38,7 +38,7 @@ Take the feeling and make something original. Don't copy a shot. Dribbble blocks
 | Violet: needs you, nothing else | `#6b4fe0` | `#a896ff` |
 | Green: shipped or paid off | `#1f9d61` | `#4fce90` |
 
-The lime `#d7e65a` appears only in the logo. A colour always comes with a word.
+The logo is a hull with a lime keel. The lime `#d7e65a` appears nowhere else. A colour always comes with a word.
 
 ## Type
 

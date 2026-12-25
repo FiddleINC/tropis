@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ship on Purpose prototype</title>
+<title>Tropis prototype</title>
 <meta name="claude:search" content="A clickable prototype of a tool that keeps a product on its strategy by finishing the work itself. It shows a week of finished changes for a made-up invoicing company, one yes or no decision, a result chart, the strategy, and who does what. White cards on a grey gradient with large thin type. Also a product mock-up or weekly report.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap">
 <style>
@@ -61,7 +61,7 @@ textarea{font:inherit;width:100%;padding:14px;border-radius:16px;border:0;backgr
 footer{color:var(--mut);font-size:14px;margin-top:26px}
 #say{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--on);padding:14px 22px;border-radius:26px;font-size:15px}
 </style></head><body><div class="wrap">
-<header><div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#15161a"/><circle cx="22" cy="22" r="11" fill="none" stroke="#fff" stroke-width="3"/><circle cx="22" cy="22" r="4" fill="#d7e65a"/></svg>Ship on Purpose</div>
+<header><div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#15161a"/><path d="M7 16h30c-1 5-4 9-8 9H15c-4 0-7-4-8-9z" fill="#fff"/><path d="M18 27h9l-2.500 8h-5z" fill="#d7e65a"/></svg>Tropis</div>
 <nav aria-label="Pages"><a href="#week">This week</a><a href="#strategy">Strategy</a><a href="#effort">Your part</a></nav></header>
 <main>
 <div id="v-week"><h1 id="ttl">Two improvements shipped. One needs your yes.</h1>
@@ -113,7 +113,7 @@ const form=(t,k)=>`<div><textarea id="ta" aria-label="${k}">${esc(t)}</textarea>
 const draw2=()=>{$('top').innerHTML=T.map(([k,t,s],i)=>`<div class="card"><span class="mut">${k}</span>${ed==='T'+i?form(t,k):`<p class="t">${esc(t)}</p><div class="foot"><span class="mut">${s}</span><br><button class="txt" data-e="T${i}" aria-label="Change ${k}">Change</button></div>`}</div>`).join('');
 $('lines').innerHTML=L.map(([t,n],i)=>`<div class="ln">${ed==='L'+i?form(t,'Choice'):`<p class="t">${esc(t)}</p>`}${pips(n)}${ed==='L'+i?'':`<button class="txt" data-e="L${i}" aria-label="Change: ${esc(t)}">Change</button>`}</div>`).join('')+X.map(([t,n,c])=>`<div class="ln"><p class="t" style="color:var(--mut)">${t}</p>${pips(n,c)}</div>`).join('')};
 $('v-strategy').onclick=e=>{const d=e.target.dataset;if(d.e){ed=d.e;draw2();$('ta').focus()}else if(d.c){ed=null;draw2()}else if(d.s){const v=$('ta').value.trim(),i=+ed.slice(1);if(v){if(ed[0]==='T'){if(v!==T[i][1]){T[i][1]=v;T[i][2]='Written by you, today'}}else L[i][0]=v;say('Saved. New work follows this line.')}ed=null;draw2()}};
-$('two').innerHTML='<div class="hd you">You</div><div class="it hd">Ship on Purpose</div>'+[['Add it to your coding agent, once','Finds your vision, mission and strategy in your website, documents and code history'],['Correct the strategy, once','Checks recent work against it, and finds what is off course or missing'],['','Picks the next improvement, builds it, tests it and ships it'],['Say yes or no to the big ones','Prepares removals and risky changes, so your yes is the last step'],['','Watches the numbers, then keeps, fixes or undoes what it built'],['Read one page a week','Shows what shipped and whether it paid off']].map(([a,b])=>`<div class="you ${a?'y':'n'}">${a||'Nothing'}</div><div class="it">${b}</div>`).join('');
+$('two').innerHTML='<div class="hd you">You</div><div class="it hd">Tropis</div>'+[['Add it to your coding agent, once','Finds your vision, mission and strategy in your website, documents and code history'],['Correct the strategy, once','Checks recent work against it, and finds what is off course or missing'],['','Picks the next improvement, builds it, tests it and ships it'],['Say yes or no to the big ones','Prepares removals and risky changes, so your yes is the last step'],['','Watches the numbers, then keeps, fixes or undoes what it built'],['Read one page a week','Shows what shipped and whether it paid off']].map(([a,b])=>`<div class="you ${a?'y':'n'}">${a||'Nothing'}</div><div class="it">${b}</div>`).join('');
 
 const D=[30,31,29,32,30,31,28,29,33,36,37,38];
 function draw(){const s=$('ch'),W=s.clientWidth,H=220;if(!W)return;const x=i=>38+i*(W-52)/11,y=v=>H-28-(v-24)*(H-58)/16,p=D.map((v,i)=>x(i)+','+y(v));
