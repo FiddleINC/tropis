@@ -16,7 +16,7 @@ const shown = (line: Line) => ({ id: line.id, text: line.text, ...label(line) })
 /** What the page shows. Confidence is worked out here, every time, from the stored runs. */
 export function view(store: Store) {
   const strategy = store.current();
-  if (!strategy) return { strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0 };
+  if (!strategy) return { strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0 };
   const answers = store.answers();
   const marks = store.marks();
   const textOf = (s: Strategy, id: string | null) => [s.mission, ...s.choices, ...s.wontDo].find((l) => l.id === id)?.text ?? null;
@@ -56,6 +56,9 @@ export function view(store: Store) {
   });
   const earlier = fitting.length - choices.reduce((sum, c) => sum + c.count, 0);
 
+  // The owner can say a change fits without saying which choice, so it gets a row of its own.
+  const yours = changes.filter((c) => c.verdict === "fits" && c.toolVerdict !== "fits").length;
+
   const all = Object.values(marks);
   const score = all.length >= 30 ? { agreed: all.filter((m) => m.mark === "right" || m.mark === m.said).length, of: all.length } : null;
 
@@ -70,6 +73,7 @@ export function view(store: Store) {
     needsWontDo: !strategy.wontDo.length,
     score,
     earlier,
+    yours,
     waiting: strategy.wontDo.length ? changes.filter((c) => !c.verdict).length : 0,
   };
 }

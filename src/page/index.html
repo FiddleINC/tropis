@@ -203,6 +203,7 @@ function workView() {
       S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h3", null, complete ? "Where the work went" : "Where the work went so far"), h("ul", null,
         s.choices.map((c) => h("li", { class: "ln has" }, h("p", { class: "name" }, c.text), pips(c.count), h("span"))),
         S.earlier ? h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, "Fit an earlier direction"), pips(S.earlier), h("span")) : null,
+        S.yours ? h("li", { class: "ln has" }, h("p", { class: "name" }, "Fits, by your answer"), pips(S.yours), h("span")) : null,
         [["Fixes and upkeep", "upkeep"], ["Outside the strategy", "doesnt_fit"], ["Can’t tell", "cant_tell"]].map(([name, v]) => h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, name), pips(count(v), v), h("span")))),
         complete && least && least.count <= 1 ? h("p", null, `“${least.text}” ${least.count ? "had only one change" : "had no work"}.`) : null) : null,
       S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h3", null, "Every change"),

@@ -116,3 +116,10 @@ test("work judged by an earlier direction is not counted for the new one", async
   assert.equal(view(store).strategy!.choices[0].count, 0);
   assert.equal(view(store).earlier, 1);
 });
+
+test("work the owner says fits still appears in the breakdown", async () => {
+  const { store } = setup(["One"]);
+  await check(store, fakeRunner(() => ({ verdict: "doesnt_fit" })));
+  store.judgeAnswer(view(store).changes[0].key, "fits", "doesnt_fit");
+  assert.deepEqual([view(store).yours, view(store).earlier], [1, 0]);
+});
