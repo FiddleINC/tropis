@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ship on Purpose prototype</title>
+<meta name="claude:search" content="A clickable prototype of a tool that keeps a product on its strategy by finishing the work itself. It shows a week of finished changes for a made-up invoicing company, one yes or no decision, a result chart, the strategy, and who does what. White cards on a grey gradient with large thin type. Also a product mock-up or weekly report.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--p1:light-dark(#e9eaed,#1b1c20);--p2:light-dark(#d6d7dc,#111215);--sheet:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.05));--card:light-dark(#fff,#26282e);--field:light-dark(#eeeff2,#33353c);--ink:light-dark(#15161a,#f1f2f4);--mut:light-dark(#565962,#a9acb6);--on:light-dark(#fff,#15161a);--line:light-dark(#e3e4e8,#3a3c44);--vio:light-dark(#6b4fe0,#a896ff);--grn:light-dark(#1f9d61,#4fce90);--gtx:light-dark(#14704a,#6fdba6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:var(--p2)}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--p1),var(--p2));color:var(--ink);font:400 16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:auto;padding:18px clamp(14px,3vw,32px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:500;font-size:17px}
+.brand svg{width:44px;height:44px;flex:none}
+nav{display:flex;background:var(--sheet);border-radius:99px;padding:4px}
+nav a{color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;padding:10px 18px;border-radius:99px}
+nav a[aria-current]{background:light-dark(#fff,#454851);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.08;font-weight:300;letter-spacing:-.035em;margin:clamp(28px,4.5vw,52px) 0 clamp(20px,3vw,34px);max-width:15em;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,32px);line-height:1.15;font-weight:300;letter-spacing:-.03em;margin:0;text-wrap:balance}
+h3{font-size:22px;font-weight:400;letter-spacing:-.015em;line-height:1.25;margin:0}
+p{margin:12px 0 0;max-width:58ch}.mut{color:var(--mut);font-size:15px}
+.card{background:var(--card);border-radius:26px;padding:clamp(22px,2.8vw,36px);display:flex;flex-direction:column}
+.sheet{background:var(--sheet);border-radius:26px;padding:clamp(20px,2.4vw,30px)}
+.grid{display:grid;gap:18px}
+.tag{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:500;margin-bottom:16px}
+.tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.need{--c:var(--vio)}.done{--c:var(--grn)}
+button{font:500 15px/1.2 Geist,system-ui,sans-serif;min-height:46px;padding:10px 22px;border-radius:99px;border:0;background:var(--field);color:var(--ink);cursor:pointer}
+button.go{background:var(--ink);color:var(--on)}
+button.txt{background:none;padding:10px 0;align-self:flex-start;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--mut);text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--vio);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.foot{margin-top:auto;padding-top:20px}
+details{margin-top:10px}summary{cursor:pointer;font-size:15px;font-weight:500;padding:11px 0;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";margin-left:8px;color:var(--mut)}details[open] summary::after{content:"\2212"}
+dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:9px 16px;margin:4px 0 0;font-size:15px}dt{color:var(--mut)}dd{margin:0}
+/* first screen */
+.demo{background:linear-gradient(150deg,light-dark(#e7efe9,#22302a),light-dark(#cfe0d6,#1b2822));border-radius:18px;padding:clamp(16px,2.5vw,30px);margin-top:22px;display:grid;gap:18px;align-items:end}
+.steps{display:flex;gap:8px;margin-top:8px}.demo span{font-size:15px;font-weight:500}
+.scr{flex:1;background:var(--card);border-radius:14px;padding:16px;min-height:178px;display:flex;flex-direction:column;gap:9px;font-size:15px;font-weight:500;box-shadow:0 8px 24px rgba(20,60,40,.10)}
+.scr i{height:28px;border-radius:9px;background:var(--field);font:400 13px/28px Geist,sans-serif;padding:0 9px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.scr b{margin-top:auto;height:36px;border-radius:99px;background:var(--ink);color:var(--on);font-weight:500;font-size:14px;display:grid;place-items:center}
+.old{opacity:.62}.old .scr{border-radius:9px;min-height:74px;padding:9px;box-shadow:none;gap:5px}.old .scr i{height:9px;border-radius:4px;padding:0}.old .scr b{height:12px}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:22px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dots .u{background:var(--vio)}
+.big{font-size:clamp(52px,7vw,76px);line-height:1;font-weight:300;letter-spacing:-.05em;margin:18px 0 0}
+svg.ch{width:100%;height:220px;display:block;margin-top:12px}svg.ch text{font:13px Geist,sans-serif;fill:var(--mut)}
+ul{list-style:none;margin:12px 0 0;padding:0}li{padding:14px 0;border-top:1px solid var(--line);display:grid;gap:2px 24px}li:first-child{border:0}li b{font-weight:500}
+@media(min-width:860px){.a{grid-template-columns:1.35fr 1fr}.b{grid-template-columns:1fr 1.35fr}.demo{grid-template-columns:.8fr 1.2fr}li{grid-template-columns:1fr 1.6fr}}
+/* strategy */
+.top{display:grid;gap:18px}@media(min-width:860px){.top{grid-template-columns:1fr 1fr 1fr}}
+.top .card p.t{font-size:clamp(24px,2.3vw,28px);line-height:1.2;font-weight:300;letter-spacing:-.025em}
+.ln{display:grid;gap:6px 24px;padding:18px 0;border-top:1px solid var(--line)}.ln:first-of-type{border:0}.ln .t{font-size:18px;font-weight:500;margin:0}
+.ln button.txt{justify-self:start}.days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:22px}.days span{background:var(--field);border-radius:14px;padding:12px 4px;text-align:center;font-size:14px;color:var(--mut);min-height:74px}.days .on{background:light-dark(#dcefe4,#24392f);color:var(--ink);font-weight:500}
+.pips{display:flex;gap:5px;align-items:center}.pips i{width:16px;height:16px;border-radius:5px;background:var(--ink)}.pips .o{background:none;border:1.5px dashed var(--mut)}.pips .k{background:var(--mut);opacity:.55}.pips span{margin-left:6px;font-size:15px}
+@media(min-width:760px){.ln{grid-template-columns:1.5fr 1fr 5em;align-items:center}}
+textarea{font:inherit;width:100%;padding:14px;border-radius:16px;border:0;background:var(--field);color:var(--ink);min-height:96px;margin-top:12px}
+/* your part */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:8px}
+.two>div{border-radius:14px;padding:16px 18px}.you.y{background:var(--card);font-weight:500}.it{background:var(--sheet)}.you.n{color:var(--mut)}.hd{font-size:22px;padding-block:4px!important;background:none!important}
+@media(max-width:480px){.two>div{padding:13px 12px;font-size:15px}.hd{font-size:18px!important}nav{width:100%}nav a{flex:1;text-align:center;padding-inline:6px}}
+footer{color:var(--mut);font-size:14px;margin-top:26px}
+#say{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--on);padding:14px 22px;border-radius:26px;font-size:15px}
+</style></head><body><div class="wrap">
+<header><div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#15161a"/><circle cx="22" cy="22" r="11" fill="none" stroke="#fff" stroke-width="3"/><circle cx="22" cy="22" r="4" fill="#d7e65a"/></svg>Ship on Purpose</div>
+<nav aria-label="Pages"><a href="#week">This week</a><a href="#strategy">Strategy</a><a href="#effort">Your part</a></nav></header>
+<main>
+<div id="v-week"><h1 id="ttl">Two improvements shipped. One needs your yes.</h1>
+<div class="grid">
+<div class="grid a">
+<div class="card need" id="ask"><div class="tag">Needs you</div><h2>Remove the logo maker?</h2>
+<p>Your strategy says no to design tools, and 11 of your 412 customers used it last month. The removal is built and tested, and those 11 keep their logos.</p>
+<div class="dots" id="dots" role="img" aria-label="11 of 412 customers used the logo maker"></div>
+<div class="row foot"><button class="go" id="yes">Yes, remove it</button><button id="no">Keep it</button></div>
+<details><summary>Why it suggests this</summary><dl><dt>Strategy</dt><dd>“We don’t build design tools.” You wrote this on 2 December.</dd><dt>How sure</dt><dd>High. Three separate checks agree, and you confirmed the line.</dd><dt>Case against</dt><dd>A logo makes an invoice look professional, so it may help new customers trust the product.</dd></dl></details></div>
+<div class="card done"><div class="tag" id="s-rem">Shipped Wednesday</div><h2>Payment reminders arrive on the right day again</h2><p>Customers outside Europe got them a day early. Fixed, with a test so it can’t return unnoticed.</p><div class="days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span class="on">Fri<br>Sent</span></div><div class="foot"><button class="txt" data-undo="rem">Undo this change</button></div></div>
+</div>
+<div class="card done"><div class="tag" id="s-sign">Shipped Tuesday</div><h2>Sign-up takes two steps instead of five</h2>
+<div class="demo"><div class="old"><span>Before</span><div class="steps" id="old"></div></div><div><span>Now</span><div class="steps"><div class="scr">Your email<i>you@studio.com</i><b>Start</b></div><div class="scr">Your first invoice<i>Client</i><i>Amount</i><b>Send invoice</b></div></div></div></div>
+<details><summary>Why it did this</summary><dl><dt>Strategy</dt><dd>“Make the first invoice effortless.”</dd><dt>How sure</dt><dd>High that it fits. Whether it works shows around 12 January.</dd><dt>Prediction</dt><dd>People who send an invoice in their first week go from 38% to 42%.</dd></dl></details>
+<button class="txt" data-undo="sign">Undo this change</button></div>
+<div class="card"><div class="grid b"><div><h3>Last month’s work paid off</h3><p class="big">30 to 38%</p><p>More new customers send an invoice in their first week, because a ready-made one greets them. The prediction was 36%.</p><p class="mut">Medium confidence. A price change shipped the same month and may have helped.</p></div>
+<svg class="ch" id="ch" role="img" aria-label="Share of new customers who send an invoice in their first week, about 30% until late November, then rising to 38% by 20 December"></svg></div></div>
+<div class="sheet"><h3>Left out on purpose</h3><ul><li><b>Team accounts</b><span class="mut">Two customers asked, but you chose people who work alone.</span></li><li><b>An invoice template editor</b><span class="mut">It adds choices before the first invoice, where people already give up.</span></li></ul></div>
+</div></div>
+
+<div id="v-strategy" hidden><h1>All the work follows this.</h1>
+<div class="grid"><div class="top" id="top"></div>
+<div class="card"><h3>Where the last 20 changes went</h3><div id="lines" style="margin-top:10px"></div></div>
+<p style="margin:0 8px">“Get invoices paid faster” had little attention, so next week’s work starts there.</p></div></div>
+
+<div id="v-effort" hidden><h1>You decide the direction. It does the work.</h1>
+<div class="two" id="two"></div>
+<div class="card" style="margin-top:18px"><h3>When it asks you first</h3><ul><li><b>It asks</b><span class="mut">Before removing something, changing a price or touching customer data.</span></li><li><b>It doesn’t ask</b><span class="mut">For small improvements that serve the strategy, pass the tests and can be undone.</span></li></ul></div></div>
+</main>
+<footer>Prototype with a made-up company and made-up numbers. Nothing here changes real code.</footer></div>
+<div id="say" role="status" hidden></div>
+<script>{
+const $=i=>document.getElementById(i),views=['week','strategy','effort'],esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let tm;const say=t=>{$('say').textContent=t;$('say').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('say').hidden=true,4000)};
+$('old').innerHTML='<div class="scr"><i></i><i></i><b></b></div>'.repeat(5);
+$('dots').innerHTML=Array.from({length:412},(_,i)=>`<i${i<11?' class="u"':''}></i>`).join('');
+
+const live={sign:1,rem:1},was={sign:$('s-sign').textContent,rem:$('s-rem').textContent},A=$('ask'),H=A.innerHTML;let ans=null;
+const title=()=>{const n=live.sign+live.rem+(ans==='yes');$('ttl').textContent=['Nothing','One improvement','Two improvements','Three changes'][n]+' shipped. '+(ans?'Nothing needs you.':'One needs your yes.')};
+const ask=()=>{A.className='card '+(ans?'done':'need');A.innerHTML=!ans?H:`<div class="tag">${ans==='yes'?'Shipped just now':'Saved'}</div><h2>${ans==='yes'?'The logo maker is gone':'The logo maker stays'}</h2><p>${ans==='yes'?'The 11 customers who used it keep their logos.':'You won’t be asked again, and no more time goes into it.'}</p><div class="foot"><button class="txt" id="back">Undo</button></div>`;title()};
+A.onclick=e=>{const i=e.target.id;if(['yes','no','back'].includes(i)){ans=i==='back'?null:i;ask()}};
+document.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{const k=b.dataset.undo;live[k]=1-live[k];$('s-'+k).textContent=live[k]?was[k]:'Undone, the old version is back';b.textContent=live[k]?'Undo this change':'Ship it again';title()});
+
+const T=[['Vision','Every freelancer gets paid on time.','From your website'],['Mission','Help people who work alone send a correct invoice in two minutes.','From your website'],['We don’t do','Design tools, or accounts for teams.','Written by you, 2 December']];
+const L=[['Make the first invoice effortless',9],['Get invoices paid faster',2],['Stay simple enough for one person',2]],X=[['Fixes and upkeep',5,'k'],['Outside the strategy',2,'o']];
+let ed=null;const pips=(n,c='')=>`<div class="pips">${`<i class="${c}"></i>`.repeat(n)}<span>${n}</span></div>`;
+const form=(t,k)=>`<div><textarea id="ta" aria-label="${k}">${esc(t)}</textarea><div class="row" style="margin-top:10px"><button class="go" data-s="1">Save</button><button data-c="1">Cancel</button></div></div>`;
+const draw2=()=>{$('top').innerHTML=T.map(([k,t,s],i)=>`<div class="card"><span class="mut">${k}</span>${ed==='T'+i?form(t,k):`<p class="t">${esc(t)}</p><div class="foot"><span class="mut">${s}</span><br><button class="txt" data-e="T${i}" aria-label="Change ${k}">Change</button></div>`}</div>`).join('');
+$('lines').innerHTML=L.map(([t,n],i)=>`<div class="ln">${ed==='L'+i?form(t,'Choice'):`<p class="t">${esc(t)}</p>`}${pips(n)}${ed==='L'+i?'':`<button class="txt" data-e="L${i}" aria-label="Change: ${esc(t)}">Change</button>`}</div>`).join('')+X.map(([t,n,c])=>`<div class="ln"><p class="t" style="color:var(--mut)">${t}</p>${pips(n,c)}</div>`).join('')};
+$('v-strategy').onclick=e=>{const d=e.target.dataset;if(d.e){ed=d.e;draw2();$('ta').focus()}else if(d.c){ed=null;draw2()}else if(d.s){const v=$('ta').value.trim(),i=+ed.slice(1);if(v){if(ed[0]==='T'){if(v!==T[i][1]){T[i][1]=v;T[i][2]='Written by you, today'}}else L[i][0]=v;say('Saved. New work follows this line.')}ed=null;draw2()}};
+$('two').innerHTML='<div class="hd you">You</div><div class="it hd">Ship on Purpose</div>'+[['Add it to your coding agent, once','Finds your vision, mission and strategy in your website, documents and code history'],['Correct the strategy, once','Checks recent work against it, and finds what is off course or missing'],['','Picks the next improvement, builds it, tests it and ships it'],['Say yes or no to the big ones','Prepares removals and risky changes, so your yes is the last step'],['','Watches the numbers, then keeps, fixes or undoes what it built'],['Read one page a week','Shows what shipped and whether it paid off']].map(([a,b])=>`<div class="you ${a?'y':'n'}">${a||'Nothing'}</div><div class="it">${b}</div>`).join('');
+
+const D=[30,31,29,32,30,31,28,29,33,36,37,38];
+function draw(){const s=$('ch'),W=s.clientWidth,H=220;if(!W)return;const x=i=>38+i*(W-52)/11,y=v=>H-28-(v-24)*(H-58)/16,p=D.map((v,i)=>x(i)+','+y(v));
+s.innerHTML=[30,40].map(v=>`<line x1="38" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${v}%</text>`).join('')+`<line x1="${x(7.5)}" x2="${x(7.5)}" y1="14" y2="${H-28}" stroke="var(--mut)" stroke-dasharray="3 4"/><text x="${x(7.5)-8}" y="24" text-anchor="end">Ready-made invoice shipped</text><polyline points="${p.slice(0,8).join(' ')}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-linejoin="round"/><polyline points="${p.slice(7).join(' ')}" fill="none" stroke="var(--grn)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(11)}" cy="${y(38)}" r="6" fill="var(--grn)"/>`+[['Oct',0],['Nov',4],['Dec',9]].map(([t,i])=>`<text x="${x(i)}" y="${H-6}">${t}</text>`).join('')}
+const show=()=>{const h=location.hash.slice(1),v=views.includes(h)?h:'week';views.forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0);draw()};
+const ro=new ResizeObserver(draw);ro.observe($('ch'));draw2();addEventListener('hashchange',show);show();
+}</script></body></html>
