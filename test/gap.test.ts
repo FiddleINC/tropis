@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { check, prompt, validate, type Job } from "../src/judge.ts";
 import { servePage } from "../src/page/server.ts";
 import { hash, Store } from "../src/store.ts";
-import { fitKey } from "../src/judge.ts";
+import { fitKey, takeUp } from "../src/judge.ts";
 import { view } from "../src/view.ts";
 import { draft, fakeRunner, project } from "./helpers.ts";
 
@@ -115,4 +115,61 @@ test("the judge sees the work a question can be about, as data", async () => {
   const { runner } = await setup();
   const text = prompt(runner.jobs.find((j) => j.task === "gap")!);
   assert.ok(text.indexOf("Income dashboard") > text.indexOf("\nDATA\n"));
+});
+
+/** Every direction gets its own question, in the order the changes come. */
+const oneByOne = (job: Job) => {
+  const left = job.work![0];
+  return { verdict: "ask" as const, why: `You built ${left.title}. Is that meant?`, against: "It takes time from invoices.", better: `Do ${left.title}`, changes: [left.id] };
+};
+
+test("after a no, the next direction gets its question, and undo brings the first one back", async (t) => {
+  const { store } = await setup(["Income dashboard", "Team chat"], fakeRunner(() => ({ verdict: "uncovered" }), undefined, oneByOne));
+  const runner = fakeRunner(() => ({ verdict: "uncovered" }), undefined, oneByOne);
+  const page = await servePage(store, runner);
+  t.after(() => page.close());
+  const token = /name="token" content="([a-f0-9]+)"/.exec(await (await fetch(page.url)).text())![1];
+  const answer = async (keys: string[], mark: string | null) => {
+    assert.equal((await fetch(page.url + "api/answer", { method: "POST", headers: { "x-tropis-token": token }, body: JSON.stringify({ keys, mark }) })).status, 200);
+    await page.idle();
+  };
+  const first = view(store).question!;
+  await answer(first.changes.map((c) => c.key), "doesnt_fit");
+  const second = view(store).question!;
+  assert.notEqual(second.changes[0].title, first.changes[0].title);
+  assert.deepEqual(runner.jobs.map((j) => j.task), ["gap"]);
+  await answer(first.changes.map((c) => c.key), null);
+  assert.equal(view(store).question!.text, first.text);
+  await answer(first.changes.map((c) => c.key), "doesnt_fit");
+  await answer(second.changes.map((c) => c.key), "doesnt_fit");
+  assert.equal(view(store).question, null);
+  // Both questions were kept, and nothing is left to ask about.
+  assert.equal(runner.jobs.length, 1);
+});
+
+test("a remark about other work leaves the open question alone", async () => {
+  const { store, change } = await setup();
+  store.judgeAnswer(change("Dark mode").key, "upkeep", "cant_tell");
+  assert.equal(view(store).question!.choice, CHOICE);
+});
+
+test("work from before a new version of the strategy keeps its question, and yes settles it", async () => {
+  const store = new Store(project());
+  store.saveDraft(draft());
+  store.saveChanges([{ title: "Income dashboard", commits: [], date: "2026-01-01" }]);
+  store.confirm();
+  await check(store, uncovered());
+  assert.equal(view(store).question!.choice, CHOICE);
+  store.editLine("c2", "Get invoices paid in a week", { fromToday: true, today: "2099-01-01" });
+  const again = uncovered();
+  await check(store, again);
+  assert.equal(view(store).question!.choice, CHOICE);
+  assert.match(prompt(again.jobs.find((j) => j.task === "gap")!), /"older": true/);
+  takeUp(store, CHOICE);
+  // The work is judged by the strategy of its time, so the choice has to stand there too.
+  assert.deepEqual(store.versions().map((s) => s.choices.at(-1)!.text), [CHOICE, CHOICE]);
+  await check(store, fakeRunner(() => ({ verdict: "fits" })));
+  assert.equal(view(store).question, null);
+  store.undo();
+  assert.deepEqual(store.versions().map((s) => s.choices.length), [3, 3]);
 });

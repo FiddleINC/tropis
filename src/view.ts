@@ -1,7 +1,7 @@
 import { decide } from "./confidence.ts";
 import { TERMS } from "./definitions.ts";
-import { answerKey, fitKey, flat, gap, missionKey, wordsContext, wordsKey } from "./judge.ts";
-import { hash, linesOf, type Mark, type Store } from "./store.ts";
+import { answerKey, flat, gap, markKey, missionKey, wordsContext, wordsKey } from "./judge.ts";
+import { linesOf, ownerSays, type Store } from "./store.ts";
 import type { Confidence, FitVerdict, Line, RunVerdict, Strategy } from "./types.ts";
 
 const label = (line: Line) => {
@@ -13,9 +13,6 @@ const label = (line: Line) => {
   if (s.kind === "suggested") return { from: "Suggested by Tropis, chosen by you", detail: "" };
   return { from: "Written by you", detail: "" };
 };
-
-/** "Right" agrees with the answer the owner saw. If the tool answers differently now, their answer stays, unless they only agreed that nobody could tell. */
-const said = ({ mark, said }: { mark: Mark; said: FitVerdict }, now: FitVerdict | null): Mark | null => (mark !== "right" || said === now ? mark : said === "cant_tell" ? null : said);
 
 /** What the page shows. Confidence is worked out here, every time, from the stored runs. */
 export function view(store: Store) {
@@ -39,15 +36,12 @@ export function view(store: Store) {
   const textOf = (s: Strategy, id: string | null) => [s.mission, ...s.choices, ...s.wontDo].find((l) => l.id === id)?.text ?? null;
 
   const changes = store.changes().map((change) => {
-    let s = store.forDate(change.date)!;
-    if (!s.wontDo.length) s = strategy;
-    const judged = fitKey(change, s);
+    const s = store.strategyOf(change)!;
     const runs = Object.values(answers[answerKey(change, s)] ?? {});
-    // Look-alike changes share the judges' answers, but what the owner says is about one change.
-    const key = hash([change.id, judged]);
+    const key = markKey(change, s);
     const decision = decide(runs, () => s.confirmed);
     const toolVerdict = (decision?.verdict ?? null) as FitVerdict | null;
-    const mark = marks[key] ? said(marks[key], toolVerdict) : null;
+    const mark = ownerSays(marks[key], toolVerdict);
     const overruled = decision && mark && mark !== "right" && mark !== toolVerdict;
     return {
       id: change.id, key, title: change.title, date: change.date,

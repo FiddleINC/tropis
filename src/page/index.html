@@ -150,7 +150,7 @@ function listCard(term, lines, id, empty, what, full) {
 function questionCard(tagged) {
   const q = S.question;
   if (!q || S.checking) return null;
-  const mark = async (value) => { for (const c of q.changes) await send("/api/answer", { key: c.key, mark: value }); };
+  const mark = (value) => send("/api/answer", { keys: q.changes.map((c) => c.key), mark: value });
   const no = async () => { await mark("doesnt_fit"); toast("Saved as a detour.", () => mark(null)); };
   return h("div", { class: "card" }, tagged ? h("div", { class: "tag" }, "Needs you") : null, h("h2", null, q.text), q.means ? h("p", null, q.means) : null,
     q.changes.length === 1 ? null : h("p", { class: "mut" }, `Seen in ${q.changes.length} changes: ` + q.changes.slice(0, 4).map((c) => `“${c.title}”`).join(", ") + (q.changes.length > 4 ? " and more" : "") + "."),

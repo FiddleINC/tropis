@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import { createRequire } from "node:module";
-import { check, type Runner } from "../judge.ts";
+import { check, gapWaiting, takeUp, type Runner } from "../judge.ts";
 import type { Mark, Store } from "../store.ts";
 import { view } from "../view.ts";
 
@@ -89,9 +89,11 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
       } else if (path === "/api/answer") {
         const mark = input.mark === null ? null : String(input.mark);
         if (mark !== null && !MARKS.includes(mark)) return json(400, { error: "Unknown answer." });
-        const answer = view(store).changes.find((c) => c.key === input.key);
-        if (!answer?.toolVerdict) return json(409, { error: "This answer has changed. Reload the page." });
-        store.judgeAnswer(answer.key, mark as Mark | null, answer.toolVerdict);
+        const keys: unknown[] = Array.isArray(input.keys) ? input.keys : [input.key];
+        const answers = view(store).changes.filter((c) => c.toolVerdict && keys.includes(c.key));
+        if (!keys.length || answers.length !== keys.length) return json(409, { error: "This answer has changed. Reload the page." });
+        for (const answer of answers) store.judgeAnswer(answer.key, mark as Mark | null, answer.toolVerdict!);
+        if (gapWaiting(store)) inBackground();
       } else if (path === "/api/better") {
         const s = view(store).strategy;
         const line = s && [...s.values, s.mission, s.goal, s.challenge, ...s.choices, ...s.wontDo, s.number].find((l) => l?.id === input.id);
@@ -107,7 +109,7 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         // Only the choice the owner is looking at can be added.
         const question = view(store).question;
         if (!question || question.choice !== input.choice) return json(409, { error: "This question has changed. Reload the page." });
-        store.editLine("c+", question.choice, { fromToday: false }, { kind: "suggested", was: "" });
+        takeUp(store, question.choice);
         inBackground();
       } else if (path === "/api/undo") {
         store.undo();
