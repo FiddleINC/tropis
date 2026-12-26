@@ -1,8 +1,8 @@
 import { decide } from "./confidence.ts";
 import { TERMS } from "./definitions.ts";
-import { fitKey, flat, missionKey, wordsContext, wordsKey } from "./judge.ts";
-import { hash, linesOf, type Store } from "./store.ts";
-import type { Confidence, FitVerdict, Line, Strategy } from "./types.ts";
+import { answerKey, flat, gap, markKey, missionKey, wordsContext, wordsKey } from "./judge.ts";
+import { linesOf, ownerSays, type Store } from "./store.ts";
+import type { Confidence, FitVerdict, Line, RunVerdict, Strategy } from "./types.ts";
 
 const label = (line: Line) => {
   const s = line.source;
@@ -17,7 +17,7 @@ const label = (line: Line) => {
 /** What the page shows. Confidence is worked out here, every time, from the stored runs. */
 export function view(store: Store) {
   const strategy = store.current();
-  if (!strategy) return { terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0 };
+  if (!strategy) return { terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null };
   const answers = store.answers();
   const context = wordsContext(strategy);
   // Words the strategy already has, in this line or another, are not a better draft.
@@ -36,15 +36,12 @@ export function view(store: Store) {
   const textOf = (s: Strategy, id: string | null) => [s.mission, ...s.choices, ...s.wontDo].find((l) => l.id === id)?.text ?? null;
 
   const changes = store.changes().map((change) => {
-    let s = store.forDate(change.date)!;
-    if (!s.wontDo.length) s = strategy;
-    const judged = fitKey(change, s);
-    const runs = Object.values(answers[judged] ?? {});
-    // Look-alike changes share the judges' answers, but what the owner says is about one change.
-    const key = hash([change.id, judged]);
+    const s = store.strategyOf(change)!;
+    const runs = Object.values(answers[answerKey(change, s)] ?? {});
+    const key = markKey(change, s);
     const decision = decide(runs, () => s.confirmed);
     const toolVerdict = (decision?.verdict ?? null) as FitVerdict | null;
-    const mark = marks[key]?.mark ?? null;
+    const mark = ownerSays(marks[key], toolVerdict);
     const overruled = decision && mark && mark !== "right" && mark !== toolVerdict;
     return {
       id: change.id, key, title: change.title, date: change.date,
@@ -54,7 +51,10 @@ export function view(store: Store) {
       lineId: decision?.line ?? null,
       line: textOf(s, decision?.line ?? null),
       against: decision?.against ?? "",
-      runs: runs.map((r) => r.verdict as FitVerdict),
+      why: decision?.why ?? "",
+      uncovered: decision?.uncovered ?? false,
+      agree: decision?.agree ?? 0,
+      runs: runs.map((r) => r.verdict as RunVerdict),
       mark: decision ? mark : null,
     };
   });
@@ -75,6 +75,11 @@ export function view(store: Store) {
   // The owner can say a change fits without saying which choice, so it gets a row of its own.
   const yours = changes.filter((c) => c.verdict === "fits" && c.toolVerdict !== "fits").length;
 
+  // Asked until the owner has said something about every change it is about.
+  const asked = gap(store);
+  const about = changes.filter((c) => asked?.changes?.includes(c.id) && !c.mark);
+  const question = asked && about.length ? { text: asked.why!, means: asked.against, choice: asked.better!, changes: about.map(({ key, title }) => ({ key, title })), full: strategy.choices.length >= 5 } : null;
+
   const all = Object.values(marks);
   const score = all.length >= 30 ? { agreed: all.filter((m) => m.mark === "right" || m.mark === m.said).length, of: all.length } : null;
 
@@ -91,6 +96,7 @@ export function view(store: Store) {
     score,
     earlier,
     yours,
+    question,
     waiting: strategy.wontDo.length ? changes.filter((c) => !c.verdict).length : 0,
   };
 }

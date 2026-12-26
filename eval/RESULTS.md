@@ -1,6 +1,6 @@
 # Test results, 25 December 2026
 
-**Older than the current judges.** On 26 December 2026 the judges were also given the definitions of mission, choices and won't do. This test has not been repeated since.
+**Older than the current judges.** The judging rules changed on 26 December 2026. The newer results are in the next section.
 
 Sonnet judged `companies.ts` in three runs, then the wrong-strategy set in three more.
 
@@ -13,6 +13,32 @@ Sonnet judged `companies.ts` in three runs, then the wrong-strategy set in three
 **Read this with care.** A perfect score means the set is too easy to show where the tool fails. One model family wrote the changes, the labels and the answers, and most changes are clear cases.
 
 **How it was run.** The build machine had no Claude Code sign-in, so six subagents judged the exact job texts the tool sends (`export`, then `report`). Each handled one run for all ten companies, not one batch in its own fresh process, and could see this repository's instructions. They were told to read only their job files. `npm run eval` on a signed-in computer repeats it the way the tool really runs.
+
+## The new judging rules, 26 December 2026
+
+New work that no line covers is now "not mentioned" and leads to a question, instead of "doesn't fit". Sonnet judged these the way the tool really runs, on a signed-in computer.
+
+| Set | Judged as labelled | Question to the founder |
+|---|---|---|
+| `npm run eval:border`: 30 hard cases in three made-up companies | 29 of 30 | About the expected changes in 3 of 3 |
+| `npm run eval`, the first three companies only | 58 of 60, and all 51 with high confidence | Not tested |
+| Another company's strategy, the same three companies | 38 of 39 "doesn't fit", 1 fits | Not tested |
+
+**The three misses.** A new app icon was called upkeep instead of not mentioned. A new icon set was called upkeep instead of can't tell. A required sign-in was "can't tell" instead of doesn't fit. The labels were left as they were.
+
+**Three real companies, before and after.** The same 46 changes and the same unconfirmed drafts were judged again. No founder checked the answers.
+
+| Answer | Old rules | New rules |
+|---|---|---|
+| Doesn't fit | 6, and the maker found all 6 wrong | 0 |
+| Not mentioned | didn't exist | 11 |
+| Can't tell | 2 | 0 |
+| Fits | 2 | 1 |
+| Upkeep | 36 | 34 |
+
+At first only one of the three got a question. One company had been working on its main challenge without a choice that said so, and the tool stayed silent. The rule for asking was changed, a made-up company with that pattern was added to the hard cases, and then two of the three got a question. The third got none.
+
+**Read this with care.** The maker wrote the made-up cases and the labels. Each set ran once or twice, and the rule for asking was changed after seeing a real case. Seven made-up companies have not been judged by the new rules.
 
 ## The strategy's own wording, 26 December 2026
 

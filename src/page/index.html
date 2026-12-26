@@ -66,6 +66,7 @@ function h(tag, props, ...kids) {
 }
 const button = (label, key, on, cls, extra) => h("button", { type: "button", class: cls, "data-key": key, on, ...extra }, label);
 const WORDS = { fits: "Fits", doesnt_fit: "Doesn’t fit", upkeep: "Upkeep", cant_tell: "Can’t tell" };
+const RUN = { ...WORDS, uncovered: "Not mentioned" };
 const ORDER = { doesnt_fit: 0, cant_tell: 1, fits: 2, upkeep: 3 };
 const SURE = { high: ["High confidence", 3], medium: ["Medium confidence", 2], low: ["Low confidence", 1] };
 
@@ -145,6 +146,19 @@ function listCard(term, lines, id, empty, what, full) {
     editing === id ? editor({ id, text: "" }, what) : full ? null : h("div", null, edit({ id }, what, "Add one")));
 }
 
+/** Work the strategy doesn't mention: a direction nobody wrote down, or a detour. Only the owner knows. */
+function questionCard(tagged) {
+  const q = S.question;
+  if (!q || S.checking) return null;
+  const mark = (value) => send("/api/answer", { keys: q.changes.map((c) => c.key), mark: value });
+  const no = async () => { await mark("doesnt_fit"); toast("Saved as a detour.", () => mark(null)); };
+  return h("div", { class: "card" }, tagged ? h("div", { class: "tag" }, "Needs you") : null, h("h2", null, q.text), q.means ? h("p", null, q.means) : null,
+    q.changes.length === 1 ? null : h("p", { class: "mut" }, `Seen in ${q.changes.length} changes: ` + q.changes.slice(0, 4).map((c) => `“${c.title}”`).join(", ") + (q.changes.length > 4 ? " and more" : "") + "."),
+    q.full ? h("p", null, "You already have five choices. If this matters more, change one of them.") : h("p", null, h("span", { class: "mut" }, "A yes adds this choice: "), `“${q.choice}”`),
+    h("div", { class: "row foot" }, q.full ? button("See your choices", "full", () => { tab = "strategy"; render(); }, "go") : button("Yes, that’s a choice", "choose", () => send("/api/choose", { choice: q.choice }, "Added to your choices.", undoStrategy), "go"),
+      button("No, it was a detour", "detour", no)));
+}
+
 function strategyView() {
   const s = S.strategy;
   const confirm = () => { tab = "work"; send("/api/confirm", {}, "Strategy confirmed.", () => { tab = "strategy"; undoStrategy(); }); };
@@ -153,6 +167,7 @@ function strategyView() {
     h("h1", { class: s.confirmed ? "" : "ask" }, s.confirmed ? "All the work is checked against this." : "Is this your strategy?"),
     s.confirmed ? null : h("div", { class: "row", style: "margin:0 0 30px" }, button("Yes, this is it", "confirm", confirm, "go")),
     h("div", { class: "grid" },
+      questionCard(s.confirmed),
       h("div", { class: "part" }, h("h2", null, S.terms.vision.name), meaning("vision")),
       pair(["mission", s.mission], ["goal", s.goal, { id: "g" }]),
       listCard("values", s.values, "v+", h("p", { class: "say mut" }, "Not written yet"), "a core value", s.values.length >= 5),
@@ -190,23 +205,25 @@ function answer(c) {
 function item(c) {
   const sure = SURE[c.confidence];
   const shown = open.has(c.id);
-  const agree = c.runs.filter((r) => r === c.toolVerdict).length;
+  const split = c.toolVerdict === "cant_tell" && !c.uncovered;
   return h("li", null,
     h("div", { class: "item" },
       h("div", { class: "name", style: "font-size:17px" }, c.title),
-      h("div", { class: "verdict" }, h("i", { class: "sq " + (c.verdict || "wait"), "aria-hidden": "true" }), c.verdict ? WORDS[c.verdict] : S.checking ? "Checking" : "Not checked"),
+      h("div", { class: "verdict" }, h("i", { class: "sq " + (c.verdict || "wait"), "aria-hidden": "true" }), c.verdict ? (c.verdict === "cant_tell" && c.uncovered ? RUN.uncovered : WORDS[c.verdict]) : S.checking ? "Checking" : "Not checked"),
       h("div", { class: "conf" }, sure ? [h("span", { class: "bars", "aria-hidden": "true" }, [1, 2, 3].map((i) => h("i", { class: i <= sure[1] ? "f" : "" }))), sure[0]] : null),
       c.verdict ? button(shown ? "Close" : "Why", "why-" + c.id, () => { shown ? open.delete(c.id) : open.add(c.id); render(); }, "txt", { "aria-expanded": String(shown), "aria-label": (shown ? "Close: " : "Why: ") + c.title }) : h("span")),
     shown && c.verdict ? h("div", { class: "why" }, h("dl", null,
-      h("dt", null, "Strategy"), h("dd", null, c.line ? `“${c.line}”` : c.toolVerdict === "upkeep" ? "Keeping the product working needs no line." : "No line clearly covers it."),
-      h("dt", null, "Three checks"), h("dd", null, c.toolVerdict === "cant_tell" ? c.runs.map((r) => WORDS[r]).join(", ") : agree === 3 ? "All three agree." : `${agree} of 3 agree.`),
+      c.why ? [h("dt", null, "Reason"), h("dd", null, c.why)] : null,
+      h("dt", null, "Strategy"), h("dd", null, c.line ? `“${c.line}”` : c.uncovered ? "Doesn’t mention work like this." : c.toolVerdict === "upkeep" ? "Keeping the product working needs no line." : "No line clearly covers it."),
+      h("dt", null, "Three checks"), h("dd", null, split ? c.runs.map((r) => RUN[r]).join(", ") : c.agree === 3 ? "All three agree." : `${c.agree} of 3 agree.`),
       c.against ? [h("dt", null, "Case against"), h("dd", null, c.against)] : null,
       h("dt", null, "Shipped"), h("dd", null, new Date(c.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" }))), answer(c)) : null);
 }
 
 function workView() {
   const s = S.strategy;
-  const count = (v) => S.changes.filter((c) => c.verdict === v).length;
+  const count = (v) => S.changes.filter((c) => c.verdict === v && !(v === "cant_tell" && c.uncovered)).length;
+  const missing = S.changes.filter((c) => c.verdict === "cant_tell" && c.uncovered).length;
   const complete = S.changes.length && S.changes.every((c) => c.verdict);
   const least = [...s.choices].sort((a, b) => a.count - b.count)[0];
   const sorted = [...S.changes].sort((a, b) => (ORDER[a.verdict] ?? 4) - (ORDER[b.verdict] ?? 4));
@@ -217,6 +234,7 @@ function workView() {
     h("h1", null, headline()),
     h("div", { class: "grid" },
       S.problem ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "The check stopped"), h("p", null, S.problem), h("div", { class: "row foot" }, button("Try again", "retry", () => send("/api/check"), "go"))) : null,
+      questionCard(true),
       S.waiting && !S.checking && !S.problem ? h("div", { class: "row" }, button("Check them now", "rest", () => send("/api/check"), "go")) : null,
       S.needsWontDo ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "Name what you won’t do, even if it’s a good idea"), h("p", null, "Without this almost everything fits, so nothing is judged yet."), wontField,
         h("div", { class: "row foot" }, button("Save", "savewont", async () => {
@@ -227,7 +245,7 @@ function workView() {
         s.choices.map((c) => h("li", { class: "ln has" }, h("p", { class: "name" }, c.text), pips(c.count), h("span"))),
         S.earlier ? h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, "Fit an earlier direction"), pips(S.earlier), h("span")) : null,
         S.yours ? h("li", { class: "ln has" }, h("p", { class: "name" }, "Fits, by your answer"), pips(S.yours), h("span")) : null,
-        [["Fixes and upkeep", "upkeep"], ["Outside the strategy", "doesnt_fit"], ["Can’t tell", "cant_tell"]].map(([name, v]) => h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, name), pips(count(v), v), h("span")))),
+        [["Fixes and upkeep", "upkeep"], ["Outside the strategy", "doesnt_fit"], ["Not mentioned in your strategy", "uncovered"], ["Can’t tell", "cant_tell"]].filter(([, v]) => v !== "uncovered" || missing).map(([name, v]) => h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, name), pips(v === "uncovered" ? missing : count(v), v === "uncovered" ? "cant_tell" : v), h("span")))),
         complete && least && least.count <= 1 ? h("p", null, `“${least.text}” ${least.count ? "had only one change" : "had no work"}.`) : null) : null,
       S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h3", null, "Every change"),
         S.score ? h("p", null, `You agreed with ${S.score.agreed} of ${S.score.of} answers.`) : null,

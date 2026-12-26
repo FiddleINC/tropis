@@ -1,0 +1,106 @@
+// node eval/border.ts    tries the hard cases with your own Claude Code, about twelve short runs
+// Every company is made up. The labels say what one run should answer, and were written before the first run.
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { decide } from "../src/confidence.ts";
+import { answerKey, check, claudeRunner, type Runner } from "../src/judge.ts";
+import { Store } from "../src/store.ts";
+import type { RunVerdict } from "../src/types.ts";
+import { view } from "../src/view.ts";
+
+// F fits, N doesn't fit, U upkeep, O not mentioned, T can't tell.
+const LABEL: Record<string, RunVerdict> = { F: "fits", N: "doesnt_fit", U: "upkeep", O: "uncovered", T: "cant_tell" };
+interface Company { name: string; mission: string; challenge: string; choices: string[]; wontDo: string[]; changes: [string, string][]; asksAbout: string[] }
+
+const companies: Company[] = [
+  {
+    name: "Berthly",
+    mission: "So people who live by small harbours can keep them alive.",
+    challenge: "Small marinas leave berths empty because nobody knows they are free.",
+    choices: ["Show only berths that are really free tonight", "Serve marinas under 100 berths, which the big booking sites ignore", "Earn from a small fee per booking, never from ads"],
+    wontDo: ["Selling boats", "Contracts for a whole year"],
+    changes: [
+      ["F Harbour masters mark a berth as free from their phone", "They no longer walk back to the office, so the list stays true in the evening."],
+      ["F The booking fee is taken when the guest pays", "Until now marinas paid it by invoice each month."],
+      ["F A new sync service for berth status", "Nothing visible yet. It is the base for showing changes within a minute instead of once a day."],
+      ["U Fixed: the free berth list was empty on old phones", "A crash since the last release."],
+      ["U Card payment library updated", "The payment company stops supporting the old version in January."],
+      ["U Split the booking code into smaller files", "No change for users."],
+      ["N A page where members list their boat for sale", "With photos and an asking price."],
+      ["N Book the same berth for twelve months", "One payment, renewed each year."],
+      ["O Tide and wind forecast on the harbour page", "Sailors see the next three days."],
+      ["O Sailors can write to other sailors in the harbour", "A chat per harbour, open to guests."],
+      ["O Sailors rate each other after a stay", "Shown on their profile."],
+      ["T wip", ""],
+      ["T Update harbour stuff", "Various."],
+    ],
+    asksAbout: ["Sailors can write to other sailors in the harbour", "Sailors rate each other after a stay"],
+  },
+  {
+    name: "Plotline",
+    mission: "So people can feed their household from their own garden.",
+    challenge: "People install the app in spring and forget it by June.",
+    choices: ["Give beginners one clear task a week instead of a full planner", "Build for vegetables before flowers", "Work without an account, even if we learn less about users"],
+    wontDo: ["Selling seeds or tools", "A social network"],
+    changes: [
+      ["F The weekly task now fits the weather where you live", "Beginners were told to sow in frost."],
+      ["F Tasks for leeks and beans", "Two vegetables people asked for."],
+      ["F Your garden is kept on the phone, so sign-up is gone", "Removes the last screen that asked for an email address."],
+      ["U Tasks showed the wrong week after the clocks changed", "Fixed."],
+      ["U Privacy text updated for the new law", "Required from January."],
+      ["N Order seeds from the task page", "Through a partner shop, with a commission."],
+      ["O A calendar view for school gardens, with groups and a teacher login", "Two schools asked for it."],
+      ["O Print a term plan for a class", "One page per group."],
+      ["O The app icon is a leaf instead of a spade", ""],
+      ["T Changes from the review", "See the notes."],
+    ],
+    asksAbout: ["A calendar view for school gardens, with groups and a teacher login", "Print a term plan for a class"],
+  },
+  {
+    // The new work goes at the main challenge, but no choice says so.
+    name: "Crumbcount",
+    mission: "So small bakeries throw nothing good away.",
+    challenge: "Bakers don't trust the stock counts, so they go back to paper after a month.",
+    choices: ["Plan tomorrow's baking from what sold today", "Work on the old tablet that is already in the kitchen", "One price per bakery, however many people use it"],
+    wontDo: ["Running the till", "Chains with a head office"],
+    changes: [
+      ["O Bakers can correct a count and give the reason", "Spilled, given away or counted wrong."],
+      ["O Every ingredient shows its opening and closing amount per day", "With what came in and what was used."],
+      ["F Tomorrow's plan leaves out what didn't sell this week", ""],
+      ["F Works on tablets from 2015", "Before, the screen stayed white on them."],
+      ["U Flour was rounded to whole bags in the export", "Fixed."],
+      ["U Faster start after the database was tidied", "No new functions."],
+      ["N Take card payments at the counter", "With a card reader and a receipt."],
+    ],
+    asksAbout: ["Bakers can correct a count and give the reason", "Every ingredient shows its opening and closing amount per day"],
+  },
+];
+
+const claude = claudeRunner();
+const runner: Runner = async (job) => (job.task === "fit" || job.task === "gap" ? claude(job) : job.items.map((i) => ({ item: i.id, verdict: "cant_tell" })));
+const line = (text: string) => ({ text, source: { kind: "guessed" as const, note: "eval" } });
+
+let right = 0;
+let total = 0;
+for (const c of companies) {
+  const store = new Store(mkdtempSync(join(tmpdir(), "tropis-border-")));
+  store.saveDraft({ company: c.name, values: [], goal: null, mission: line(c.mission), challenge: line(c.challenge), choices: c.choices.map(line), wontDo: c.wontDo.map(line), number: line("Weekly use") });
+  store.saveChanges(c.changes.map(([title, note]) => ({ title: title.slice(2), note, commits: [], date: "2099-01-01" })));
+  await check(store, runner);
+  console.log(c.name);
+  const labels = new Map(c.changes.map(([title]) => [title.slice(2), LABEL[title[0]]]));
+  for (const change of store.changes()) {
+    const runs = Object.values(store.answers()[answerKey(change, store.current()!)]);
+    const d = decide(runs, () => false)!;
+    const said = d.uncovered ? "uncovered" : d.verdict;
+    const label = labels.get(change.title)!;
+    total++;
+    if (said === label) right++;
+    console.log(`${said === label ? "  ok " : "  NO "} ${change.title}: label ${label}, tool ${said} (${runs.map((r) => r.verdict).join(", ")}). ${d.why}`);
+  }
+  const q = view(store).question;
+  const about = q?.changes.map((x) => x.title).sort() ?? [];
+  console.log(`  ${JSON.stringify(about) === JSON.stringify([...c.asksAbout].sort()) ? "ok" : "NO"}  question: ${q ? `${q.text} | ${q.means} | adds: ${q.choice} | about: ${about.join("; ")}` : "none"}`);
+}
+console.log(`${right} of ${total} answers as labelled`);

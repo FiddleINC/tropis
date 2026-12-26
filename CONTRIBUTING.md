@@ -25,6 +25,7 @@ npm run check       # types
 npm run demo        # the page with a made-up company
 npm run build       # the version Claude Code runs, in dist/
 npm run eval        # judges ten made-up companies with your own Claude plan
+npm run eval:border # tries the hard cases, about twelve short runs
 npm run eval:words  # tries the wording check on made-up lines, fifteen short runs
 ```
 

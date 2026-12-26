@@ -8,7 +8,7 @@ Tropis is an [MCP](https://modelcontextprotocol.io/docs/getting-started/intro) s
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="design/readme/result-dark.png">
-  <img src="design/readme/result-light.png" alt="The Tropis page for a made-up invoicing company. The title says: 6 of your last 14 changes serve your strategy, 4 don't. Below it are the number of changes per strategy choice, and why adding a logo maker doesn't fit.">
+  <img src="design/readme/result-light.png" alt="The Tropis page for a made-up invoicing company. The title says: 6 of your last 14 changes serve your strategy, 2 don't. Below it is a question about a dashboard the strategy doesn't mention, and the number of changes per strategy choice.">
 </picture>
 
 *A made-up company, from the demo below.*
@@ -84,12 +84,15 @@ Vision, core values and the big goal follow Jim Collins and Jerry Porras, who ca
 
 | Answer | Meaning |
 |---|---|
-| **Fits** | It directly serves one of your choices |
-| **Doesn't fit** | It is something you said you won't do, or product work that serves none of your choices |
-| **Upkeep** | It keeps the product working: security, bug fixes, legal duties, tidying |
-| **Can't tell** | The judges disagree, or the facts or the strategy don't settle it |
+| **Fits** | It moves one of your choices forward, or prepares it |
+| **Doesn't fit** | It is something you said you won't do. Once you confirm the strategy, also new work that none of your choices ask for |
+| **Upkeep** | Nobody can do anything new. It keeps the product working: security, bug fixes, legal duties, tidying |
+| **Not mentioned** | It is new, and your draft strategy says nothing about work like it |
+| **Can't tell** | The judges disagree, or the facts are too thin |
 
-Every answer shows the strategy line it relies on and the best argument against it. If one is wrong, choose **Not right** and correct it.
+Every answer shows its reason, the strategy line it relies on and the best argument against it. If one is wrong, choose **Not right** and correct it.
+
+**If your work goes somewhere your strategy doesn't mention, Tropis asks you about it.** That is either a direction nobody wrote down or a detour nobody noticed, and only you know which. You get one question at a time, for the direction that seems to matter most. A yes adds it to your choices, and a no marks the work as a detour.
 
 ### How sure it is
 
@@ -105,8 +108,8 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 ## Limits
 
 - **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers.
-- **Its accuracy on real projects isn't measured.** On ten made-up companies, all 180 high-confidence answers matched our labels. That mostly shows the test is too easy, and the judging was started by hand instead of by Tropis itself. The definitions above were added after that test, and it hasn't been repeated since. The check of the strategy's own wording got all 55 made-up lines right, in one try each. [Results and how they were made](eval/RESULTS.md).
-- **It uses your Claude plan.** A first check of 20 changes usually starts twelve short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
+- **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. [Results and how they were made](eval/RESULTS.md).
+- **It uses your Claude plan.** A first check of 20 changes usually starts twelve or thirteen short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
 - **It can't tell you whether the strategy is good.** It only checks the work against it.
 
 ## Your data

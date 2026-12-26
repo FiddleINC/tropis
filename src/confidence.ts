@@ -1,6 +1,16 @@
 import type { Answer, Confidence, Verdict } from "./types.ts";
 
-export interface Decision { verdict: Verdict; confidence: Confidence; line: string | null; against: string }
+export interface Decision {
+  verdict: Verdict;
+  confidence: Confidence;
+  line: string | null;
+  against: string;
+  why: string;
+  /** How many runs gave this answer. */
+  agree: number;
+  /** The change is clear, but no line of the strategy mentions work like it. */
+  uncovered: boolean;
+}
 
 /** Plain code sets the confidence. The AI is never asked how sure it is. */
 export function decide(answers: Answer[], confirmed: (line: string | null) => boolean): Decision | null {
@@ -9,12 +19,16 @@ export function decide(answers: Answer[], confirmed: (line: string | null) => bo
   for (const answer of answers) counts.set(answer.verdict, [...(counts.get(answer.verdict) ?? []), answer]);
   const agreeing = [...counts.values()].sort((a, b) => b.length - a.length)[0];
   const { verdict } = agreeing[0];
-  if (agreeing.length < 2 || verdict === "cant_tell") {
-    return { verdict: "cant_tell", confidence: "none", line: null, against: answers.find((a) => a.against)?.against ?? "" };
+  const agree = agreeing.length;
+  if (agree < 2 || verdict === "cant_tell") {
+    return { verdict: "cant_tell", confidence: "none", line: null, against: answers.find((a) => a.against)?.against ?? "", why: "", agree, uncovered: false };
   }
   const quoted = (line: string | null) => agreeing.filter((a) => a.line === line).length;
   const best = [...agreeing].sort((a, b) => quoted(b.line) - quoted(a.line) || String(a.line).localeCompare(String(b.line)))[0];
   const sure = confirmed(best.line);
-  const confidence = agreeing.length === 3 ? (sure ? "high" : "medium") : sure ? "medium" : "low";
-  return { verdict, confidence, line: best.line, against: best.against };
+  const confidence = agree === 3 ? (sure ? "high" : "medium") : sure ? "medium" : "low";
+  const shared = { line: best.line, against: best.against, why: best.why ?? "", agree };
+  if (verdict !== "uncovered") return { verdict, confidence, ...shared, uncovered: false };
+  // A draft may simply have missed it. Once the owner says the strategy is complete, work it doesn't mention is outside it.
+  return sure ? { verdict: "doesnt_fit", confidence, ...shared, uncovered: true } : { verdict: "cant_tell", confidence: "none", ...shared, uncovered: true };
 }

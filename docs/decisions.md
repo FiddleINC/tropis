@@ -39,6 +39,8 @@
 | The tool starts each of the three runs itself, as a fresh Claude Code with no tools or settings (model: Sonnet) | The agent that built the work can't steer the judge. The page can also re-check after an edit. |
 | `.tropis/` keeps itself out of Git | A strategy can't reach a public repository by accident. |
 | "You agreed with 26 of 30" counts only answers marked Right or changed | Counting silence as agreement would inflate the number. |
+| New work a draft doesn't mention is "Not mentioned", never "Doesn't fit". After the owner confirms, it is outside the strategy | On three real companies, all six "doesn't fit" answers looked wrong, because the draft was incomplete and not the work. |
+| One question about unmentioned work, with yes and no, and never answered by the AI | A direction nobody wrote down and a detour look the same from outside. Only the owner knows. |
 | Fitting the mission alone is not enough, a choice has to be quoted | Almost anything fits a broad mission. |
 | A line is pointed out only when two of three runs say so and give a reason | One run alone would nag. |
 | A draft the owner uses isn't criticised again, and "Keep mine" holds until the words change | Otherwise it never ends. |

@@ -6,6 +6,10 @@ import type { Answer, Change, Draft, FitVerdict, Line, NewChange, Source, Strate
 
 export type Mark = "right" | FitVerdict;
 
+export interface Said { mark: Mark; said: FitVerdict }
+/** "Right" agrees with the answer the owner saw. If the tool answers differently now, their answer stays, unless they only agreed that nobody could tell. */
+export const ownerSays = (s: Said | undefined, now: FitVerdict | null): Mark | null => (!s ? null : s.mark !== "right" || s.said === now ? s.mark : s.said === "cant_tell" ? null : s.said);
+
 export const today = () => new Date().toLocaleDateString("sv-SE");
 export const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
 const TURNS_DOWN = /\b(out of scope|outside|won['’]?t|will not|do not|does not|don['’]t|not in scope|deferred|not (yet|doing|building|included)|non-?goals?|excluded|later)\b/i;
@@ -50,6 +54,12 @@ export class Store {
   forDate(date: string): Strategy | null {
     const all = this.versions();
     return all.findLast((s) => s.date <= date) ?? all[0] ?? null;
+  }
+
+  /** The strategy a change is judged by. Without a "won't do" list almost everything fits, so then the latest one counts. */
+  strategyOf(change: Change): Strategy | null {
+    const then = this.forDate(change.date);
+    return then?.wontDo.length ? then : this.current();
   }
 
   saveDraft(draft: Draft): Strategy {
@@ -138,9 +148,10 @@ export class Store {
       all.push(strategy);
     }
     const clean = text.trim().slice(0, 400);
-    const list = id.startsWith("w") ? strategy.wontDo : id.startsWith("v") ? strategy.values : null;
+    const list = id.startsWith("w") ? strategy.wontDo : id.startsWith("v") ? strategy.values : id === "c+" ? strategy.choices : null;
     if (list && id.endsWith("+")) {
       if (list === strategy.values && list.length >= 5) throw new Error("A company has at most five core values. Remove one first.");
+      if (list === strategy.choices && list.length >= 5) throw new Error("A strategy has at most five choices. Change one of them instead.");
       const next = Math.max(0, ...list.map((l) => Number(l.id.slice(1)))) + 1;
       if (clean) list.push({ id: `${id[0]}${next}`, text: clean, source });
     } else if (list && !clean) {
@@ -152,6 +163,20 @@ export class Store {
       const line = linesOf(strategy).find((l) => l.id === id);
       if (!line || !clean) throw new Error("That line cannot be changed to nothing.");
       if (line.text !== clean) Object.assign(line, { text: clean, source });
+    }
+    this.write("strategy.undo.json", before);
+    this.write("strategy.json", all);
+  }
+
+  /** The owner says a direction was meant all along, so it also joins the older versions that the work is judged by. */
+  addChoice(text: string, versions: number[]) {
+    const before = this.versions();
+    this.editLine("c+", text, { fromToday: false }, { kind: "suggested", was: "" });
+    const all = this.versions();
+    const added = all.at(-1)!.choices.at(-1)!;
+    for (const s of all.slice(0, -1)) {
+      if (!versions.includes(s.version) || s.choices.length >= 5) continue;
+      s.choices.push({ ...added, id: `c${Math.max(0, ...s.choices.map((c) => Number(c.id.slice(1)))) + 1}` });
     }
     this.write("strategy.undo.json", before);
     this.write("strategy.json", all);
@@ -214,7 +239,7 @@ export class Store {
   }
 
   /** What the owner said, kept with the answer they saw. A new answer starts without it. */
-  marks(): Record<string, { mark: Mark; said: FitVerdict }> { return this.read("marks.json", {}); }
+  marks(): Record<string, Said> { return this.read("marks.json", {}); }
   judgeAnswer(key: string, mark: Mark | null, said?: FitVerdict) {
     const all = this.marks();
     if (mark && said) all[key] = { mark, said };
