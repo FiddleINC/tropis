@@ -62,7 +62,7 @@ const companies: Company[] = [
     name: "Crumbcount",
     mission: "So small bakeries throw nothing good away.",
     challenge: "Bakers don't trust the stock counts, so they go back to paper after a month.",
-    choices: ["Plan tomorrow's baking from what sold today", "Work on the old tablet that is already in the kitchen"],
+    choices: ["Plan tomorrow's baking from what sold today", "Work on the old tablet that is already in the kitchen", "One price per bakery, however many people use it"],
     wontDo: ["Running the till", "Chains with a head office"],
     changes: [
       ["O Bakers can correct a count and give the reason", "Spilled, given away or counted wrong."],
