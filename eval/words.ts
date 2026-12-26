@@ -11,8 +11,10 @@ import type { Draft } from "../src/types.ts";
 import { view } from "../src/view.ts";
 
 const line = (text: string) => ({ text, source: { kind: "guessed" as const, note: "eval" } });
+// Tropis refuses a guessed core value or big goal.
+const said = (text: string) => ({ text, source: { kind: "you" as const } });
 const company = (name: string, values: string[], mission: string, goal: string, challenge: string, choices: string[], wontDo: string[], number: string): Draft => ({
-  company: name, values: values.map(line), mission: line(mission), goal: line(goal), challenge: line(challenge), choices: choices.map(line), wontDo: wontDo.map(line), number: line(number),
+  company: name, values: values.map(said), mission: line(mission), goal: said(goal), challenge: line(challenge), choices: choices.map(line), wontDo: wontDo.map(line), number: line(number),
 });
 
 // Real strategies are mostly fine with a few weak lines, and the good lines hold what a better draft needs.
