@@ -40,6 +40,8 @@ At first only one of the three got a question. One company had been working on i
 
 **Read this with care.** The maker wrote the made-up cases and the labels. Each set ran once or twice, and the rule for asking was changed after seeing a real case. Seven made-up companies have not been judged by the new rules.
 
+**Changed since.** The judges now also say who a change is for, and an answer without a reason no longer counts. These results are from before that. `npm run eval:border` now checks the people too.
+
 ## The strategy's own wording, 26 December 2026
 
 `npm run eval:words` asks whether each line is what it is called. Sonnet judged it the way the tool really runs, in three fresh runs per company, on a signed-in computer.

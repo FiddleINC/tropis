@@ -88,9 +88,9 @@ Vision, core values and the big goal follow Jim Collins and Jerry Porras, who ca
 | **Doesn't fit** | It is something you said you won't do. Once you confirm the strategy, also new work that none of your choices ask for |
 | **Upkeep** | Nobody can do anything new. It keeps the product working: security, bug fixes, legal duties, tidying |
 | **Not mentioned** | It is new, and your draft strategy says nothing about work like it |
-| **Can't tell** | The judges disagree, or the facts are too thin |
+| **Can't tell** | The judges disagree, the facts are too thin, or an answer came without a reason. It says which |
 
-Every answer shows its reason, the strategy line it relies on and the best argument against it. If one is wrong, choose **Not right** and correct it.
+Every answer shows its reason, who the change is for, the strategy line it relies on and the best argument against it. If the facts don't say who it is for, it says "Unknown" instead of guessing. You can read each of the three checks on its own. If an answer is wrong, choose **Not right** and correct it.
 
 **If your work goes somewhere your strategy doesn't mention, Tropis asks you about it.** That is either a direction nobody wrote down or a detour nobody noticed, and only you know which. You get one question at a time, for the direction that seems to matter most. A yes adds it to your choices, and a no marks the work as a detour.
 

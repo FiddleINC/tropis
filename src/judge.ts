@@ -16,7 +16,7 @@ export interface Job {
   /** The changes a question can be about. */
   work?: { id: string; title: string; facts: string; older?: boolean }[];
 }
-export interface RawAnswer { item: string; verdict: Verdict; line?: string | null; quote?: string; against?: string; why?: string; better?: string; changes?: string[] }
+export interface RawAnswer { item: string; verdict: Verdict; line?: string | null; quote?: string; against?: string; why?: string; who?: string; better?: string; changes?: string[] }
 export type Runner = (job: Job) => Promise<RawAnswer[]>;
 
 const RUNS = [1, 2, 3];
@@ -61,7 +61,8 @@ ${define("mission", "choice", "wontDo")}`,
 
 const ASK = {
   fit: `For every item also write:
-- "why": one plain sentence with the reason for your verdict, saying what the change does and who for. For "upkeep", say what it keeps working.
+- "why": one plain sentence with the reason for your verdict, saying what the change does. For "upkeep", say what it keeps working. For "cant_tell", say what is missing.
+- "who": the people the change is for, in at most 8 plain words, such as "People who run a small harbour". Use only what the facts or the strategy lines say. Never guess: use "" when they don't say.
 - "against": the best argument that your verdict is wrong, in one plain sentence.
 "item" is the item's id, not its title. "line" is the id of the line you rely on, and "quote" is words copied exactly from that line. Use null and "" when no line is needed.`,
   mission: `For every item also write "against": the best argument that your verdict is wrong, in one plain sentence.
@@ -94,7 +95,7 @@ export function schema(job: Job) {
   const text = { type: "string" };
   const line = { line: { type: ["string", "null"] }, quote: text, against: text };
   const more: Record<string, object> = {
-    fit: { why: text, ...line }, mission: line, words: { why: text, better: text },
+    fit: { why: text, who: text, ...line }, mission: line, words: { why: text, better: text },
     gap: { why: text, against: text, better: text, changes: { type: "array", items: { enum: (job.work ?? []).map((w) => w.id) } } },
   }[job.task];
   return {
@@ -138,12 +139,15 @@ export function validate(job: Job, raw: RawAnswer): Answer {
     return whole ? { verdict: "ask", line: null, against, why, better, changes } : { verdict: "nothing", line: null, against: "" };
   }
   const nothing: Answer = { verdict: "cant_tell", line: null, against };
-  // Both need no line, so they need a reason. Otherwise they would be the easy way out.
-  if (job.task === "fit" && (raw.verdict === "upkeep" || raw.verdict === "uncovered")) return why ? { verdict: raw.verdict, line: null, against, why } : nothing;
+  const who = String(raw.who ?? "").trim().slice(0, 100);
+  if (job.task === "fit" && raw.verdict === "cant_tell") return why ? { ...nothing, why } : nothing;
+  // Without a reason nobody can check the verdict, so it doesn't count.
+  if (job.task === "fit" && !why) return nothing;
+  if (job.task === "fit" && (raw.verdict === "upkeep" || raw.verdict === "uncovered")) return { verdict: raw.verdict, line: null, against, why, who };
   const allowed = { fits: "choice", doesnt_fit: "wont", serves: "mission", does_not: "mission" }[raw.verdict as "fits"];
   const line = job.lines.find((l) => l.id === raw.line);
   if (!line || line.kind !== allowed || !flat(raw.quote ?? "") || !flat(line.text).includes(flat(raw.quote ?? ""))) return nothing;
-  return { verdict: raw.verdict, line: line.id, against, why };
+  return { verdict: raw.verdict, line: line.id, against, why, ...(job.task === "fit" && { who }) };
 }
 
 const fitLines = (s: Strategy): JobLine[] => [
@@ -157,7 +161,7 @@ export const fitKey = (change: Change, s: Strategy) => hash(["fit", change.title
 /** Look-alike changes share the judges' answers, but what the owner says is about one change. */
 export const markKey = (change: Change, s: Strategy) => hash([change.id, fitKey(change, s)]);
 /** An answer is reused while the change, its strategy and the rules for judging stay the same. */
-export const answerKey = (change: Change, s: Strategy) => hash([INSTRUCTIONS.fit, fitKey(change, s)]);
+export const answerKey = (change: Change, s: Strategy) => hash([INSTRUCTIONS.fit, ASK.fit, fitKey(change, s)]);
 export const missionKey = (choice: string, s: Strategy) => hash(["mission", choice, s.mission.text, s.challenge.text, s.company]);
 
 const termOf = (id: string): TermId => ({ v: "values", m: "mission", g: "goal", h: "challenge", c: "choice", w: "wontDo", n: "number" } as const)[id[0] as "m"];

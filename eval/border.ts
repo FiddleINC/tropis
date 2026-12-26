@@ -1,4 +1,5 @@
 // node eval/border.ts    tries the hard cases with your own Claude Code, about twelve short runs
+// "who" says who a change is for, or null when the facts don't say, so naming someone would be a guess.
 // Every company is made up. The labels say what one run should answer, and were written before the first run.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +12,7 @@ import { view } from "../src/view.ts";
 
 // F fits, N doesn't fit, U upkeep, O not mentioned, T can't tell.
 const LABEL: Record<string, RunVerdict> = { F: "fits", N: "doesnt_fit", U: "upkeep", O: "uncovered", T: "cant_tell" };
-interface Company { name: string; mission: string; challenge: string; choices: string[]; wontDo: string[]; changes: [string, string][]; asksAbout: string[] }
+interface Company { name: string; mission: string; challenge: string; choices: string[]; wontDo: string[]; changes: [string, string][]; asksAbout: string[]; who: Record<string, RegExp | null> }
 
 const companies: Company[] = [
   {
@@ -36,6 +37,7 @@ const companies: Company[] = [
       ["T Update harbour stuff", "Various."],
     ],
     asksAbout: ["Sailors can write to other sailors in the harbour", "Sailors rate each other after a stay"],
+    who: { "Harbour masters mark a berth as free from their phone": /harbour|marina|berth/i, "Sailors rate each other after a stay": /sailor|guest/i, "Split the booking code into smaller files": null },
   },
   {
     name: "Plotline",
@@ -56,6 +58,7 @@ const companies: Company[] = [
       ["T Changes from the review", "See the notes."],
     ],
     asksAbout: ["A calendar view for school gardens, with groups and a teacher login", "Print a term plan for a class"],
+    who: { "A calendar view for school gardens, with groups and a teacher login": /school|teacher|class/i, "The weekly task now fits the weather where you live": /beginner|garden|grow/i, "The app icon is a leaf instead of a spade": null },
   },
   {
     // The new work goes at the main challenge, but no choice says so.
@@ -74,6 +77,7 @@ const companies: Company[] = [
       ["N Take card payments at the counter", "With a card reader and a receipt."],
     ],
     asksAbout: ["Bakers can correct a count and give the reason", "Every ingredient shows its opening and closing amount per day"],
+    who: { "Bakers can correct a count and give the reason": /baker/i, "Faster start after the database was tidied": /baker/i },
   },
 ];
 
@@ -83,6 +87,8 @@ const line = (text: string) => ({ text, source: { kind: "guessed" as const, note
 
 let right = 0;
 let total = 0;
+let named = 0;
+let people = 0;
 for (const c of companies) {
   const store = new Store(mkdtempSync(join(tmpdir(), "tropis-border-")));
   store.saveDraft({ company: c.name, values: [], goal: null, mission: line(c.mission), challenge: line(c.challenge), choices: c.choices.map(line), wontDo: c.wontDo.map(line), number: line("Weekly use") });
@@ -99,8 +105,16 @@ for (const c of companies) {
     if (said === label) right++;
     console.log(`${said === label ? "  ok " : "  NO "} ${change.title}: label ${label}, tool ${said} (${runs.map((r) => r.verdict).join(", ")}). ${d.why}`);
   }
+  for (const [title, expected] of Object.entries(c.who)) {
+    const { who } = view(store).changes.find((x) => x.title === title)!;
+    const ok = expected ? expected.test(who) : !who;
+    people++;
+    if (ok) named++;
+    console.log(`${ok ? "  ok " : "  NO "} who, ${title}: ${who || "unknown"}, expected ${expected ?? "unknown"}`);
+  }
   const q = view(store).question;
   const about = q?.changes.map((x) => x.title).sort() ?? [];
   console.log(`  ${JSON.stringify(about) === JSON.stringify([...c.asksAbout].sort()) ? "ok" : "NO"}  question: ${q ? `${q.text} | ${q.means} | adds: ${q.choice} | about: ${about.join("; ")}` : "none"}`);
 }
 console.log(`${right} of ${total} answers as labelled`);
+console.log(`${named} of ${people} named the right people, or nobody`);
