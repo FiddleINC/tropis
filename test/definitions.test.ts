@@ -130,3 +130,14 @@ test("using one draft leaves the other drafts on offer", async () => {
   store.useBetter("m", WHY);
   assert.equal(view(store).strategy!.choices[0].weak!.better, "Win people who work alone");
 });
+
+test("keeping a sentence as the mission does not keep the same sentence as a choice", async () => {
+  const store = new Store(project());
+  const same = { text: MEANS, source: { kind: "guessed" as const, note: "x" } };
+  store.saveDraft({ ...draft(), mission: same, choices: [same, ...draft().choices.slice(1)] });
+  store.saveChanges([{ title: "One", commits: [] }]);
+  await check(store, fakeRunner(() => ({ verdict: "fits" }), (_run, text) => (text === MEANS ? how : { verdict: "meets" })));
+  store.keepLine("m", true);
+  assert.equal(view(store).strategy!.mission.weak, null);
+  assert.ok(view(store).strategy!.choices[0].weak);
+});

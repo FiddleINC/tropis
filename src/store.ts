@@ -13,6 +13,9 @@ const flat = (text: string) => text.replace(/[*_`>#]/g, "").replace(/\s+/g, " ")
 
 export const linesOf = (s: Strategy): Line[] => [...s.values, s.mission, ...(s.goal ? [s.goal] : []), s.challenge, ...s.choices, ...s.wontDo, s.number];
 
+/** Ids start with a letter for the kind of line, so a sentence kept as a mission can still be a weak choice. */
+const keptKey = (line: Line) => hash([line.id[0], line.text]);
+
 /** Everything the tool keeps, as readable files in the project's .tropis folder. */
 export class Store {
   readonly root: string;
@@ -163,13 +166,13 @@ export class Store {
 
   /** The owner likes a line as it is. That holds until its words change. */
   private kept(): string[] { return this.read<string[]>("kept.json", []); }
-  isKept(line: Line) { return this.kept().includes(hash(line.text)); }
+  isKept(line: Line) { return this.kept().includes(keptKey(line)); }
   keepLine(id: string, keep: boolean) {
     const strategy = this.current();
     const line = strategy && linesOf(strategy).find((l) => l.id === id);
     if (!line) throw new Error("That line is no longer there.");
-    const rest = this.kept().filter((k) => k !== hash(line.text));
-    this.write("kept.json", keep ? [...rest, hash(line.text)] : rest);
+    const rest = this.kept().filter((k) => k !== keptKey(line));
+    this.write("kept.json", keep ? [...rest, keptKey(line)] : rest);
   }
 
   private git(...args: string[]) {

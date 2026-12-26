@@ -48,7 +48,7 @@ test("confirming on the page starts the check, with no second step", async () =>
   page.close();
 });
 
-test("the page can use the better draft it was shown, but not send its own as if Tropis wrote it", async () => {
+test("only the better draft the owner saw is used, never a newer one or one Tropis did not write", async () => {
   const store = new Store(project());
   store.saveDraft(draft());
   store.saveChanges([{ title: "One", commits: [] }]);
@@ -57,7 +57,9 @@ test("the page can use the better draft it was shown, but not send its own as if
   const token = /name="token" content="([a-f0-9]+)"/.exec(await (await fetch(page.url)).text())![1];
   await page.check();
   assert.equal((await post(`${page.url}api/better`, token, { id: "c1", use: true, better: "Mine" })).status, 409);
-  assert.equal((await post(`${page.url}api/better`, token, { id: "m", use: true, better: "Mine" })).status, 200);
+  assert.equal((await post(`${page.url}api/better`, token, { id: "m", use: true, better: "Mine" })).status, 409);
+  assert.equal(store.current()!.mission.text, draft().mission.text);
+  assert.equal((await post(`${page.url}api/better`, token, { id: "m", use: true, better: "So people are paid." })).status, 200);
   assert.equal(store.current()!.mission.text, "So people are paid.");
   await page.idle();
   page.close();

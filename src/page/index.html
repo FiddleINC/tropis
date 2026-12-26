@@ -122,7 +122,7 @@ function hint(line) {
     line.weak.better ? h("p", null, h("span", { class: "mut" }, "Better: "), `“${line.weak.better}”`) : null,
     h("p", { class: "mut" }, line.weak.agree === 3 ? "All three checks agree." : "Two of three checks agree."),
     h("div", { class: "row", style: "margin-top:14px" },
-      line.weak.better ? button("Use this", "use-" + line.id, () => better({ use: true }, "Saved.", undoStrategy), "go") : null,
+      line.weak.better ? button("Use this", "use-" + line.id, () => better({ use: true, better: line.weak.better }, "Saved.", undoStrategy), "go") : null,
       button("Keep mine", "keep-" + line.id, () => better({ keep: true }, "Kept.", () => better({ keep: false })))));
 }
 const source = (line) => h("p", { class: "mut" }, line.from, line.detail ? ". " + line.detail : "");
