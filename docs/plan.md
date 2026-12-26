@@ -74,8 +74,8 @@ The agent looks in the README, the website, planning documents and anything else
 
 | Part | Question it answers | How it is used |
 | --- | --- | --- |
-| Vision | What should the world look like if this works? | Shown at the top, not used to judge single changes |
-| Mission | What does this company do about it, and for whom? | Every choice in the strategy must serve it |
+| Vision | What lasts: core values, mission and one goal of 10 to 30 years | Shown at the top. Values and the big goal are not used to judge single changes, and may be missing |
+| Mission | Why does this company exist, and for whom? Not how it works | Every choice in the strategy must serve it |
 | Main challenge | What stands in the way now? | Explains why these choices were made |
 | Strategy | Which three to five choices does it make? | Each change is checked against these |
 | Won’t do | What does it turn down, even if it is a good idea? | Rules work out |

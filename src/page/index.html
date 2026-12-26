@@ -43,6 +43,7 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{border-top:1px solid var(--line)}
 .verdict,.conf{display:flex;align-items:center;gap:9px;font-size:15px}
 .bars{display:flex;gap:3px;align-items:flex-end}.bars i{width:5px;border-radius:2px;background:var(--line)}.bars i:nth-child(1){height:8px}.bars i:nth-child(2){height:11px}.bars i:nth-child(3){height:14px}.bars i.f{background:var(--ink)}
 .why{background:var(--field);border-radius:18px;padding:18px 20px;margin:0 0 18px}.why button{background:var(--card)}.why button.go{background:var(--ink)}.why button.txt{background:none}
+.hint{margin:16px 0 0}li .hint{margin:0 0 18px}.hint .name{font-size:16px}.part{margin-top:clamp(18px,3vw,34px)}.part:first-child{margin-top:0}.part p{margin-top:8px}.card>h3+.mut{margin-top:6px}
 dl{display:grid;gap:4px 16px;margin:0 0 14px;font-size:15px}dt{color:var(--mut)}dd{margin:0 0 8px}@media(min-width:620px){dl{grid-template-columns:9em minmax(0,1fr)}dd{margin:0 0 4px}}
 .need{margin:clamp(28px,4.5vw,52px) 0 0}h1.ask{margin-top:6px;margin-bottom:20px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--on);border-radius:26px;padding:4px 10px 4px 22px;display:flex;gap:14px;align-items:center}#toast button{background:none;color:inherit;text-decoration:underline}
@@ -108,36 +109,58 @@ function editor(line, label) {
   return h("div", null, field, why, h("div", { class: "row", style: "margin-top:12px" },
     button(confirmed ? "Fix the wording" : "Save", "save", () => save(false), "go"),
     confirmed ? button("Change from today", "today", () => save(true)) : null,
-    line.id.startsWith("w") && line.id !== "w+" ? button("Remove", "remove", () => save(false, ""), "txt") : null,
+    /^([vw]\d|g)/.test(line.id) && line.text ? button("Remove", "remove", () => save(false, ""), "txt") : null,
     button("Cancel", "cancel", () => { editing = null; load(true); }, "txt")));
 }
 const edit = (line, label, word) => button(word || "Change", "edit-" + line.id, () => { editing = line.id; render(); document.querySelector('[data-key=field]').focus(); }, "txt", { "aria-label": (word || "Change") + ": " + label });
+const meaning = (term) => h("p", { class: "mut" }, S.terms[term].meaning);
+// A line that isn't what it is called, with a better draft beside it. Two clicks at most, and doing nothing is fine too.
+function hint(line) {
+  if (!line.weak) return null;
+  const better = (body, said, undo) => send("/api/better", { id: line.id, ...body }, said, undo);
+  return h("div", { class: "why hint" }, h("p", { class: "name" }, line.weak.why),
+    line.weak.better ? h("p", null, h("span", { class: "mut" }, "Better: "), `“${line.weak.better}”`) : null,
+    h("p", { class: "mut" }, line.weak.agree === 3 ? "All three checks agree." : "Two of three checks agree."),
+    h("div", { class: "row", style: "margin-top:14px" },
+      line.weak.better ? button("Use this", "use-" + line.id, () => better({ use: true, better: line.weak.better }, "Saved.", undoStrategy), "go") : null,
+      button("Keep mine", "keep-" + line.id, () => better({ keep: true }, "Kept.", () => better({ keep: false })))));
+}
 const source = (line) => h("p", { class: "mut" }, line.from, line.detail ? ". " + line.detail : "");
 
-function card(title, line) {
-  return h("div", { class: "card" }, h("h3", null, title), editing === line.id ? editor(line, title) : [
-    h("p", { class: "say" }, line.text), h("div", { class: "foot" }, source(line), edit(line, title))]);
+function card(term, line, empty) {
+  const title = S.terms[term].name;
+  return h("div", { class: "card" }, h("h3", null, title), meaning(term), editing === (line || empty).id ? editor(line || { ...empty, text: "" }, title) :
+    line ? [h("p", { class: "say" }, line.text), hint(line), h("div", { class: "foot" }, source(line), edit(line, title))] :
+    [h("p", { class: "say mut" }, "Not written yet"), h("div", { class: "foot" }, edit(empty, title, "Add it"))]);
+}
+/** Side by side, unless one is much longer than the other and would leave a hole. */
+const pair = (...cards) => h("div", { class: cards.every(([, line]) => line && !line.weak) ? "grid two" : "grid" }, cards.map((c) => card(...c)));
+function row(term, line, note) {
+  if (editing === line.id) return h("li", null, h("div", { class: "ln edit" }, editor(line, S.terms[term].name)));
+  return h("li", null, h("div", { class: "ln has" }, h("div", null, h("p", { class: "name" }, line.text), note), h("span", { class: "mut" }, line.from), edit(line, line.text)), hint(line));
+}
+/** A list the owner can add to. */
+function listCard(term, lines, id, empty, what, full) {
+  return h("div", { class: "card" }, h("h3", null, S.terms[term].name), meaning(term), lines.length ? h("ul", null, lines.map((l) => row(term, l))) : empty,
+    editing === id ? editor({ id, text: "" }, what) : full ? null : h("div", null, edit({ id }, what, "Add one")));
 }
 
 function strategyView() {
   const s = S.strategy;
-  const wontRows = s.wontDo.map((w) => h("li", null, editing === w.id ? h("div", { class: "ln edit" }, editor(w, "Won’t do")) :
-    h("div", { class: "ln has" }, h("p", { class: "name" }, w.text), h("span", { class: "mut" }, w.from), edit(w, w.text))));
-  const wont = h("div", { class: "card" }, h("h3", null, "Won’t do"), s.wontDo.length ? h("ul", null, wontRows) : h("p", null, "Nothing yet. Add something so the work can be checked."),
-    editing === "w+" ? editor({ id: "w+", text: "" }, "Something you won’t do") : h("div", null, edit({ id: "w+" }, "something you won’t do", "Add one")));
   const confirm = () => { tab = "work"; send("/api/confirm", {}, "Strategy confirmed.", () => { tab = "strategy"; undoStrategy(); }); };
   return [
     s.confirmed ? null : h("div", { class: "tag need" }, "Needs you"),
     h("h1", { class: s.confirmed ? "" : "ask" }, s.confirmed ? "All the work is checked against this." : "Is this your strategy?"),
     s.confirmed ? null : h("div", { class: "row", style: "margin:0 0 30px" }, button("Yes, this is it", "confirm", confirm, "go")),
     h("div", { class: "grid" },
-      h("div", { class: "grid two" }, card("Vision", s.vision), card("Mission", s.mission)),
-      h("div", { class: "card" }, h("h3", null, "Choices"), h("ul", null, s.choices.map((c) => h("li", null,
-        editing === c.id ? h("div", { class: "ln edit" }, editor(c, "Choice")) : h("div", { class: "ln has" },
-          h("div", null, h("p", { class: "name" }, c.text), c.offMission ? h("p", { class: "mut" }, "It isn’t clear how this serves your mission.") : null),
-          h("span", { class: "mut" }, c.from), edit(c, c.text)))))),
-      wont,
-      h("div", { class: "grid two" }, card("Main challenge", s.challenge), card("Main number", s.number)),
+      h("div", { class: "part" }, h("h2", null, S.terms.vision.name), meaning("vision")),
+      pair(["mission", s.mission], ["goal", s.goal, { id: "g" }]),
+      listCard("values", s.values, "v+", h("p", { class: "say mut" }, "Not written yet"), "a core value", s.values.length >= 5),
+      h("div", { class: "part" }, h("h2", null, S.terms.strategy.name), meaning("strategy")),
+      h("div", { class: "card" }, h("h3", null, S.terms.choice.name), meaning("choice"), h("ul", null, s.choices.map((c) =>
+        row("choice", c, c.offMission ? h("p", { class: "mut" }, "It isn’t clear how this serves your mission.") : null)))),
+      listCard("wontDo", s.wontDo, "w+", h("p", null, "Nothing yet. Add something so the work can be checked."), "something you won’t do"),
+      pair(["challenge", s.challenge], ["number", s.number]),
       s.history.length ? h("div", { class: "sheet" }, h("h3", null, "Changes of direction"), h("ul", null, s.history.map((v) => h("li", { class: "ln" }, h("span", null, v.date + ". " + v.reason))))) : null),
   ];
 }

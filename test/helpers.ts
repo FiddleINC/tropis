@@ -21,8 +21,8 @@ export function commit(dir: string, message: string, file: string): string {
 }
 
 export const README = `# Ledgerly
-Every freelancer gets paid on time.
-We help people who work alone send a correct invoice in two minutes.
+People who work alone deserve to be paid without fear or chasing.
+We never sell a customer's data.
 We will not build design tools.
 `;
 
@@ -31,24 +31,26 @@ const guessed = { kind: "guessed" as const, note: "Most commits are about this."
 
 export const draft = (): Draft => ({
   company: "Ledgerly",
-  vision: { text: "Every freelancer gets paid on time.", source: written("Every freelancer gets paid on time.") },
-  mission: { text: "Help people who work alone send a correct invoice in two minutes.", source: written("send a correct invoice in two minutes") },
+  values: [{ text: "We never sell a customer's data", source: written("We never sell a customer's data.") }],
+  mission: { text: "So people who work alone get paid without fear or chasing.", source: written("paid without fear or chasing") },
+  goal: null,
   challenge: { text: "New users give up before the first invoice.", source: guessed },
   choices: [
     { text: "Make the first invoice effortless", source: guessed },
     { text: "Get invoices paid faster", source: guessed },
-    { text: "Stay simple enough for one person", source: guessed },
+    { text: "Remove steps before adding features", source: guessed },
   ],
   wontDo: [{ text: "Design tools", source: written("We will not build design tools.") }],
   number: { text: "New users who send an invoice in their first week", source: guessed },
 });
 
 /** A judge whose verdict depends on the run number, so tests can stage agreement and disagreement. */
-export function fakeRunner(verdicts: (run: number, title: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }): Runner & { jobs: Job[] } {
+export function fakeRunner(verdicts: (run: number, title: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }, words: (run: number, text: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "meets" })): Runner & { jobs: Job[] } {
   const jobs: Job[] = [];
   const run = (async (job: Job) => {
     jobs.push(job);
     return job.items.map((item) => {
+      if (job.task === "words") return { item: item.id, ...words(job.run, item.title) };
       const answer = verdicts(job.run, item.title);
       const line = answer.verdict === "fits" ? job.lines.find((l) => l.id === "c1")! : answer.verdict === "serves" ? job.lines.find((l) => l.kind === "mission")! : answer.verdict === "doesnt_fit" ? job.lines.find((l) => l.kind === "wont")! : undefined;
       return { item: item.id, line: line?.id ?? null, quote: line?.text ?? "", against: "It could be read the other way.", ...answer };

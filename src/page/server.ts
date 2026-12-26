@@ -92,6 +92,17 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         const answer = view(store).changes.find((c) => c.key === input.key);
         if (!answer?.toolVerdict) return json(409, { error: "This answer has changed. Reload the page." });
         store.judgeAnswer(answer.key, mark as Mark | null, answer.toolVerdict);
+      } else if (path === "/api/better") {
+        const s = view(store).strategy;
+        const line = s && [...s.values, s.mission, s.goal, s.challenge, ...s.choices, ...s.wontDo, s.number].find((l) => l?.id === input.id);
+        // Only the draft the owner is looking at can be used. A check may have written another one since.
+        if (input.use === true) {
+          if (!line?.weak?.better || line.weak.better !== input.better) return json(409, { error: "This suggestion has changed. Reload the page." });
+          store.useBetter(line.id, line.weak.better);
+          if (store.current()?.confirmed) inBackground();
+        } else {
+          store.keepLine(String(input.id), input.keep === true);
+        }
       } else if (path === "/api/undo") {
         store.undo();
         if (store.current()?.confirmed) inBackground();

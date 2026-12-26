@@ -21,7 +21,7 @@ test("a quote that is not in the named file is refused", () => {
 
 test("a source outside the project folder is refused", () => {
   const bad = draft();
-  bad.vision.source = { kind: "written", file: "../../etc/hostname", quote: "a" };
+  bad.mission.source = { kind: "written", file: "../../etc/hostname", quote: "a" };
   assert.throws(() => new Store(project()).saveDraft(bad), /outside the project/);
 });
 
@@ -92,4 +92,36 @@ test("won't do sections are found in deeper folders and under other headings", (
   const store = new Store(dir);
   store.saveDraft(draft());
   assert.deepEqual(store.unread(), ["docs/specs/deep/a.md, line 1: What's Not In Scope (yet)", "docs/specs/deep/a.md, line 4: What's Deferred"]);
+});
+
+test("values and a big goal nobody wrote down stay empty, and the owner can add and remove them", () => {
+  const store = new Store(project());
+  store.saveDraft({ ...draft(), values: [], goal: null });
+  store.editLine("v+", "We never sell a customer's data", { fromToday: false });
+  store.editLine("g", "By 2045 nobody waits a month to be paid", { fromToday: false });
+  assert.deepEqual([store.current()!.values.map((v) => v.id), store.current()!.goal!.source.kind], [["v1"], "you"]);
+  store.editLine("v1", "", { fromToday: false });
+  store.editLine("g", "", { fromToday: false });
+  assert.deepEqual([store.current()!.values, store.current()!.goal], [[], null]);
+});
+
+test("there are at most five core values", () => {
+  const store = new Store(project());
+  store.saveDraft({ ...draft(), values: [] });
+  for (const n of [1, 2, 3, 4, 5]) store.editLine("v+", `Value ${n}`, { fromToday: false });
+  assert.throws(() => store.editLine("v+", "Value 6", { fromToday: false }), /at most five/);
+});
+
+test("a strategy saved before the definitions keeps its old vision sentence as the big goal", () => {
+  const dir = project();
+  const store = new Store(dir);
+  store.saveDraft(draft());
+  store.confirm();
+  const file = join(dir, ".tropis/strategy.json");
+  const [{ values, goal, ...old }] = JSON.parse(readFileSync(file, "utf8"));
+  const vision = { id: "v", text: "Every freelancer gets paid on time.", source: { kind: "you" } };
+  writeFileSync(file, JSON.stringify([{ ...old, vision }]));
+  const now = store.current()!;
+  assert.deepEqual([now.values, now.goal, now.confirmed], [[], { ...vision, id: "g" }, true]);
+  assert.equal("vision" in now, false);
 });
