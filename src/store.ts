@@ -155,7 +155,11 @@ export class Store {
   }
 
   /** Puts the better draft Tropis wrote in place of a line. It says the same thing more clearly, so it is not a new direction. */
-  useBetter(id: string, better: string) { this.editLine(id, better, { fromToday: false }, { kind: "suggested" }); }
+  useBetter(id: string, better: string) {
+    const strategy = this.current();
+    const was = (strategy && linesOf(strategy).find((l) => l.id === id)?.text) ?? "";
+    this.editLine(id, better, { fromToday: false }, { kind: "suggested", was });
+  }
 
   /** The owner likes a line as it is. That holds until its words change. */
   private kept(): string[] { return this.read<string[]>("kept.json", []); }

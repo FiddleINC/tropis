@@ -1,6 +1,6 @@
 import { decide } from "./confidence.ts";
 import { TERMS } from "./definitions.ts";
-import { fitKey, missionKey, wordsKey } from "./judge.ts";
+import { fitKey, missionKey, wordsContext, wordsKey } from "./judge.ts";
 import { hash, type Store } from "./store.ts";
 import type { Confidence, FitVerdict, Line, Strategy } from "./types.ts";
 
@@ -19,14 +19,15 @@ export function view(store: Store) {
   const strategy = store.current();
   if (!strategy) return { terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0 };
   const answers = store.answers();
+  const context = wordsContext(strategy);
   /** Why a line isn't what it is called, if at least two of the three runs say so and the owner hasn't kept it. */
   const weak = (line: Line) => {
     if (line.source.kind === "suggested" || store.isKept(line)) return null;
     const runs = Object.values(answers[wordsKey(line)] ?? {});
     if (decide(runs, () => true)?.verdict !== "breaks") return null;
     const agreeing = runs.filter((r) => r.verdict === "breaks");
-    const best = agreeing.find((r) => r.better) ?? agreeing[0];
-    return { why: best.why ?? "", better: best.better ?? "", agree: agreeing.length };
+    const best = agreeing.find((r) => r.better && r.context === context);
+    return { why: (best ?? agreeing[0]).why ?? "", better: best?.better ?? "", agree: agreeing.length };
   };
   const shown = (line: Line) => ({ id: line.id, text: line.text, ...label(line), weak: weak(line) });
   const marks = store.marks();

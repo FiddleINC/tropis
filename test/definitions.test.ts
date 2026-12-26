@@ -105,3 +105,28 @@ test("the demo company has every part, and none of its lines is pointed out", as
   assert.ok(s.values.length >= 3 && s.goal);
   for (const line of [s.mission, s.goal!, s.challenge, s.number, ...s.values, ...s.choices, ...s.wontDo]) assert.equal(line.weak, null, line.text);
 });
+
+/** A mission and a choice that are both pointed out, each with a draft. */
+async function twoWeak() {
+  const store = new Store(project());
+  store.saveDraft({ ...draft(), mission: { text: MEANS, source: { kind: "guessed", note: "x" } } });
+  store.saveChanges([{ title: "One", commits: [] }]);
+  const choice = draft().choices[0].text;
+  const words = (better: string) => fakeRunner(() => ({ verdict: "fits" }), (_run, text) => (text === MEANS ? how : text === choice ? { verdict: "breaks", why: "Too broad.", better } : { verdict: "meets" }));
+  await check(store, words("Win people who work alone"));
+  return { store, words };
+}
+
+test("a draft written before the owner changed another line is not offered, and the next check writes a new one", async () => {
+  const { store, words } = await twoWeak();
+  store.editLine("m", "So small agencies are paid without fear.", { fromToday: false });
+  assert.deepEqual(view(store).strategy!.choices[0].weak, { why: "Too broad.", better: "", agree: 3 });
+  await check(store, words("Win small agencies"));
+  assert.equal(view(store).strategy!.choices[0].weak!.better, "Win small agencies");
+});
+
+test("using one draft leaves the other drafts on offer", async () => {
+  const { store } = await twoWeak();
+  store.useBetter("m", WHY);
+  assert.equal(view(store).strategy!.choices[0].weak!.better, "Win people who work alone");
+});

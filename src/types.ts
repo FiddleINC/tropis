@@ -3,7 +3,7 @@ export type Source =
   | { kind: "web"; url: string; quote: string }
   | { kind: "guessed"; note: string }
   | { kind: "answered"; quote: string }
-  | { kind: "suggested" }
+  | { kind: "suggested"; was: string }
   | { kind: "you" };
 
 export interface Line { id: string; text: string; source: Source }
@@ -45,4 +45,4 @@ export type WordsVerdict = "meets" | "breaks" | "cant_tell";
 export type Verdict = FitVerdict | MissionVerdict | WordsVerdict;
 export type Confidence = "high" | "medium" | "low" | "none";
 
-export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; better?: string }
+export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; better?: string; /** The strategy a better draft was written for. */ context?: string }

@@ -130,6 +130,9 @@ const termOf = (id: string): TermId => ({ v: "values", m: "mission", g: "goal", 
 /** A line is checked again when its words or the definition change. */
 export const wordsKey = (line: Line) => hash(["words", TERMS[termOf(line.id)], line.text]);
 
+/** A better draft leans on the other lines, so it is only good while the owner leaves those alone. A draft they accepted from Tropis means the same as before. */
+export const wordsContext = (s: Strategy) => hash([s.company, ...linesOf(s).map((l) => (l.source.kind === "suggested" ? l.source.was : l.text))]);
+
 interface Pending { key: string; job: Omit<Job, "items" | "run">; item: Job["items"][number] }
 
 export function pendingJobs(store: Store): { job: Job; keys: Map<string, string> }[] {
@@ -152,9 +155,14 @@ export function pendingJobs(store: Store): { job: Job; keys: Map<string, string>
     pending.push({ key: wordsKey(line), job: { task: "words", company: latest.company, context: latest.challenge.text, lines: all }, item: { id: line.id, title: line.text, facts: TERMS[termOf(line.id)].name } });
   }
   const done = store.answers();
+  const context = wordsContext(latest);
+  const open = (p: Pending, run: number) => {
+    const answer = done[p.key]?.[run];
+    return !answer || (p.job.task === "words" && !!answer.better && answer.context !== context);
+  };
   return RUNS.flatMap((run) => {
     const groups = new Map<string, Pending[]>();
-    for (const p of pending.filter((p) => !done[p.key]?.[run])) {
+    for (const p of pending.filter((p) => open(p, run))) {
       const group = JSON.stringify(p.job);
       groups.set(group, [...(groups.get(group) ?? []), p]);
     }
@@ -171,6 +179,8 @@ export function pendingJobs(store: Store): { job: Job; keys: Map<string, string>
 
 export async function check(store: Store, runner: Runner, atOnce = 3): Promise<void> {
   const queue = pendingJobs(store);
+  const strategy = store.current();
+  const context = strategy ? wordsContext(strategy) : "";
   const errors: unknown[] = [];
   /** Saves what came back and returns the items that are still unanswered. */
   const ask = async (job: Job, keys: Map<string, string>) => {
@@ -180,7 +190,8 @@ export async function check(store: Store, runner: Runner, atOnce = 3): Promise<v
       const item = open.get(raw.item) ?? [...open.values()].find((i) => i.title === raw.item);
       if (!item) continue;
       open.delete(item.id);
-      store.saveAnswer(keys.get(item.id)!, job.run, validate(job, raw));
+      const answer = validate(job, raw);
+      store.saveAnswer(keys.get(item.id)!, job.run, answer.better ? { ...answer, context } : answer);
     }
     return [...open.values()];
   };
