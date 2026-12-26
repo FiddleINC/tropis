@@ -2,8 +2,9 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
+import * as z from "zod/v4";
 import { TERMS } from "./definitions.ts";
-import type { Answer, Change, Draft, FitVerdict, Line, NewChange, Plan, Saved, Source, Strategy, Vision } from "./types.ts";
+import type { Answer, Change, Draft, FitVerdict, Line, NewChange, Plan, Review, Saved, Source, Strategy, Vision } from "./types.ts";
 
 export type Mark = "right" | FitVerdict;
 
@@ -14,6 +15,31 @@ export const ownerSays = (s: Said | undefined, now: FitVerdict | null): Mark | n
 export const today = () => new Date().toLocaleDateString("sv-SE");
 export const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
 const TURNS_DOWN = /\b(out of scope|outside|won['’]?t|will not|do not|does not|don['’]t|not in scope|deferred|not (yet|doing|building|included)|non-?goals?|excluded|later)\b/i;
+/** Reviews are named after their day, and a second one on that day gets a number. */
+const REVIEW = /^(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.json$/;
+const source = z.union([
+  z.looseObject({ kind: z.literal("written"), file: z.string(), quote: z.string() }),
+  z.looseObject({ kind: z.literal("web"), url: z.string(), quote: z.string() }),
+  z.looseObject({ kind: z.literal("guessed"), note: z.string() }),
+  z.looseObject({ kind: z.literal("answered"), quote: z.string() }),
+  z.looseObject({ kind: z.enum(["suggested", "you"]) }),
+]);
+const line = z.looseObject({ id: z.string(), text: z.string(), source });
+const answer = z.enum(["fits", "doesnt_fit", "upkeep", "cant_tell"]);
+/** Everything the page reads from a kept review. One damaged file must not stop the page. */
+const READABLE = z.looseObject({
+  format: z.literal(1), date: z.iso.date(), run: z.string(), questions: z.array(z.string()),
+  strategy: z.looseObject({
+    company: z.string(), confirmed: z.boolean(), version: z.number(), date: z.string(),
+    values: z.array(line), mission: line, goal: line.nullable(), challenge: line, choices: z.array(line), wontDo: z.array(line), number: line,
+  }),
+  findings: z.array(z.looseObject({
+    id: z.string(), title: z.string(), date: z.string(), verdict: answer, toolVerdict: answer, confidence: z.enum(["high", "medium", "low", "none"]),
+    lineId: z.string().nullable(), line: z.string().nullable(), lineFrom: z.string().nullable(), against: z.string(), why: z.string(), who: z.string(),
+    uncovered: z.boolean(), agree: z.number(), mark: z.union([z.literal("right"), answer]).nullable(),
+    runs: z.array(z.looseObject({ verdict: z.union([answer, z.literal("uncovered")]), why: z.string(), who: z.string(), line: z.string().nullable(), against: z.string() })),
+  })).min(1),
+});
 const flat = (text: string) => text.replace(/[*_`>#]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 export const linesOf = (s: Strategy): Line[] => [...s.values, s.mission, ...(s.goal ? [s.goal] : []), s.challenge, ...s.choices, ...s.wontDo, s.number];
@@ -191,7 +217,8 @@ export class Store {
     const all = structuredClone(before);
     const clean = text.trim().slice(0, 400);
     const reason = how.reason?.trim();
-    const date = how.today ?? today();
+    // A clock set back must not put a change before the one it follows.
+    const date = [how.today ?? today(), (/^[vmg]/.test(id) ? all.vision : all.strategy).at(-1)!.date].sort()[1];
     const old = linesOf(this.current()!).find((l) => l.id === id);
     if (!clean && !old) throw new Error("Write something first.");
     if (/^[vmg]/.test(id)) {
@@ -230,11 +257,12 @@ export class Store {
   /** The owner says a direction was meant all along, so it also joins the older versions that the work is judged by. */
   addChoice(text: string, versions: number[]) {
     const before = this.saved()!;
-    this.editLine("c+", text, { fromToday: false }, { kind: "suggested", was: "" });
+    const latest = before.strategy.at(-1)!.version;
+    this.editLine("c+", text, { fromToday: true, reason: `“${text}” added to your choices` }, { kind: "suggested", was: "" });
     const all = this.saved()!;
     const added = all.strategy.at(-1)!.choices.at(-1)!;
     for (const s of all.strategy.slice(0, -1)) {
-      if (!versions.includes(s.version) || s.choices.length >= 5) continue;
+      if (!(versions.includes(s.version) || s.version === latest) || s.choices.length >= 5) continue;
       s.choices.push({ ...added, id: `c${Math.max(0, ...s.choices.map((c) => Number(c.id.slice(1)))) + 1}` });
     }
     this.save(all, before);
@@ -285,6 +313,49 @@ export class Store {
     });
     const unique = [...new Map(saved.map((c) => [c.id, c])).values()];
     this.write("changes.json", unique.sort((a, b) => b.date.localeCompare(a.date)));
+    this.write("check.json", { started: new Date().toISOString() });
+  }
+
+  /** The check the changes belong to. Empty if they were saved before reviews were kept. */
+  run(): string { return this.read("check.json", { started: "" }).started; }
+
+  /** Every review that was kept, oldest first. A file that can't be read is counted and left alone. */
+  reviews(): { all: (Review & { id: string })[]; unreadable: number } {
+    const folder = join(this.dir, "reviews");
+    const files = existsSync(folder) ? readdirSync(folder).filter((name) => REVIEW.test(name)) : [];
+    const order = (name: string) => { const [, day, n] = REVIEW.exec(name)!; return [day, Number(n ?? 1)] as const; };
+    files.sort((a, b) => order(a)[0].localeCompare(order(b)[0]) || order(a)[1] - order(b)[1]);
+    const all = files.flatMap((name) => {
+      try {
+        const review = this.read<Review>(join("reviews", name), null!);
+        return READABLE.safeParse(review).success ? [{ ...review, id: name.slice(0, -5) }] : [];
+      } catch {
+        return [];
+      }
+    });
+    return { all, unreadable: files.length - all.length };
+  }
+
+  /**
+   * Keeps a finished review. On its own day a review still follows the owner's corrections.
+   * After that its file is never written again: a different outcome of the same work becomes a new, dated review.
+   */
+  keepReview(found: Pick<Review, "strategy" | "findings" | "questions">, on?: string) {
+    const run = this.run();
+    const last = this.reviews().all.findLast((r) => r.run === run);
+    const days = found.findings.map((f) => f.date).sort();
+    // A review from before reviews were kept gets the day its answers were saved.
+    const answered = join(this.dir, "answers.json");
+    const now = on ?? (run || last || !existsSync(answered) ? today() : statSync(answered).mtime.toLocaleDateString("sv-SE"));
+    // A clock set back must not file a newer outcome before an older one.
+    const date = last && last.date > now ? last.date : now;
+    const review: Review = { format: 1, date, run, period: { from: days[0], to: days.at(-1)! }, ...found, questions: [...new Set([...(last?.questions ?? []), ...found.questions])] };
+    const said = ({ strategy, findings, questions }: typeof found) => JSON.stringify([strategy, findings, questions]);
+    if (last && said(last) === said(review)) return;
+    mkdirSync(join(this.dir, "reviews"), { recursive: true });
+    let id = last?.date === date ? last.id : date;
+    for (let n = 2; id !== last?.id && existsSync(join(this.dir, "reviews", `${id}.json`)); n++) id = `${date}-${n}`;
+    this.write(join("reviews", `${id}.json`), review);
   }
 
   changes(): Change[] { return this.read<Change[]>("changes.json", []); }

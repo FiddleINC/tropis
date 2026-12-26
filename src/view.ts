@@ -2,7 +2,7 @@ import { decide } from "./confidence.ts";
 import { TERMS } from "./definitions.ts";
 import { answerKey, flat, gap, markKey, missionKey, wordsContext, wordsKey } from "./judge.ts";
 import { linesOf, ownerSays, type Store } from "./store.ts";
-import type { Confidence, FitVerdict, Line, RunVerdict, Strategy } from "./types.ts";
+import type { Confidence, Finding, FitVerdict, Line, Review, RunVerdict, Strategy } from "./types.ts";
 
 const label = (line: Line) => {
   const s = line.source;
@@ -23,10 +23,25 @@ function changed<T extends { date: string; reason: string }>(history: T[], parts
   }).reverse();
 }
 
+/**
+ * Where the work went. Choice ids are reused between versions, so work counts for a choice only if its words were the ones judged.
+ * Only a fit the founder can see counts, so an overruled answer moves out of its choice.
+ */
+function tally(choices: Line[], findings: Finding[]) {
+  const fitting = findings.filter((c) => c.verdict === "fits" && c.toolVerdict === "fits");
+  const counts = choices.map((choice) => fitting.filter((c) => c.lineId === choice.id && c.line === choice.text).length);
+  return {
+    counts,
+    earlier: fitting.length - counts.reduce((sum, n) => sum + n, 0),
+    // The owner can say a change fits without saying which choice, so it gets a row of its own.
+    yours: findings.filter((c) => c.verdict === "fits" && c.toolVerdict !== "fits").length,
+  };
+}
+
 /** What the page shows. Confidence is worked out here, every time, from the stored runs. */
 export function view(store: Store) {
   const strategy = store.current();
-  if (!strategy) return { terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null };
+  if (!strategy) return { terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, reviews: [], unreadable: 0 };
   const answers = store.answers();
   const context = wordsContext(strategy);
   // Words the strategy already has, in this line or another, are not a better draft.
@@ -71,21 +86,11 @@ export function view(store: Store) {
     };
   });
 
-  // Choice ids are reused between versions, so work counts for a choice only if its words were the ones judged.
-  const fitting = changes.filter((c) => c.verdict === "fits" && c.toolVerdict === "fits");
-  const choices = strategy.choices.map((choice) => {
+  const { counts, earlier, yours } = tally(strategy.choices, changes);
+  const choices = strategy.choices.map((choice, i) => {
     const mission = decide(Object.values(answers[missionKey(choice.text, strategy)] ?? {}), () => strategy.confirmed);
-    return {
-      ...shown(choice),
-      // Only a fit the founder can see counts, so an overruled answer moves out of its choice.
-      count: fitting.filter((c) => c.lineId === choice.id && c.line === choice.text).length,
-      offMission: mission ? mission.verdict !== "serves" : false,
-    };
+    return { ...shown(choice), count: counts[i], offMission: mission ? mission.verdict !== "serves" : false };
   });
-  const earlier = fitting.length - choices.reduce((sum, c) => sum + c.count, 0);
-
-  // The owner can say a change fits without saying which choice, so it gets a row of its own.
-  const yours = changes.filter((c) => c.verdict === "fits" && c.toolVerdict !== "fits").length;
 
   // Asked until the owner has said something about every change it is about.
   const asked = gap(store);
@@ -94,6 +99,16 @@ export function view(store: Store) {
 
   const all = Object.values(marks);
   const score = all.length >= 30 ? { agreed: all.filter((m) => m.mark === "right" || m.mark === m.said).length, of: all.length } : null;
+
+  const kept = store.reviews();
+  // The last review of this check is what the page already shows.
+  const run = store.run();
+  const shownNow = kept.all.findLast((r) => r.run === run);
+  const reviews = kept.all.filter((r) => r !== shownNow).map((r) => ({
+    id: r.id, date: r.date, of: r.findings.length, fits: r.findings.filter((f) => f.verdict === "fits").length,
+    // The same work was reviewed again after the owner changed something on a later day.
+    again: kept.all.some((other) => other !== r && other.run === r.run && other.date < r.date),
+  })).reverse();
 
   return {
     terms: TERMS,
@@ -111,6 +126,34 @@ export function view(store: Store) {
     yours,
     question,
     waiting: strategy.wontDo.length ? changes.filter((c) => !c.verdict).length : 0,
+    reviews,
+    unreadable: kept.unreadable,
+  };
+}
+
+/** Keeps what the page shows as a dated review, once every change has its answer. */
+export function keep(store: Store, on?: string) {
+  const now = view(store);
+  if (!now.strategy || !now.changes.length || now.needsWontDo || now.waiting) return;
+  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, ...finding }) => finding), questions: now.question ? [now.question.text] : [] }, on);
+}
+
+/** A kept review in the shape the page already knows. Nothing is judged or worked out again. */
+export function pastView(review: Review & { id: string }) {
+  const { strategy: s, findings } = review;
+  const shown = (line: Line) => ({ id: line.id, text: line.text, ...label(line), weak: null });
+  const { counts, earlier, yours } = tally(s.choices, findings);
+  return {
+    terms: TERMS,
+    past: { id: review.id, date: review.date, asked: review.questions },
+    strategy: {
+      company: s.company, confirmed: s.confirmed, version: s.version, date: s.date,
+      values: s.values.map(shown), mission: shown(s.mission), goal: s.goal && shown(s.goal), challenge: shown(s.challenge), number: shown(s.number),
+      choices: s.choices.map((c, i) => ({ ...shown(c), count: counts[i], offMission: false })), wontDo: s.wontDo.map(shown),
+      history: [], visionHistory: [],
+    },
+    changes: findings.map((f) => ({ ...f, key: f.id })),
+    needsWontDo: false, score: null, earlier, yours, question: null, waiting: 0, reviews: [], unreadable: 0, checking: false, problem: "",
   };
 }
 

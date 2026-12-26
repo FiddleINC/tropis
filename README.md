@@ -96,6 +96,8 @@ Every answer shows its reason, who the change is for, the strategy line it relie
 
 **If your work goes somewhere your strategy doesn't mention, Tropis asks you about it.** That is either a direction nobody wrote down or a detour nobody noticed, and only you know which. You get one question at a time, for the direction that seems to matter most. A yes adds it to your choices, and a no marks the work as a detour.
 
+**Every finished review is kept.** The page lists your earlier reviews, and you can open one to read the findings and the strategy as they were on that day. A correction you make on a later day is saved as a new review, so the old one never changes.
+
 ### How sure it is
 
 The AI is never asked how sure it is. Each change is judged in three separate runs that can't see each other, and plain code counts the answers:
@@ -118,7 +120,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 - **Tropis has no server, account or tracking.** It sends nothing to its makers.
 - **Claude sees what it reads.** Your documents, strategy and commit messages go to Anthropic through your own Claude Code, under your own terms with them.
-- **Everything is saved in your project,** as readable JSON in a `.tropis/` folder. That folder keeps itself out of Git, so your strategy isn't published by accident. Delete it to start again.
+- **Everything is saved in your project,** as readable JSON in a `.tropis/` folder. That folder keeps itself out of Git, so your strategy isn't published by accident. Each review is a file of its own in `.tropis/reviews/`, without your commit messages. Delete the folder to start again.
 - **The page only answers your own computer.** It loads nothing from the internet.
 
 ## Reference

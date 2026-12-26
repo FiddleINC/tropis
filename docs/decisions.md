@@ -47,6 +47,9 @@
 | Vision and strategy have separate dated histories in `strategy.json`. Older files are read as they are, and a copy stays in `strategy.before-split.json` after the first change | A new mission is not a change of direction, and nothing the owner saved is lost. |
 | Changing or removing a confirmed value, mission or big goal needs a reason. For the strategy the reason is optional | What lasts should be hard to change by accident. A strategy should be easy to change as you learn. |
 | A core value or big goal guessed from past work is refused, not only discouraged | Activity shows habits, not beliefs. |
+| Every finished review is a file of its own in `.tropis/reviews/`, named after its day. After that day the file is never written again, and a different outcome of the same work becomes a new review | Older conclusions can't be rewritten with later evidence. Separate files can't damage each other, and a file Tropis can't read is left alone. |
+| A saved review holds the strategy with its sources, the findings and the owner's corrections, but no commit messages | Enough to compare two reviews later, without keeping more than was found. Later steps add fields, and no field changes its meaning. |
+| A yes to the question about unmentioned work gets a dated entry, and still counts for the older work | The history shows when the choice was written down. The owner said it was meant all along, so the old work is judged by it. |
 | A line is pointed out only when two of three runs say so and give a reason | One run alone would nag. |
 | A draft the owner uses isn't criticised again, and "Keep mine" holds until the words change | Otherwise it never ends. |
 | The old free vision sentence of a saved strategy becomes the big goal | Nothing is lost, and the wording check says so if it isn't one. |

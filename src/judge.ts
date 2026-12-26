@@ -222,7 +222,7 @@ function gapJob(store: Store): { job: Job; keys: Map<string, string> } | null {
     job: {
       task: "gap", run: 1, company: latest.company, context: latest.challenge.text, lines: fitLines(latest),
       items: [{ id: "gap", title: "Work the strategy doesn't mention", facts: "" }],
-      work: open.map(({ change, why, by }) => ({ id: change.id, title: change.title, facts: `${why}\n\n${change.facts}`, ...(by.version !== latest.version && { older: true }) })),
+      work: open.map(({ change, why, by }) => ({ id: change.id, title: change.title, facts: `${why}\n\n${change.facts}`, ...(hash(fitLines(by)) !== hash(fitLines(latest)) && { older: true }) })),
     },
     keys: new Map([["gap", gapKey(latest, open.map((o) => o.change))]]),
   };
