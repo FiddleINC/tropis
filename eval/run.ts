@@ -15,7 +15,7 @@ const [mode = "claude", dir = "eval/out"] = process.argv.slice(2);
 function setUp(work: Company, strategy: Company) {
   const store = new Store(mkdtempSync(join(tmpdir(), "tropis-eval-")));
   const line = (text: string) => ({ text, source: { kind: "guessed" as const, note: "eval" } });
-  store.saveDraft({ company: strategy.name, vision: line(strategy.mission), mission: line(strategy.mission), challenge: line(strategy.challenge), number: line("Weekly use"), choices: strategy.choices.map(line), wontDo: strategy.wontDo.map(line) });
+  store.saveDraft({ company: strategy.name, values: [], goal: null, mission: line(strategy.mission), challenge: line(strategy.challenge), number: line("Weekly use"), choices: strategy.choices.map(line), wontDo: strategy.wontDo.map(line) });
   store.confirm();
   const labelled = work.changes.map((text) => {
     const [title, note] = text.slice(2).split("|");
@@ -48,7 +48,7 @@ if (mode === "export") {
 
 for (const [set, list] of Object.entries(sets)) {
   for (const { store } of list) {
-    const runner: Runner = mode === "report" ? async (job) => (job.task === "mission" ? job.items.map((i) => ({ item: i.id, verdict: "cant_tell" as const, line: null, quote: "", against: "" })) : fromFiles(set)(job)) : claudeRunner();
+    const runner: Runner = mode === "report" ? async (job) => (job.task !== "fit" ? job.items.map((i) => ({ item: i.id, verdict: "cant_tell" as const, line: null, quote: "", against: "" })) : fromFiles(set)(job)) : claudeRunner();
     await check(store, runner);
   }
 }

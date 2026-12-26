@@ -25,6 +25,7 @@ npm run check       # types
 npm run demo        # the page with a made-up company
 npm run build       # the version Claude Code runs, in dist/
 npm run eval        # judges ten made-up companies with your own Claude plan
+npm run eval:words  # tries the wording check on made-up lines, nine short runs
 ```
 
 ## Where things are
@@ -32,6 +33,7 @@ npm run eval        # judges ten made-up companies with your own Claude plan
 | Path | What it is |
 |---|---|
 | `src/mcp.ts` | The MCP tools, and what the agent is told to do |
+| `src/definitions.ts` | What every strategy term means, for the agent, the judges, the page and the README |
 | `src/judge.ts` | What the judges are asked, and the three runs |
 | `src/confidence.ts` | How the three answers become one, with a confidence |
 | `src/store.ts` | The files in `.tropis/` |

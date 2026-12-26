@@ -1,5 +1,7 @@
 # Test results, 25 December 2026
 
+**Older than the current judges.** On 26 December 2026 the judges were also given the definitions of mission, choices and won't do. This test has not been repeated since.
+
 Sonnet judged `companies.ts` in three runs, then the wrong-strategy set in three more.
 
 | Measure | Result | Needed |

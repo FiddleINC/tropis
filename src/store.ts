@@ -11,6 +11,8 @@ export const hash = (value: unknown) => createHash("sha256").update(JSON.stringi
 const TURNS_DOWN = /\b(out of scope|outside|won['’]?t|will not|do not|does not|don['’]t|not in scope|deferred|not (yet|doing|building|included)|non-?goals?|excluded|later)\b/i;
 const flat = (text: string) => text.replace(/[*_`>#]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
+export const linesOf = (s: Strategy): Line[] => [...s.values, s.mission, ...(s.goal ? [s.goal] : []), s.challenge, ...s.choices, ...s.wontDo, s.number];
+
 /** Everything the tool keeps, as readable files in the project's .tropis folder. */
 export class Store {
   readonly root: string;
@@ -35,7 +37,10 @@ export class Store {
     renameSync(`${path}.tmp`, path);
   }
 
-  versions(): Strategy[] { return this.read<Strategy[]>("strategy.json", []); }
+  versions(): Strategy[] {
+    // Before the definitions, a strategy had one free vision sentence. The big goal is where it now belongs, and nothing is lost.
+    return this.read<(Strategy & { vision?: Line })[]>("strategy.json", []).map(({ vision, ...s }) => (vision ? { ...s, values: [], goal: { ...vision, id: "g" } } : s));
+  }
   current(): Strategy | null { return this.versions().at(-1) ?? null; }
 
   /** Old changes are judged by the strategy of their time. */
@@ -56,8 +61,9 @@ export class Store {
     };
     const strategy: Strategy = {
       version: 1, date: today(), reason: "First draft", confirmed: false, company: draft.company.trim(),
-      vision: line("Vision", "v", draft.vision),
+      values: draft.values.map((v, i) => line(`Core value ${i + 1}`, `v${i + 1}`, v)),
       mission: line("Mission", "m", draft.mission),
+      goal: draft.goal && line("Big goal", "g", draft.goal),
       challenge: line("Main challenge", "h", draft.challenge),
       choices: draft.choices.map((c, i) => line(`Choice ${i + 1}`, `c${i + 1}`, c)),
       wontDo: draft.wontDo.map((w, i) => line(`Won't do ${i + 1}`, `w${i + 1}`, w)),
@@ -119,7 +125,7 @@ export class Store {
   }
 
   /** `fromToday` starts a new version. Without it the line was simply wrong and is corrected. */
-  editLine(id: string, text: string, how: { fromToday: boolean; reason?: string; today?: string }) {
+  editLine(id: string, text: string, how: { fromToday: boolean; reason?: string; today?: string }, source: Source = { kind: "you" }) {
     const all = this.versions();
     const before = structuredClone(all);
     let strategy = all.at(-1);
@@ -129,19 +135,37 @@ export class Store {
       all.push(strategy);
     }
     const clean = text.trim().slice(0, 400);
-    const source: Source = { kind: "you" };
-    if (id === "w+") {
-      const next = Math.max(0, ...strategy.wontDo.map((w) => Number(w.id.slice(1)))) + 1;
-      if (clean) strategy.wontDo.push({ id: `w${next}`, text: clean, source });
-    } else if (!clean && id.startsWith("w")) {
-      strategy.wontDo = strategy.wontDo.filter((w) => w.id !== id);
+    const list = id.startsWith("w") ? strategy.wontDo : id.startsWith("v") ? strategy.values : null;
+    if (list && id.endsWith("+")) {
+      if (list === strategy.values && list.length >= 5) throw new Error("A company has at most five core values. Remove one first.");
+      const next = Math.max(0, ...list.map((l) => Number(l.id.slice(1)))) + 1;
+      if (clean) list.push({ id: `${id[0]}${next}`, text: clean, source });
+    } else if (list && !clean) {
+      const at = list.findIndex((l) => l.id === id);
+      if (at >= 0) list.splice(at, 1);
+    } else if (id === "g" && (!clean || !strategy.goal)) {
+      strategy.goal = clean ? { id, text: clean, source } : null;
     } else {
-      const line = [strategy.vision, strategy.mission, strategy.challenge, strategy.number, ...strategy.choices, ...strategy.wontDo].find((l) => l.id === id);
+      const line = linesOf(strategy).find((l) => l.id === id);
       if (!line || !clean) throw new Error("That line cannot be changed to nothing.");
       if (line.text !== clean) Object.assign(line, { text: clean, source });
     }
     this.write("strategy.undo.json", before);
     this.write("strategy.json", all);
+  }
+
+  /** Puts the better draft Tropis wrote in place of a line. It says the same thing more clearly, so it is not a new direction. */
+  useBetter(id: string, better: string) { this.editLine(id, better, { fromToday: false }, { kind: "suggested" }); }
+
+  /** The owner likes a line as it is. That holds until its words change. */
+  private kept(): string[] { return this.read<string[]>("kept.json", []); }
+  isKept(line: Line) { return this.kept().includes(hash(line.text)); }
+  keepLine(id: string, keep: boolean) {
+    const strategy = this.current();
+    const line = strategy && linesOf(strategy).find((l) => l.id === id);
+    if (!line) throw new Error("That line is no longer there.");
+    const rest = this.kept().filter((k) => k !== hash(line.text));
+    this.write("kept.json", keep ? [...rest, hash(line.text)] : rest);
   }
 
   private git(...args: string[]) {

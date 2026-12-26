@@ -3,6 +3,7 @@ export type Source =
   | { kind: "web"; url: string; quote: string }
   | { kind: "guessed"; note: string }
   | { kind: "answered"; quote: string }
+  | { kind: "suggested" }
   | { kind: "you" };
 
 export interface Line { id: string; text: string; source: Source }
@@ -13,8 +14,10 @@ export interface Strategy {
   reason: string;
   confirmed: boolean;
   company: string;
-  vision: Line;
+  /** Values, mission and big goal are the vision. Nobody invents a value or a goal, so they can be missing. */
+  values: Line[];
   mission: Line;
+  goal: Line | null;
   challenge: Line;
   choices: Line[];
   wontDo: Line[];
@@ -24,8 +27,9 @@ export interface Strategy {
 type NewLine = Omit<Line, "id">;
 export interface Draft {
   company: string;
-  vision: NewLine;
+  values: NewLine[];
   mission: NewLine;
+  goal: NewLine | null;
   challenge: NewLine;
   choices: NewLine[];
   wontDo: NewLine[];
@@ -37,7 +41,8 @@ export interface Change { id: string; title: string; date: string; facts: string
 
 export type FitVerdict = "fits" | "doesnt_fit" | "upkeep" | "cant_tell";
 export type MissionVerdict = "serves" | "does_not" | "cant_tell";
-export type Verdict = FitVerdict | MissionVerdict;
+export type WordsVerdict = "meets" | "breaks" | "cant_tell";
+export type Verdict = FitVerdict | MissionVerdict | WordsVerdict;
 export type Confidence = "high" | "medium" | "low" | "none";
 
-export interface Answer { verdict: Verdict; line: string | null; against: string }
+export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; better?: string }

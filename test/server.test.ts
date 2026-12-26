@@ -47,3 +47,18 @@ test("confirming on the page starts the check, with no second step", async () =>
   assert.equal(state.changes[0].confidence, "high");
   page.close();
 });
+
+test("the page can use the better draft it was shown, but not send its own as if Tropis wrote it", async () => {
+  const store = new Store(project());
+  store.saveDraft(draft());
+  store.saveChanges([{ title: "One", commits: [] }]);
+  const words = (_run: number, text: string) => (text === draft().mission.text ? { verdict: "breaks" as const, why: "It says how.", better: "So people are paid." } : { verdict: "meets" as const });
+  const page = await servePage(store, fakeRunner(() => ({ verdict: "fits" }), words));
+  const token = /name="token" content="([a-f0-9]+)"/.exec(await (await fetch(page.url)).text())![1];
+  await page.check();
+  assert.equal((await post(`${page.url}api/better`, token, { id: "c1", use: true, better: "Mine" })).status, 409);
+  assert.equal((await post(`${page.url}api/better`, token, { id: "m", use: true, better: "Mine" })).status, 200);
+  assert.equal(store.current()!.mission.text, "So people are paid.");
+  await page.idle();
+  page.close();
+});

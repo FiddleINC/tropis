@@ -25,21 +25,32 @@ const rows: Row[] = [
   ["New landing page", ["cant_tell", "fits", "doesnt_fit"], null, "The facts do not say what the page now promises."],
 ];
 
+const README = `Ledgerly exists so people who work alone get paid for their work without fear or chasing.
+By 2045, everyone in Europe who works alone is paid within a week.
+We never sell a customer's data. Someone who pays late still deserves respect. You see the cost before you agree to it.
+We don't build design tools.
+`;
+
 export async function demo(): Promise<{ store: Store; runner: Runner }> {
   const root = mkdtempSync(join(tmpdir(), "tropis-demo-"));
-  writeFileSync(join(root, "README.md"), "Every freelancer gets paid on time.\nWe help people who work alone send a correct invoice in two minutes.\nWe don't build design tools.\n");
+  writeFileSync(join(root, "README.md"), README);
   const store = new Store(root);
   const written = (quote: string) => ({ kind: "written" as const, file: "README.md", quote });
   const guessed = (note: string) => ({ kind: "guessed" as const, note });
   store.saveDraft({
     company: "Ledgerly",
-    vision: { text: "Every freelancer gets paid on time.", source: written("Every freelancer gets paid on time.") },
-    mission: { text: "Help people who work alone send a correct invoice in two minutes.", source: written("send a correct invoice in two minutes") },
+    values: [
+      { text: "A customer’s data is never sold", source: written("We never sell a customer's data.") },
+      { text: "The person who pays late is still treated with respect", source: written("Someone who pays late still deserves respect.") },
+      { text: "Say the cost before anyone agrees to it", source: written("You see the cost before you agree to it.") },
+    ],
+    mission: { text: "People who work alone get paid for their work without fear or chasing.", source: written("get paid for their work without fear or chasing") },
+    goal: { text: "By 2045, everyone in Europe who works alone is paid within a week.", source: written("By 2045, everyone in Europe who works alone is paid within a week.") },
     challenge: { text: "Many new users leave before they send a first invoice.", source: guessed("Six recent changes work on the first session.") },
     choices: [
       { text: "Make the first invoice effortless", source: guessed("Most changes in the last two months.") },
       { text: "Get invoices paid faster", source: guessed("Reminders and card payments.") },
-      { text: "Stay simple enough for one person", source: guessed("Several commits remove fields and settings.") },
+      { text: "Remove steps before adding features", source: guessed("Several commits remove fields and settings.") },
     ],
     wontDo: [
       { text: "Design tools", source: written("We don't build design tools.") },
@@ -51,6 +62,7 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
   const runner: Runner = async (job) => {
     await new Promise((done) => setTimeout(done, 600));
     return job.items.map((item) => {
+      if (job.task === "words") return { item: item.id, verdict: "meets" };
       if (job.task === "mission") return { item: item.id, verdict: "serves", line: "m", quote: job.lines[0].text, against: "" };
       const [, verdicts, id, against] = rows.find(([title]) => title === item.title)!;
       const verdict = verdicts[job.run - 1];

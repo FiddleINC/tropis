@@ -1,5 +1,6 @@
 import { decide } from "./confidence.ts";
-import { fitKey, missionKey } from "./judge.ts";
+import { TERMS } from "./definitions.ts";
+import { fitKey, missionKey, wordsKey } from "./judge.ts";
 import { hash, type Store } from "./store.ts";
 import type { Confidence, FitVerdict, Line, Strategy } from "./types.ts";
 
@@ -9,15 +10,25 @@ const label = (line: Line) => {
   if (s.kind === "web") return { from: `From ${s.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]}, not checked`, detail: `“${s.quote}”` };
   if (s.kind === "guessed") return { from: "Guessed from past work", detail: s.note };
   if (s.kind === "answered") return { from: "From your answer", detail: `“${s.quote}”` };
+  if (s.kind === "suggested") return { from: "Suggested by Tropis, chosen by you", detail: "" };
   return { from: "Written by you", detail: "" };
 };
-const shown = (line: Line) => ({ id: line.id, text: line.text, ...label(line) });
 
 /** What the page shows. Confidence is worked out here, every time, from the stored runs. */
 export function view(store: Store) {
   const strategy = store.current();
-  if (!strategy) return { strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0 };
+  if (!strategy) return { terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0 };
   const answers = store.answers();
+  /** Why a line isn't what it is called, if at least two of the three runs say so and the owner hasn't kept it. */
+  const weak = (line: Line) => {
+    if (line.source.kind === "suggested" || store.isKept(line)) return null;
+    const runs = Object.values(answers[wordsKey(line)] ?? {});
+    if (decide(runs, () => true)?.verdict !== "breaks") return null;
+    const agreeing = runs.filter((r) => r.verdict === "breaks");
+    const best = agreeing.find((r) => r.better) ?? agreeing[0];
+    return { why: best.why ?? "", better: best.better ?? "", agree: agreeing.length };
+  };
+  const shown = (line: Line) => ({ id: line.id, text: line.text, ...label(line), weak: weak(line) });
   const marks = store.marks();
   const textOf = (s: Strategy, id: string | null) => [s.mission, ...s.choices, ...s.wontDo].find((l) => l.id === id)?.text ?? null;
 
@@ -65,9 +76,10 @@ export function view(store: Store) {
   const score = all.length >= 30 ? { agreed: all.filter((m) => m.mark === "right" || m.mark === m.said).length, of: all.length } : null;
 
   return {
+    terms: TERMS,
     strategy: {
       company: strategy.company, confirmed: strategy.confirmed, version: strategy.version, date: strategy.date,
-      vision: shown(strategy.vision), mission: shown(strategy.mission), challenge: shown(strategy.challenge), number: shown(strategy.number),
+      values: strategy.values.map(shown), mission: shown(strategy.mission), goal: strategy.goal && shown(strategy.goal), challenge: shown(strategy.challenge), number: shown(strategy.number),
       choices, wontDo: strategy.wontDo.map(shown),
       history: store.versions().slice(1).map((s) => ({ date: s.date, reason: s.reason })),
     },
