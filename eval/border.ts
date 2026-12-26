@@ -1,4 +1,4 @@
-// node eval/border.ts    tries the hard cases with your own Claude Code, about eight short runs
+// node eval/border.ts    tries the hard cases with your own Claude Code, about twelve short runs
 // Every company is made up. The labels say what one run should answer, and were written before the first run.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -56,6 +56,24 @@ const companies: Company[] = [
       ["T Changes from the review", "See the notes."],
     ],
     asksAbout: ["A calendar view for school gardens, with groups and a teacher login", "Print a term plan for a class"],
+  },
+  {
+    // The new work goes at the main challenge, but no choice says so.
+    name: "Crumbcount",
+    mission: "So small bakeries throw nothing good away.",
+    challenge: "Bakers don't trust the stock counts, so they go back to paper after a month.",
+    choices: ["Plan tomorrow's baking from what sold today", "Work on the old tablet that is already in the kitchen"],
+    wontDo: ["Running the till", "Chains with a head office"],
+    changes: [
+      ["O Bakers can correct a count and give the reason", "Spilled, given away or counted wrong."],
+      ["O Every ingredient shows its opening and closing amount per day", "With what came in and what was used."],
+      ["F Tomorrow's plan leaves out what didn't sell this week", ""],
+      ["F Works on tablets from 2015", "Before, the screen stayed white on them."],
+      ["U Flour was rounded to whole bags in the export", "Fixed."],
+      ["U Faster start after the database was tidied", "No new functions."],
+      ["N Take card payments at the counter", "With a card reader and a receipt."],
+    ],
+    asksAbout: ["Bakers can correct a count and give the reason", "Every ingredient shows its opening and closing amount per day"],
   },
 ];
 

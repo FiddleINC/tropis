@@ -52,7 +52,7 @@ ${define("values", "mission", "goal", "challenge", "choice", "wontDo", "number")
   gap: `You advise the founder of this company. "work" holds finished changes that their strategy says nothing about. Work like this is either a direction nobody wrote down, or a detour nobody noticed. Only the founder knows which, so you ask them. You never answer for them.
 Step back from the single changes. What is the company starting to do, for whom, and what would it take away from the choices it already made?
 Give one verdict for the one item:
-- "ask": one or more of the changes point in a direction that the founder really has to choose or turn down. If there are several directions, take the one that matters most to the company.
+- "ask": one or more of the changes point in a direction that the founder really has to choose or turn down. If there are several directions, take the one that matters most to the company. Work that goes straight at the main challenge, while no choice says so, is such a direction even when each change is small: the founder may be betting on it without having decided to.
 - "nothing": they are loose, small things. Asking about them would waste the founder's time.
 
 What the words mean:
