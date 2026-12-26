@@ -67,3 +67,42 @@ export type Verdict = RunVerdict | MissionVerdict | WordsVerdict | GapVerdict;
 export type Confidence = "high" | "medium" | "low" | "none";
 
 export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[] }
+
+/** What Tropis said about one change, and what the owner said back. */
+export interface Finding {
+  id: string;
+  title: string;
+  date: string;
+  /** What counts: the owner's correction if there is one, otherwise Tropis's answer. */
+  verdict: FitVerdict | null;
+  toolVerdict: FitVerdict | null;
+  confidence: Confidence | null;
+  lineId: string | null;
+  line: string | null;
+  lineFrom: string | null;
+  against: string;
+  why: string;
+  who: string;
+  uncovered: boolean;
+  agree: number;
+  runs: { verdict: RunVerdict; why: string; who: string; line: string | null; against: string }[];
+  mark: "right" | FitVerdict | null;
+}
+
+/**
+ * One review as it stood on its date, in a file of its own under .tropis/reviews.
+ * Later versions of Tropis may add fields, so whoever reads one must expect that a field is missing. A field never changes its meaning.
+ */
+export interface Review {
+  format: 1;
+  date: string;
+  /** The check it came from. Empty for one made before reviews were kept. */
+  run: string;
+  /** The first and last day of the work. */
+  period: { from: string; to: string };
+  /** The vision and strategy of that day, with the source of every line. */
+  strategy: Strategy;
+  findings: Finding[];
+  /** What Tropis asked about work the strategy doesn't mention. */
+  question: string | null;
+}

@@ -44,7 +44,7 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{border-top:1px solid var(--line)}
 .bars{display:flex;gap:3px;align-items:flex-end}.bars i{width:5px;border-radius:2px;background:var(--line)}.bars i:nth-child(1){height:8px}.bars i:nth-child(2){height:11px}.bars i:nth-child(3){height:14px}.bars i.f{background:var(--ink)}
 .why{background:var(--field);border-radius:18px;padding:18px 20px;margin:0 0 18px}.why button{background:var(--card)}.why button.go{background:var(--ink)}.why button.txt{background:none}
 .hint{margin:16px 0 0}li .hint{margin:0 0 18px}.hint .name{font-size:16px}.part{margin-top:clamp(18px,3vw,34px)}.part:first-child{margin-top:0}.part p{margin-top:8px}.card>h3+.mut{margin-top:6px}
-.past{padding:16px 0}.past p{margin-top:4px}.src{color:var(--mut);font-size:14px}.checks{margin:4px 0 8px;padding:0;list-style:none}.checks li{padding:12px 0}.checks li:first-child{border:0}.checks .name{font-size:16px}.checks p{margin-top:2px}
+.past-bar{margin-top:clamp(28px,4.5vw,52px)}.past-bar p{margin:0}.past-bar+h1{margin-top:20px}.past{padding:16px 0}.past p{margin-top:4px}.src{color:var(--mut);font-size:14px}.checks{margin:4px 0 8px;padding:0;list-style:none}.checks li{padding:12px 0}.checks li:first-child{border:0}.checks .name{font-size:16px}.checks p{margin-top:2px}
 dl{display:grid;gap:4px 16px;margin:0 0 14px;font-size:15px}dt{color:var(--mut)}dd{margin:0 0 8px}@media(min-width:620px){dl{grid-template-columns:9em minmax(0,1fr)}dd{margin:0 0 4px}}
 .need{margin:clamp(28px,4.5vw,52px) 0 0}h1.ask{margin-top:6px;margin-bottom:20px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--on);border-radius:26px;padding:4px 10px 4px 22px;display:flex;gap:14px;align-items:center}#toast button{background:none;color:inherit;text-decoration:underline}
@@ -71,15 +71,25 @@ const RUN = { ...WORDS, uncovered: "Not mentioned" };
 const ORDER = { doesnt_fit: 0, cant_tell: 1, fits: 2, upkeep: 3 };
 const SURE = { high: ["High confidence", 3], medium: ["Medium confidence", 2], low: ["Low confidence", 1] };
 
-let S = null, last = "", tab = null, editing = null, open = new Set(), checks = new Set(), correcting = null, timer;
+// S is what the page shows: today, or an earlier review that can only be read.
+let live = null, S = null, last = "", tab = null, editing = null, open = new Set(), checks = new Set(), correcting = null, timer;
 
 async function load(force) {
   clearTimeout(timer);
   try {
     const text = await (await fetch("/api/state")).text();
-    if (force || (text !== last && !editing)) { last = text; S = JSON.parse(text); render(); }
+    if (force || (text !== last && !editing)) { last = text; live = JSON.parse(text); if (!S || !S.past) { S = live; render(); } }
   } catch { toast("Tropis has stopped. Ask your coding agent to open the page again."); }
-  timer = setTimeout(load, S && S.checking ? 1500 : 5000);
+  timer = setTimeout(load, live && live.checking ? 1500 : 5000);
+}
+async function openReview(id) {
+  const res = await fetch("/api/review?id=" + encodeURIComponent(id));
+  if (!res.ok) return toast((await res.json()).error);
+  show(await res.json(), "work");
+}
+function show(state, to) {
+  S = state; tab = to; editing = correcting = null; open.clear(); checks.clear();
+  render(); scrollTo(0, 0);
 }
 async function send(path, body, said, undo) {
   const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json", "x-tropis-token": token }, body: JSON.stringify(body || {}) });
@@ -125,7 +135,7 @@ function editor(line, label) {
     /^([vw]\d|g)/.test(line.id) && line.text ? button("Remove", "remove", () => save(confirmed, ""), "txt") : null,
     button("Cancel", "cancel", () => { editing = null; load(true); }, "txt")));
 }
-const edit = (line, label, word) => button(word || "Change", "edit-" + line.id, () => { editing = line.id; render(); document.querySelector('[data-key=field]').focus(); }, "txt", { "aria-label": (word || "Change") + ": " + label });
+const edit = (line, label, word) => S.past ? null : button(word || "Change", "edit-" + line.id, () => { editing = line.id; render(); document.querySelector('[data-key=field]').focus(); }, "txt", { "aria-label": (word || "Change") + ": " + label });
 const meaning = (term) => h("p", { class: "mut" }, S.terms[term].meaning);
 // A line that isn't what it is called, with a better draft beside it. Two clicks at most, and doing nothing is fine too.
 function hint(line) {
@@ -179,9 +189,9 @@ function strategyView() {
   const s = S.strategy;
   const confirm = () => { tab = "work"; send("/api/confirm", {}, "Strategy confirmed.", () => { tab = "strategy"; undoStrategy(); }); };
   return [
-    s.confirmed ? null : h("div", { class: "tag need" }, "Needs you"),
-    h("h1", { class: s.confirmed ? "" : "ask" }, s.confirmed ? "All the work is checked against this." : "Is this your strategy?"),
-    s.confirmed ? null : h("div", { class: "row", style: "margin:0 0 30px" }, button("Yes, this is it", "confirm", confirm, "go")),
+    S.past ? pastBar() : s.confirmed ? null : h("div", { class: "tag need" }, "Needs you"),
+    h("h1", { class: s.confirmed || S.past ? "" : "ask" }, S.past ? "The strategy on that day." : s.confirmed ? "All the work is checked against this." : "Is this your strategy?"),
+    s.confirmed || S.past ? null : h("div", { class: "row", style: "margin:0 0 30px" }, button("Yes, this is it", "confirm", confirm, "go")),
     h("div", { class: "grid" },
       questionCard(s.confirmed),
       h("div", { class: "part" }, h("h2", null, S.terms.vision.name), meaning("vision")),
@@ -203,12 +213,24 @@ function headline() {
   if (!S.changes.length) return "No changes checked yet.";
   if (done.length < S.changes.length) return S.checking ? "Checking your last " + S.changes.length + " changes." : "Some changes aren’t checked yet.";
   const n = (v) => done.filter((c) => c.verdict === v).length;
-  const parts = [`${n("fits")} of your last ${done.length} changes serve your strategy.`];
-  if (n("doesnt_fit")) parts.push(`${n("doesnt_fit")} ${n("doesnt_fit") === 1 ? "doesn’t" : "don’t"}.`);
+  const parts = [S.past ? `${n("fits")} of ${done.length} changes served your strategy.` : `${n("fits")} of your last ${done.length} changes serve your strategy.`];
+  if (n("doesnt_fit")) parts.push(`${n("doesnt_fit")} ${S.past ? "didn’t" : n("doesnt_fit") === 1 ? "doesn’t" : "don’t"}.`);
   return parts.join(" ");
 }
 
+/** Says which day this is, and the way back. */
+const pastBar = () => h("div", { class: "row past-bar" }, button("Back to today", "today-again", () => show(live, "work")), h("p", { class: "mut" }, `Your review of ${day(S.past.date)}.${S.strategy.confirmed ? "" : " The strategy was still a draft."}`));
+
+function reviewsCard() {
+  if (!S.reviews.length && !S.unreadable) return null;
+  return h("div", { class: "card" }, h("h3", null, "Earlier reviews"), h("ul", null, S.reviews.map((r) => h("li", { class: "ln has" },
+    h("p", { class: "name" }, day(r.date)), h("span", { class: "mut" }, `${r.fits} of ${r.of} changes fit${r.again ? ", after your corrections" : ""}`),
+    button("Open", "review-" + r.id, () => openReview(r.id), "txt", { "aria-label": "Open the review of " + day(r.date) })))),
+    S.unreadable ? h("p", { class: "mut" }, `${S.unreadable === 1 ? "One saved review" : S.unreadable + " saved reviews"} can’t be read. Nothing was deleted: look in .tropis/reviews.`) : null);
+}
+
 function answer(c) {
+  if (S.past) return c.mark ? h("p", null, c.mark !== "right" && c.mark !== c.toolVerdict ? `You changed this. Tropis said “${WORDS[c.toolVerdict]}”.` : "You agreed.") : null;
   if (c.mark) {
     const changed = c.mark !== "right" && c.mark !== c.toolVerdict;
     return h("div", { class: "row" }, h("span", null, changed ? `You changed this. Tropis said “${WORDS[c.toolVerdict]}”.` : "You agreed."),
@@ -251,8 +273,10 @@ function workView() {
   wontField.addEventListener("focus", () => (editing = "wont"));
   wontField.addEventListener("blur", () => { if (!wontField.value) editing = null; });
   return [
+    S.past ? pastBar() : null,
     h("h1", null, headline()),
     h("div", { class: "grid" },
+      S.past && S.past.asked ? h("div", { class: "card" }, h("h3", null, "What Tropis asked"), h("p", null, S.past.asked)) : null,
       S.problem ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "The check stopped"), h("p", null, S.problem), h("div", { class: "row foot" }, button("Try again", "retry", () => send("/api/check"), "go"))) : null,
       questionCard(true),
       S.waiting && !S.checking && !S.problem ? h("div", { class: "row" }, button("Check them now", "rest", () => send("/api/check"), "go")) : null,
@@ -270,7 +294,8 @@ function workView() {
       S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h3", null, "Every change"),
         S.score ? h("p", null, `You agreed with ${S.score.agreed} of ${S.score.of} answers.`) : null,
         h("ul", null, sorted.map(item))) : null,
-      !S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h2", null, "Ask your coding agent to check your recent work")) : null),
+      !S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h2", null, "Ask your coding agent to check your recent work")) : null,
+      reviewsCard()),
   ];
 }
 

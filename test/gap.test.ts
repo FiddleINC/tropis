@@ -167,7 +167,8 @@ test("work from before a new version of the strategy keeps its question, and yes
   assert.match(prompt(again.jobs.find((j) => j.task === "gap")!), /"older": true/);
   takeUp(store, CHOICE);
   // The work is judged by the strategy of its time, so the choice has to stand there too.
-  assert.deepEqual(store.versions().map((s) => s.choices.at(-1)!.text), [CHOICE, CHOICE]);
+  assert.deepEqual(store.versions().map((s) => s.choices.at(-1)!.text), [CHOICE, CHOICE, CHOICE]);
+  assert.equal(view(store).strategy!.history[0].reason, `“${CHOICE}” added to your choices`);
   await check(store, fakeRunner(() => ({ verdict: "fits" })));
   assert.equal(view(store).question, null);
   store.undo();

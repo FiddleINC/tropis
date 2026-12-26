@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { check, type Runner } from "./judge.ts";
 import { Store } from "./store.ts";
 import type { RunVerdict } from "./types.ts";
+import { keep } from "./view.ts";
 
 // A made-up invoicing company. Its answers are written by hand, not by an AI.
 type Row = [title: string, runs: RunVerdict[], line: string | null, why: string, against: string, who: string];
@@ -23,6 +24,15 @@ const rows: Row[] = [
   ["Fewer fields on the invoice form", f("fits"), "c3", "People fill in less to send the same invoice.", "A removed field may be one a tax office requires.", "People who send invoices"],
   ["Refactored the export code", ["upkeep", "upkeep", "cant_tell"], null, "It tidies the export people already use.", "The commit does not say whether exports behave the same.", ""],
   ["New landing page", ["cant_tell", "fits", "cant_tell"], null, "The facts do not say what the page now promises.", "A clearer page could bring in more new users.", ""],
+];
+// What the same company shipped before its review in November.
+const earlier: Row[] = [
+  ["Invoices can be sent from a phone", f("fits"), "c2", "People send the invoice when the work is done, not days later.", "Few invoices are written on a phone.", "People who work away from a desk"],
+  ["A template with six colour themes", f("doesnt_fit"), "w1", "Choosing colours is design work, not invoicing.", "A tidy invoice may look more trustworthy.", "People who care how an invoice looks"],
+  ["Tax numbers are filled in for you", f("fits"), "c1", "A new user no longer has to look the number up.", "It only helps in countries with a public register.", "New users"],
+  ["Removed the project tracker", f("fits"), "c3", "One part fewer between opening the app and sending an invoice.", "Some people used it to plan their work.", "People who send invoices"],
+  ["Fixed rounding on invoices with tax", f("upkeep"), null, "It makes a feature people already have correct.", "Nobody had reported it.", "People who charge tax"],
+  ["Several people can edit one invoice", f("doesnt_fit"), "w2", "It is made for teams that share an account.", "A bookkeeper could check an invoice before it goes out.", "Teams"],
 ];
 const EARNINGS = "Help people see what they earn";
 
@@ -59,9 +69,9 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
     ],
     number: { text: "New users who send an invoice in their first week", source: guessed("The only number the code records.") },
   });
-  store.saveChanges(rows.map(([title], i) => ({ title, commits: [], date: `2026-12-${String(22 - i).padStart(2, "0")}` })));
+  let first = true;
   const runner: Runner = async (job) => {
-    await new Promise((done) => setTimeout(done, 600));
+    if (!first) await new Promise((done) => setTimeout(done, 600));
     return job.items.map((item) => {
       if (job.task === "words") return { item: item.id, verdict: "meets" };
       if (job.task === "mission") return { item: item.id, verdict: "serves", line: "m", quote: job.lines[0].text, against: "" };
@@ -69,7 +79,7 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
         const about = job.work!.filter((w) => w.title === "A dashboard of income by month").map((w) => w.id);
         return { item: item.id, verdict: about.length ? "ask" : "nothing", why: "You built a dashboard of income by month. Should Ledgerly also help people understand their income, not only get paid?", against: "A yes takes time from getting invoices paid faster.", better: EARNINGS, changes: about };
       }
-      let [, verdicts, id, why, against, who] = rows.find(([title]) => title === item.title)!;
+      let [, verdicts, id, why, against, who] = [...rows, ...earlier].find(([title]) => title === item.title)!;
       // The owner may say yes to the question, and then the dashboard has a choice to serve.
       const added = job.lines.find((l) => l.text === EARNINGS);
       if (added && item.title === "A dashboard of income by month") [verdicts, id, why] = [f("fits"), added.id, "People can see what they earned each month."];
@@ -82,6 +92,12 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
       return { item: item.id, verdict, line: needs ? line!.id : null, quote: needs ? line!.text : "", why: said, against, who };
     });
   };
+  store.saveChanges(earlier.map(([title], i) => ({ title, commits: [], date: `2026-11-${String(20 - i * 3).padStart(2, "0")}` })));
   await check(store, runner);
+  keep(store, "2026-11-24");
+  first = false;
+  store.saveChanges(rows.map(([title], i) => ({ title, commits: [], date: `2026-12-${String(22 - i).padStart(2, "0")}` })));
+  await check(store, runner);
+  keep(store);
   return { store, runner };
 }

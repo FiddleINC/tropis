@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import { createRequire } from "node:module";
 import { check, gapWaiting, takeUp, type Runner } from "../judge.ts";
 import type { Mark, Store } from "../store.ts";
-import { view } from "../view.ts";
+import { keep, pastView, view } from "../view.ts";
 
 export interface Page {
   url: string;
@@ -46,6 +46,7 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         again = false;
         await check(store, runner);
       } while (again);
+      keep(store);
     })()
       .catch((error: Error) => {
         problem = error.message;
@@ -54,6 +55,8 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
       .finally(() => (running = null));
     return running;
   };
+  // Work checked before reviews were kept becomes the first one.
+  if (!store.run()) keep(store);
   const inBackground = () => void run().catch(() => {});
 
   const server = createServer(async (req, res) => {
@@ -71,11 +74,15 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
       // Only this computer, and only under its own name, so another site cannot reach in through DNS.
       const own = (server.address() as { port: number }).port;
       if (![`127.0.0.1:${own}`, `localhost:${own}`].includes(req.headers.host ?? "")) return json(403, { error: "Refused." });
-      const path = new URL(req.url ?? "/", "http://x").pathname;
+      const { pathname: path, searchParams } = new URL(req.url ?? "/", "http://x");
       if (req.method === "GET") {
         if (path === "/") return reply(200, "text/html; charset=utf-8", html);
         if (path === "/geist.woff2") return reply(200, "font/woff2", font);
         if (path === "/api/state") return json(200, { ...view(store), checking: !!running, problem });
+        if (path === "/api/review") {
+          const review = store.reviews().all.find((r) => r.id === searchParams.get("id"));
+          return review ? json(200, pastView(review)) : json(404, { error: "This review is gone." });
+        }
         return json(404, { error: "Not found." });
       }
       if (req.method !== "POST" || req.headers["x-tropis-token"] !== token) return json(403, { error: "Reload the page." });
@@ -94,6 +101,7 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         if (!keys.length || answers.length !== keys.length) return json(409, { error: "This answer has changed. Reload the page." });
         for (const answer of answers) store.judgeAnswer(answer.key, mark as Mark | null, answer.toolVerdict!);
         if (gapWaiting(store)) inBackground();
+        else if (!running) keep(store);
       } else if (path === "/api/better") {
         const s = view(store).strategy;
         const line = s && [...s.values, s.mission, s.goal, s.challenge, ...s.choices, ...s.wontDo, s.number].find((l) => l?.id === input.id);

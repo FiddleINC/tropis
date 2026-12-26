@@ -6,7 +6,7 @@ import { define, TERMS } from "./definitions.ts";
 import { claudeRunner } from "./judge.ts";
 import { servePage, type Page } from "./page/server.ts";
 import { Store } from "./store.ts";
-import { view } from "./view.ts";
+import { keep, view } from "./view.ts";
 
 export const HOW = `Tropis checks a product's recent work against its own strategy. When the person asks whether they are building the right things:
 1. Call read_strategy. If there is none, read the README, website text, planning documents and Git history, and call save_strategy. Read each planning document to the end. If save_strategy names sections you have not used, read them and save again. Every line needs a source. Use "written" only with words copied exactly from a file, otherwise "guessed". Never invent a core value or a big goal, and never guess one from past work: leave them empty if nothing says them, and the page shows them as not written yet. If the project's own words are not what a definition below asks for, save them as they are: the tool points it out and drafts a better line. Never invent a "won't do" list: leave it empty if nothing says it, and the page will ask. If the project says nothing at all, ask five short questions (who is it for and why does it matter to them, what stands in the way, what are you betting on, what will you turn down) and use source "answered".
@@ -78,6 +78,8 @@ export function serve(root: string) {
         inputSchema: z.object({ changes: z.array(z.object({ title: z.string(), commits: z.array(z.string()).describe("Commit ids from git log; empty for work outside the code"), note: z.string().optional(), date: z.iso.date().optional() })).min(1).max(60) }),
       },
       async ({ changes }) => {
+        // Work checked before reviews were kept would otherwise be lost here.
+        if (!store.run()) keep(store);
         store.saveChanges(changes);
         const running = await show();
         await running.check();
