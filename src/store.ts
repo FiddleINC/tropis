@@ -138,9 +138,10 @@ export class Store {
       all.push(strategy);
     }
     const clean = text.trim().slice(0, 400);
-    const list = id.startsWith("w") ? strategy.wontDo : id.startsWith("v") ? strategy.values : null;
+    const list = id.startsWith("w") ? strategy.wontDo : id.startsWith("v") ? strategy.values : id === "c+" ? strategy.choices : null;
     if (list && id.endsWith("+")) {
       if (list === strategy.values && list.length >= 5) throw new Error("A company has at most five core values. Remove one first.");
+      if (list === strategy.choices && list.length >= 5) throw new Error("A strategy has at most five choices. Change one of them instead.");
       const next = Math.max(0, ...list.map((l) => Number(l.id.slice(1)))) + 1;
       if (clean) list.push({ id: `${id[0]}${next}`, text: clean, source });
     } else if (list && !clean) {

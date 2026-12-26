@@ -103,6 +103,12 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         } else {
           store.keepLine(String(input.id), input.keep === true);
         }
+      } else if (path === "/api/choose") {
+        // Only the choice the owner is looking at can be added.
+        const question = view(store).question;
+        if (!question || question.choice !== input.choice) return json(409, { error: "This question has changed. Reload the page." });
+        store.editLine("c+", question.choice, { fromToday: false }, { kind: "suggested", was: "" });
+        inBackground();
       } else if (path === "/api/undo") {
         store.undo();
         if (store.current()?.confirmed) inBackground();

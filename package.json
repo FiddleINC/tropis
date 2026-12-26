@@ -20,7 +20,8 @@
     "test": "node --test test/*.test.ts",
     "demo": "node src/cli.ts demo",
     "eval": "node eval/run.ts",
-    "eval:words": "node eval/words.ts"
+    "eval:words": "node eval/words.ts",
+    "eval:border": "node eval/border.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^6.0.0",

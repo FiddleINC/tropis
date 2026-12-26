@@ -1,4 +1,5 @@
-// node eval/run.ts                 judge with your own Claude Code
+// node eval/run.ts                 judge with your own Claude Code, 120 short runs
+// EVAL_COMPANIES=3 limits it to the first three companies, 12 runs each
 // node eval/run.ts export <dir>    write every judging job to a file instead
 // node eval/run.ts report <dir>    score the answers found beside those files
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -7,8 +8,9 @@ import { join } from "node:path";
 import { check, claudeRunner, pendingJobs, prompt, schema, type Job, type Runner } from "../src/judge.ts";
 import { hash, Store } from "../src/store.ts";
 import { view } from "../src/view.ts";
-import { companies, type Company } from "./companies.ts";
+import { companies as all, type Company } from "./companies.ts";
 
+const companies = all.slice(0, Number(process.env.EVAL_COMPANIES ?? all.length));
 const LABEL = { F: "fits", N: "doesnt_fit", U: "upkeep", T: "cant_tell" } as const;
 const [mode = "claude", dir = "eval/out"] = process.argv.slice(2);
 
@@ -48,7 +50,9 @@ if (mode === "export") {
 
 for (const [set, list] of Object.entries(sets)) {
   for (const { store } of list) {
-    const runner: Runner = mode === "report" ? async (job) => (job.task !== "fit" ? job.items.map((i) => ({ item: i.id, verdict: "cant_tell" as const, line: null, quote: "", against: "" })) : fromFiles(set)(job)) : claudeRunner();
+    const judge = mode === "report" ? fromFiles(set) : claudeRunner();
+    // Only the fit of the changes is measured here.
+    const runner: Runner = async (job) => (job.task === "fit" ? judge(job) : job.items.map((i) => ({ item: i.id, verdict: "cant_tell" as const })));
     await check(store, runner);
   }
 }
