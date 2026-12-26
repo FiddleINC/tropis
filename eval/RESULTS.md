@@ -40,6 +40,20 @@ At first only one of the three got a question. One company had been working on i
 
 **Read this with care.** The maker wrote the made-up cases and the labels. Each set ran once or twice, and the rule for asking was changed after seeing a real case. Seven made-up companies have not been judged by the new rules.
 
+## Reasons and people, 26 December 2026
+
+The judges now also say who a change is for, and an answer without a reason no longer counts. `npm run eval:border` was run once more, with Sonnet on a signed-in computer. The tests above were not repeated.
+
+| What | Result |
+|---|---|
+| Hard cases judged as labelled | 29 of 30 |
+| Named the right people, or nobody when the facts don't say | 7 of 8 |
+| Question about the expected changes | 3 of 3 |
+
+**The two misses.** The new app icon was called upkeep instead of not mentioned, as before. For a faster start in the bakery tool, the judges said the people are unknown, and the label says bakers. Saying too little is the safer mistake, so neither the rule nor the label was changed.
+
+The maker wrote the cases and the labels, and eight checks on people are few.
+
 ## The strategy's own wording, 26 December 2026
 
 `npm run eval:words` asks whether each line is what it is called. Sonnet judged it the way the tool really runs, in three fresh runs per company, on a signed-in computer.

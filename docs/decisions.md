@@ -26,7 +26,9 @@
 | Weak wording | Tropis points out a line that isn't what it is called and drafts a better one. The owner decides. |
 | Missing values or big goal | Tropis never invents them, and they don't hold up a review. It asks about them after the first result, unless the recommendation depends on them (issue 8). |
 | Interview | Before a recommendation, Tropis asks about a gap only if the answer could change it, one question at a time. The founder may skip. This replaces "only after the first result". |
-| Usage counts | The maker needs to see how people use it. |
+| Usage counts | The maker needs to see how people use it. They are in the first public release (issue 34). |
+| Coding agents | Claude Code and Codex, both in the first public release (issue 33). |
+| Predictions | Kept light: the handover says what the founder expects to see and by when, and the next review compares it. The owner said "maybe", so this can still change (issues 14 and 16). |
 | Name | Tropis, Greek for a ship's keel. Trademarks still need checking before it is used in public. tropis.com and tropis.ai are taken, tropis.dev and tropis.io were free on 25 December 2026. |
 | Licence | AGPL, version 3, with a contributor agreement. The paid version can share the code. The agreement still has to be written. |
 | Design | It is key, with work on Dribbble as the reference. |
@@ -45,16 +47,6 @@
 | A line is pointed out only when two of three runs say so and give a reason | One run alone would nag. |
 | A draft the owner uses isn't criticised again, and "Keep mine" holds until the words change | Otherwise it never ends. |
 | The old free vision sentence of a saved strategy becomes the big goal | Nothing is lost, and the wording check says so if it isn't one. |
-
-## Open, for the owner
-
-Nothing here holds up building before the step named.
-
-| Question | Today | Needed before |
-|---|---|---|
-| Is Codex in the first public release? | The plan said Claude Code and Codex. Issue 30 names neither, and only Claude Code is built. | Step 17 |
-| Are usage counts in the first public release? | Decided on 25 December, but no step in issue 30 builds them. | Step 19 |
-| Are written predictions gone? | Issue 30 has no step for them. The handover names what evidence to collect, and comparing it with what happened is issue 21. Built that way unless the owner says otherwise. | Step 15 |
 
 ## Known weak points
 

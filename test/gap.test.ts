@@ -63,8 +63,8 @@ test("upkeep and not mentioned need a reason, and doesn't fit needs a won't do l
   assert.equal(say({ verdict: "upkeep", why: " " }), "cant_tell");
   assert.equal(say({ verdict: "uncovered" }), "cant_tell");
   assert.equal(say({ verdict: "upkeep", why: "Keeps sign-in working." }), "upkeep");
-  assert.equal(say({ verdict: "doesnt_fit", line: "c1", quote: "Be fast" }), "cant_tell");
-  assert.equal(say({ verdict: "doesnt_fit", line: "w1", quote: "Hardware" }), "doesnt_fit");
+  assert.equal(say({ verdict: "doesnt_fit", line: "c1", quote: "Be fast", why: "It is slow." }), "cant_tell");
+  assert.equal(say({ verdict: "doesnt_fit", line: "w1", quote: "Hardware", why: "It sells a device." }), "doesnt_fit");
 });
 
 test("yes adds the choice and judges the work by it, and can be undone", async (t) => {

@@ -33,7 +33,7 @@ export function view(store: Store) {
   };
   const shown = (line: Line) => ({ id: line.id, text: line.text, ...label(line), weak: weak(line) });
   const marks = store.marks();
-  const textOf = (s: Strategy, id: string | null) => [s.mission, ...s.choices, ...s.wontDo].find((l) => l.id === id)?.text ?? null;
+  const lineOf = (s: Strategy, id: string | null) => [s.mission, ...s.choices, ...s.wontDo].find((l) => l.id === id);
 
   const changes = store.changes().map((change) => {
     const s = store.strategyOf(change)!;
@@ -43,18 +43,21 @@ export function view(store: Store) {
     const toolVerdict = (decision?.verdict ?? null) as FitVerdict | null;
     const mark = ownerSays(marks[key], toolVerdict);
     const overruled = decision && mark && mark !== "right" && mark !== toolVerdict;
+    const line = lineOf(s, decision?.line ?? null);
     return {
       id: change.id, key, title: change.title, date: change.date,
       verdict: overruled ? (mark as FitVerdict) : toolVerdict,
       toolVerdict,
       confidence: (decision?.confidence ?? null) as Confidence | null,
       lineId: decision?.line ?? null,
-      line: textOf(s, decision?.line ?? null),
+      line: line?.text ?? null,
+      lineFrom: line ? label(line).from : null,
       against: decision?.against ?? "",
       why: decision?.why ?? "",
+      who: decision?.who ?? "",
       uncovered: decision?.uncovered ?? false,
       agree: decision?.agree ?? 0,
-      runs: runs.map((r) => r.verdict as RunVerdict),
+      runs: runs.map((r) => ({ verdict: r.verdict as RunVerdict, why: r.why ?? "", who: r.who ?? "", line: lineOf(s, r.line)?.text ?? null, against: r.against })),
       mark: decision ? mark : null,
     };
   });

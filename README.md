@@ -88,9 +88,9 @@ Vision, core values and the big goal follow Jim Collins and Jerry Porras, who ca
 | **Doesn't fit** | It is something you said you won't do. Once you confirm the strategy, also new work that none of your choices ask for |
 | **Upkeep** | Nobody can do anything new. It keeps the product working: security, bug fixes, legal duties, tidying |
 | **Not mentioned** | It is new, and your draft strategy says nothing about work like it |
-| **Can't tell** | The judges disagree, or the facts are too thin |
+| **Can't tell** | The judges disagree, the facts are too thin, or an answer came without a reason. It says which |
 
-Every answer shows its reason, the strategy line it relies on and the best argument against it. If one is wrong, choose **Not right** and correct it.
+Every answer shows its reason, who the change is for, the strategy line it relies on and the best argument against it. If the facts don't say who it is for, it says "Unknown" instead of guessing. You can read each of the three checks on its own. If an answer is wrong, choose **Not right** and correct it.
 
 **If your work goes somewhere your strategy doesn't mention, Tropis asks you about it.** That is either a direction nobody wrote down or a detour nobody noticed, and only you know which. You get one question at a time, for the direction that seems to matter most. A yes adds it to your choices, and a no marks the work as a detour.
 
@@ -108,7 +108,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 ## Limits
 
 - **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers.
-- **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. [Results and how they were made](eval/RESULTS.md).
+- **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. [Results and how they were made](eval/RESULTS.md).
 - **It uses your Claude plan.** A first check of 20 changes usually starts twelve or thirteen short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
 - **It can't tell you whether the strategy is good.** It only checks the work against it.
 

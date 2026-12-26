@@ -44,6 +44,7 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{border-top:1px solid var(--line)}
 .bars{display:flex;gap:3px;align-items:flex-end}.bars i{width:5px;border-radius:2px;background:var(--line)}.bars i:nth-child(1){height:8px}.bars i:nth-child(2){height:11px}.bars i:nth-child(3){height:14px}.bars i.f{background:var(--ink)}
 .why{background:var(--field);border-radius:18px;padding:18px 20px;margin:0 0 18px}.why button{background:var(--card)}.why button.go{background:var(--ink)}.why button.txt{background:none}
 .hint{margin:16px 0 0}li .hint{margin:0 0 18px}.hint .name{font-size:16px}.part{margin-top:clamp(18px,3vw,34px)}.part:first-child{margin-top:0}.part p{margin-top:8px}.card>h3+.mut{margin-top:6px}
+.src{color:var(--mut);font-size:14px}.checks{margin:4px 0 8px;padding:0;list-style:none}.checks li{padding:12px 0}.checks li:first-child{border:0}.checks .name{font-size:16px}.checks p{margin-top:2px}
 dl{display:grid;gap:4px 16px;margin:0 0 14px;font-size:15px}dt{color:var(--mut)}dd{margin:0 0 8px}@media(min-width:620px){dl{grid-template-columns:9em minmax(0,1fr)}dd{margin:0 0 4px}}
 .need{margin:clamp(28px,4.5vw,52px) 0 0}h1.ask{margin-top:6px;margin-bottom:20px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--on);border-radius:26px;padding:4px 10px 4px 22px;display:flex;gap:14px;align-items:center}#toast button{background:none;color:inherit;text-decoration:underline}
@@ -70,7 +71,7 @@ const RUN = { ...WORDS, uncovered: "Not mentioned" };
 const ORDER = { doesnt_fit: 0, cant_tell: 1, fits: 2, upkeep: 3 };
 const SURE = { high: ["High confidence", 3], medium: ["Medium confidence", 2], low: ["Low confidence", 1] };
 
-let S = null, last = "", tab = null, editing = null, open = new Set(), correcting = null, timer;
+let S = null, last = "", tab = null, editing = null, open = new Set(), checks = new Set(), correcting = null, timer;
 
 async function load(force) {
   clearTimeout(timer);
@@ -205,7 +206,7 @@ function answer(c) {
 function item(c) {
   const sure = SURE[c.confidence];
   const shown = open.has(c.id);
-  const split = c.toolVerdict === "cant_tell" && !c.uncovered;
+  const all = checks.has(c.id);
   return h("li", null,
     h("div", { class: "item" },
       h("div", { class: "name", style: "font-size:17px" }, c.title),
@@ -214,8 +215,11 @@ function item(c) {
       c.verdict ? button(shown ? "Close" : "Why", "why-" + c.id, () => { shown ? open.delete(c.id) : open.add(c.id); render(); }, "txt", { "aria-expanded": String(shown), "aria-label": (shown ? "Close: " : "Why: ") + c.title }) : h("span")),
     shown && c.verdict ? h("div", { class: "why" }, h("dl", null,
       c.why ? [h("dt", null, "Reason"), h("dd", null, c.why)] : null,
-      h("dt", null, "Strategy"), h("dd", null, c.line ? `“${c.line}”` : c.uncovered ? "Doesn’t mention work like this." : c.toolVerdict === "upkeep" ? "Keeping the product working needs no line." : "No line clearly covers it."),
-      h("dt", null, "Three checks"), h("dd", null, split ? c.runs.map((r) => RUN[r]).join(", ") : c.agree === 3 ? "All three agree." : `${c.agree} of 3 agree.`),
+      c.toolVerdict !== "cant_tell" || c.uncovered ? [h("dt", null, "Who it’s for"), h("dd", null, c.who || "Unknown. The facts don’t say.")] : null,
+      h("dt", null, "Strategy"), h("dd", null, c.line ? [`“${c.line}”`, h("div", { class: "src" }, c.lineFrom)] : c.uncovered ? "Doesn’t mention work like this." : c.toolVerdict === "upkeep" ? "Keeping the product working needs no line." : "No line clearly covers it."),
+      h("dt", null, "Three checks"), h("dd", null, c.agree === 3 ? "All three agree. That makes the answer stable, not proven." : c.agree === 2 ? "Two of three agree." : "All three differ.",
+        h("div", null, button(all ? "Hide the checks" : "Read each check", "checks-" + c.id, () => { all ? checks.delete(c.id) : checks.add(c.id); render(); }, "txt", { "aria-expanded": String(all) })),
+        all ? h("ol", { class: "checks" }, c.runs.map((r) => h("li", null, h("span", { class: "name" }, RUN[r.verdict]), h("p", null, r.why || "It gave no reason that counts."), r.line ? h("p", { class: "src" }, `It relied on “${r.line}”`) : null))) : null),
       c.against ? [h("dt", null, "Case against"), h("dd", null, c.against)] : null,
       h("dt", null, "Shipped"), h("dd", null, new Date(c.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" }))), answer(c)) : null);
 }

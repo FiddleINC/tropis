@@ -6,23 +6,23 @@ import { Store } from "./store.ts";
 import type { RunVerdict } from "./types.ts";
 
 // A made-up invoicing company. Its answers are written by hand, not by an AI.
-type Row = [title: string, runs: RunVerdict[], line: string | null, why: string, against: string];
+type Row = [title: string, runs: RunVerdict[], line: string | null, why: string, against: string, who: string];
 const f = (v: RunVerdict): RunVerdict[] => [v, v, v];
 const rows: Row[] = [
-  ["The first invoice comes already filled in", f("fits"), "c1", "A new user sends a first invoice without typing it.", "A filled-in example could be mistaken for a real invoice."],
-  ["Added a logo maker", f("doesnt_fit"), "w1", "It lets people draw a logo, which is a design tool.", "A logo makes an invoice look professional, which may help it get paid."],
-  ["Sign-up takes two steps instead of five", f("fits"), "c1", "New users reach their first invoice sooner.", "Sign-up happens before the first invoice and is not part of it."],
-  ["A polite reminder goes out when an invoice is late", f("fits"), "c2", "People who are owed money no longer have to ask for it.", "Some people do not want software writing to their clients."],
-  ["Invite a colleague to your account", ["doesnt_fit", "doesnt_fit", "fits"], "w2", "It turns one person's account into one for a team.", "It could be an accountant helping one person, not a team."],
-  ["Reminders arrive on the right day outside Europe", f("upkeep"), null, "It keeps the reminders people already have on time.", "Getting paid faster also depends on this."],
-  ["Clients can pay by card from the invoice", f("fits"), "c2", "A client can pay the moment the invoice arrives.", "Card fees may put off the people this is for."],
-  ["Updated the libraries with security warnings", f("upkeep"), null, "It keeps the product safe to use.", "Nothing a user would notice changed."],
-  ["A dashboard of income by month", f("uncovered"), null, "People can see what they earned each month, which no choice asks for.", "Seeing income could help someone chase what is owed."],
-  ["Client name is remembered from the last invoice", f("fits"), "c1", "Returning users type less on every invoice.", "It only helps from the second invoice on."],
-  ["Dark mode", f("uncovered"), null, "It changes how the app looks, and no choice asks for that.", "People who invoice late at night may find it easier."],
-  ["Fewer fields on the invoice form", f("fits"), "c3", "People fill in less to send the same invoice.", "A removed field may be one a tax office requires."],
-  ["Refactored the export code", ["upkeep", "upkeep", "cant_tell"], null, "It tidies the export people already use.", "The commit does not say whether exports behave the same."],
-  ["New landing page", ["cant_tell", "fits", "cant_tell"], null, "", "The facts do not say what the page now promises."],
+  ["The first invoice comes already filled in", f("fits"), "c1", "A new user sends a first invoice without typing it.", "A filled-in example could be mistaken for a real invoice.", "New users"],
+  ["Added a logo maker", f("doesnt_fit"), "w1", "It lets people draw a logo, which is a design tool.", "A logo makes an invoice look professional, which may help it get paid.", "People who want a logo"],
+  ["Sign-up takes two steps instead of five", f("fits"), "c1", "New users reach their first invoice sooner.", "Sign-up happens before the first invoice and is not part of it.", "New users"],
+  ["A polite reminder goes out when an invoice is late", f("fits"), "c2", "People who are owed money no longer have to ask for it.", "Some people do not want software writing to their clients.", "People who are owed money"],
+  ["Invite a colleague to your account", ["doesnt_fit", "doesnt_fit", "fits"], "w2", "It turns one person's account into one for a team.", "It could be an accountant helping one person, not a team.", "People who work with a colleague"],
+  ["Reminders arrive on the right day outside Europe", f("upkeep"), null, "It keeps the reminders people already have on time.", "Getting paid faster also depends on this.", "People who invoice from outside Europe"],
+  ["Clients can pay by card from the invoice", f("fits"), "c2", "A client can pay the moment the invoice arrives.", "Card fees may put off the people this is for.", "Clients who receive an invoice"],
+  ["Updated the libraries with security warnings", f("upkeep"), null, "It keeps the product safe to use.", "Nothing a user would notice changed.", "Everyone who uses the product"],
+  ["A dashboard of income by month", f("uncovered"), null, "People can see what they earned each month, which no choice asks for.", "Seeing income could help someone chase what is owed.", "People who work alone"],
+  ["Client name is remembered from the last invoice", f("fits"), "c1", "Returning users type less on every invoice.", "It only helps from the second invoice on.", "People who invoice again"],
+  ["Dark mode", f("uncovered"), null, "It changes how the app looks, and no choice asks for that.", "People who invoice late at night may find it easier.", ""],
+  ["Fewer fields on the invoice form", f("fits"), "c3", "People fill in less to send the same invoice.", "A removed field may be one a tax office requires.", "People who send invoices"],
+  ["Refactored the export code", ["upkeep", "upkeep", "cant_tell"], null, "It tidies the export people already use.", "The commit does not say whether exports behave the same.", ""],
+  ["New landing page", ["cant_tell", "fits", "cant_tell"], null, "The facts do not say what the page now promises.", "A clearer page could bring in more new users.", ""],
 ];
 const EARNINGS = "Help people see what they earn";
 
@@ -69,15 +69,17 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
         const about = job.work!.filter((w) => w.title === "A dashboard of income by month").map((w) => w.id);
         return { item: item.id, verdict: about.length ? "ask" : "nothing", why: "You built a dashboard of income by month. Should Ledgerly also help people understand their income, not only get paid?", against: "A yes takes time from getting invoices paid faster.", better: EARNINGS, changes: about };
       }
-      let [, verdicts, id, why, against] = rows.find(([title]) => title === item.title)!;
+      let [, verdicts, id, why, against, who] = rows.find(([title]) => title === item.title)!;
       // The owner may say yes to the question, and then the dashboard has a choice to serve.
       const added = job.lines.find((l) => l.text === EARNINGS);
       if (added && item.title === "A dashboard of income by month") [verdicts, id, why] = [f("fits"), added.id, "People can see what they earned each month."];
       const verdict = verdicts[job.run - 1];
       const kind = verdict === "fits" ? "choice" : "wont";
       const line = job.lines.find((l) => l.id === id && l.kind === kind) ?? job.lines.find((l) => l.kind === kind);
+      // A check that disagrees gives the other side as its reason.
+      const said = verdicts.filter((v) => v === verdict).length > 1 ? why : against;
       const needs = verdict === "fits" || verdict === "doesnt_fit";
-      return { item: item.id, verdict, line: needs ? line!.id : null, quote: needs ? line!.text : "", why, against };
+      return { item: item.id, verdict, line: needs ? line!.id : null, quote: needs ? line!.text : "", why: said, against, who };
     });
   };
   await check(store, runner);

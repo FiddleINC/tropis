@@ -128,8 +128,8 @@ The strategic review goes out first. It works on day one without any numbers. Me
 | Results |  | Keep, fix, remove, too early to say | Experiments and feature flags |
 | What was done | About three months of releases from Git and release notes, and business work outside the code |  | GitHub releases, Linear, Jira |
 | Numbers |  | Any tool the agent can read, or a CSV file | Built-in connections |
-| Coding agents | Claude Code. Codex is an open question |  | Tested support for others |
-| Usage counts for the maker | Open question. If they come, asked once and off until the user says yes | Counts for results as well |  |
+| Coding agents | Claude Code and Codex |  | Tested support for others |
+| Usage counts for the maker | Asked once, off until the user says yes | Counts for results as well |  |
 
 The tool delivers a finished answer, not a to-do list. It never builds, changes branches, removes features or sends messages. It prepares the handover, and the founder’s own agent does the work after the founder passes it on. The tool never writes to a source of numbers.
 
@@ -275,14 +275,14 @@ The logo, colours and website follow once the name is chosen.
 
 Each step ends with a check, and the next one waits for it. The code starts in a new private repository, apart from the private workspace, which holds other projects’ plans and never becomes public.
 
-The first release follows the 20 steps in [issue 30](https://github.com/FiddleINC/tropis/issues/30), each with its own gate. In short:
+The first release follows the steps in [issue 30](https://github.com/FiddleINC/tropis/issues/30), each with its own gate. In short:
 
 1. **Fit.** The rules for judging work, and a reason for every answer (steps 01 and 02).
 2. **Ground.** Vision apart from strategy, dated records, the business context, releases and work outside the code (steps 03 to 07).
 3. **Diagnosis.** Choices made, forgotten or never made, and untested assumptions (steps 08 to 10).
 4. **Interview and advice.** Questions that matter, then one recommendation with its evidence (steps 11 to 13).
-5. **Decision and return.** Disagreement, handover, and comparison with the last review (steps 14 to 16).
-6. **Whole and tested.** The full review end to end, then hard cases against a general AI with the same evidence (steps 17 and 18).
+5. **Decision and return.** Disagreement, a handover that says what to expect, and comparison with the last review (steps 14 to 16).
+6. **Whole and tested.** The full review end to end, in Claude Code and Codex, then hard cases against a general AI with the same evidence (steps 17 and 18). Usage counts come last.
 7. **Ready.** The founder approves the release. Name, licence agreement, privacy notice, packaging and security contact are checked (step 19).
 
 Tropis also runs on its own repository before anything is public. Measuring results is a later release. It waits until the effect rule passes under 5% wrong, and totals match the source’s own screen for one analytics tool, one payment tool and one CRM.
@@ -304,7 +304,7 @@ Posts go out over two weeks, one place at a time, so each can use what the last 
 
 **Post, ready for release day:**
 
-> My coding agent ships faster than I can ask whether the work is right. So I built a free, open source tool that finds your vision, mission and strategy, checks your recent work against them and says how sure it is. It runs in Claude Code, on your own computer, with no account. I ran it on itself first, and it told me \[real result\]. Try it on your project and tell me one answer it got wrong.
+> My coding agent ships faster than I can ask whether the work is right. So I built a free, open source tool that finds your vision, mission and strategy, checks your recent work against them and says how sure it is. It runs in Claude Code or Codex, on your own computer, with no account. I ran it on itself first, and it told me \[real result\]. Try it on your project and tell me one answer it got wrong.
 
 **Direct message, ready for release day:**
 
@@ -374,4 +374,4 @@ Two things were not found in any of them: linking work through the strategy to t
 | What goes out first | Decided on 26 December 2026: the strategic review in [issue 30](https://github.com/FiddleINC/tropis/issues/30). Measured results follow | Done |
 | Name | Decided on 25 December 2026: Tropis. The trademark check is still open | Step 19, the first public release |
 | Licence | Decided: AGPL with a contributor agreement, which still has to be written | Step 19 |
-| Usage counts | Open: ask each user first, and send the counts to PostHog’s EU hosting | Step 19 |
+| Usage counts | Decided on 26 December 2026: in the first release, only after a yes. PostHog’s EU hosting is proposed | Step 18b |
