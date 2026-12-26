@@ -2,9 +2,11 @@
 
 Dec 25, 2026
 
-The free version tells a small team whether what it builds is taking the company where it wants to go. It finds the vision, mission and strategy, checks every change against them, and says how sure it is. Later it checks whether the change had any effect.
+**Updated on 26 December 2026.** [Issue 30](https://github.com/FiddleINC/tropis/issues/30) is the build order for the first release. Where this plan says something else, the issue wins.
 
-It is one open source package that works inside a coding agent and shows its results on a web page on the user’s own computer. That form was agreed on 25 December 2026. The rest is a proposal, and nothing has been built yet.
+The free version is a strategic review that a founder asks for after a major release, before the next big commitment. It understands the business as it is now, asks what only the founder knows, and gives one recommendation about what the business needs next, with the evidence and how sure it is. Checking the work against the strategy is one part of that. Measuring whether a change had an effect comes later.
+
+It is one open source package that works inside a coding agent and shows its results on a web page on the user’s own computer. That form was agreed on 25 December 2026. The strategy draft, the fit check and the page are built.
 
 ## The idea
 
@@ -15,7 +17,7 @@ Teams with coding agents build faster than they can ask whether the work is righ
 Vision and mission · Why the company exists. · Rarely changes\
 Strategy · What to do and what not to do. · Only the founder changes it\
 Does the change fit? · Checked against the strategy, · with a confidence level\
-Predict, then build · Which number should move, · by how much and by when\
+Decide, then build · What to do next, · and what would show it worked\
 Did it have an effect? · Keep, fix, remove · or too early to say\
 If work that fits keeps failing, the strategy itself is in doubt.
 
@@ -48,42 +50,44 @@ A public website shows the page with a made-up company, so anyone can see the re
 
 The first user is a solo builder or a team of two to five who ships several changes a week with a coding agent. They need a project with some history. They don’t need customers or analytics for the first result, which makes the tool easy to try from a public post.
 
-### First run, no numbers needed
+### First review, no numbers needed
 
 1. **Install.** They add the plugin with one command and ask their agent, “Are we building the right things?”
-2. **Find the strategy.** The agent reads what already exists and drafts the vision, mission and strategy, with a source for every line.
-3. **Confirm it.** The founder corrects the draft on the page. This is the one step only a person can do.
-4. **See where the work went.** The agent groups recent commits into changes and checks each one. The page shows what fits, what doesn’t, and which parts of the strategy got no work at all.
-5. **Choose what comes next.** The agent picks the change that best serves the neglected parts, and names what it leaves out and why.
-6. **Predict.** Before building, the agent writes which number should move, by how much and by when. Then it builds and tests the change, and the user says yes or no.
+2. **Hear what it will take.** Tropis says what it will look at and how long that takes. The target is 10 to 15 minutes, the founder’s own time included. It isn’t a guarantee.
+3. **Read what exists.** The agent reads the project, the website and any business sources it may already use. It drafts the vision, mission and strategy with a source for every line, and what is known about customers, buyers and the current challenge.
+4. **Answer what only they know.** If a gap could change the advice, Tropis asks about it, one question at a time. If nothing important is missing, it asks nothing.
+5. **Confirm the strategy.** Only the founder can do this.
+6. **Read one recommendation.** It is about the business, not automatically a feature. It may be to carry on, choose a customer, test an assumption or wait. Below it are the evidence, the strongest case against, what would change it, and the other findings.
+7. **Agree or argue.** If the founder disagrees, Tropis asks why and reconsiders. Their decision and reason are saved.
+8. **Take the handover.** Tropis prepares a short brief for the next step. The founder approves it and gives it to their own agent. Tropis builds nothing.
 
-The target is ten minutes from install to step 4. A made-up result reads: “Of your last 20 changes, 8 fit the strategy, 6 were upkeep, 4 don’t fit and 2 I can’t judge. Nothing has served your second choice, easier onboarding, for five weeks.”
+After the next major release they ask again. Tropis compares the new situation with the last review, and raises a settled disagreement only when there is new evidence.
 
-### Later, when results come in
+### Later, after the first release: when results come in
 
 1. **Connect the numbers.** They point to a file of daily numbers or connect any tool their agent can already read, such as analytics, a CRM or payments.
 2. **Read the verdicts.** The page opens with one verdict per change, the chart behind it and the reason. Each verdict also shows whether the change fits the strategy.
-3. **Hand over the next job.** Each fix or removal is prepared and tested by the agent. The user says yes or no to the finished work.
-4. **Come back.** When enough days have passed, the next question to the agent brings the new verdict and compares it with the prediction.
+3. **Hand over the next job.** Tropis prepares a brief for each fix or removal. The founder approves it and gives it to their own agent.
+4. **Come back.** When enough days have passed, the next question to the agent brings the new verdict and compares it with what the handover expected.
 
-The first run gives a reason to install. The record of predictions, results and strategy changes gives a reason to stay.
+The first review gives a reason to install. The record of decisions, reasons and strategy changes gives a reason to stay.
 
 ## How it finds the vision, mission and strategy
 
-The agent looks in the README, the website, planning documents and anything else it is allowed to read. If nothing is written down, it asks five short questions instead. The result is one page:
+The agent looks in the README, the website, planning documents and anything else it is allowed to read. If something that matters isn’t written down, it asks. The result is one page:
 
 | Part | Question it answers | How it is used |
 | --- | --- | --- |
 | Vision | What lasts: core values, mission and one goal of 10 to 30 years | Shown at the top. Values and the big goal are not used to judge single changes, and may be missing |
 | Mission | Why does this company exist, and for whom? Not how it works | Every choice in the strategy must serve it |
 | Main challenge | What stands in the way now? | Explains why these choices were made |
-| Strategy | Which three to five choices does it make? | Each change is checked against these |
+| Strategy | Which choices, five at most, does it make? None is an honest answer | Each change is checked against these |
 | Won’t do | What does it turn down, even if it is a good idea? | Rules work out |
-| Main number | How will it know it is working? | Used for predictions and results |
+| Main number | How will it know it is working? | Shows whether the strategy works |
 
 - **Two checks, not one.** Changes are checked against the strategy, and each choice in the strategy is checked against the mission. That links a small release to the reason the company exists. A mission alone can’t judge a release, because almost anything fits a broad one.
 - **Every line shows its source.** It is marked “written by you” with a link, or “guessed from past work”. Past work shows what a team did, not what it meant to do, so guesses count only after the founder confirms them.
-- **No “won’t do” list, no judgement.** Without it almost everything fits, so the tool says it can’t tell and asks for the list.
+- **No “won’t do” list, no fit answers.** Without it almost everything fits, so the tool says it can’t tell and asks for the list. From step 08 the founder still gets the missing choice and a useful review.
 - **Versions.** A change to the strategy is saved with its date and reason. Old changes are judged by the strategy of their time.
 
 ## How it checks the fit, and how sure it is
@@ -109,21 +113,24 @@ Agreement shows that an answer is stable, not that it is right. So the tool also
 
 ## What goes in each release
 
-The strategy half goes out first. It works on day one without any numbers, and predictions made with it take weeks to come due anyway. The results half follows while people collect their first predictions.
+The strategic review goes out first. It works on day one without any numbers. Measuring results follows.
 
 | Part | First release | Second release | Later or never |
 | --- | --- | --- | --- |
 | Strategy | Draft with sources, confirm, versions, link to the mission | Asks to review a choice when work that fits it keeps failing |  |
 | Fit | Each change checked, with confidence and the line quoted |  | Checks inside pull requests |
-| Next work | The best next change, built and tested on a branch, and what to leave out | Uses results as well | Work that spans several projects |
-| Predictions | One line per change, corrected by the founder | Compared with what happened |  |
+| Business | Customers, buyers, stage, challenge and evidence, with what is unknown | Founders without a product yet | Employees who don’t own the strategy |
+| Assumptions | Which ones matter, and what customer evidence says | Results as evidence |  |
+| Interview | Only about gaps that could change the advice |  |  |
+| Next step | One recommendation, and a handover the founder approves and passes on | A lighter check of one idea before it is built | Planned abandonment, a report for a co-founder |
+| History | Dated reviews, decisions and reasons, compared with the next review | Compared with what happened |  |
 | Results |  | Keep, fix, remove, too early to say | Experiments and feature flags |
-| What was shipped | Local Git history, and a typed list |  | GitHub releases, Linear, Jira |
+| What was done | About three months of releases from Git and release notes, and business work outside the code |  | GitHub releases, Linear, Jira |
 | Numbers |  | Any tool the agent can read, or a CSV file | Built-in connections |
-| Coding agents | Claude Code and Codex, tested |  | Tested support for others |
-| Usage counts for the maker | Asked once, off until the user says yes | Counts for results as well |  |
+| Coding agents | Claude Code. Codex is an open question |  | Tested support for others |
+| Usage counts for the maker | Open question. If they come, asked once and off until the user says yes | Counts for results as well |  |
 
-The tool delivers finished work, not a to-do list. The user’s coding agent builds and tests each change on a separate branch, so the user’s only step is yes or no. Small changes that can be undone may go live without a question, but only after the user turns that on. Removing something, changing a price or touching customer data always waits for a yes. The tool never writes to a source of numbers.
+The tool delivers a finished answer, not a to-do list. It never builds, changes branches, removes features or sends messages. It prepares the handover, and the founder’s own agent does the work after the founder passes it on. The tool never writes to a source of numbers.
 
 ## Where the numbers come from
 
@@ -153,18 +160,18 @@ The agent reads and judges, and plain code counts. For effects, code does all th
 *Diagram: One engine serves both the agent and the page (parts and data of the free version)*
 
 On the user's computer\
-Coding agent, through MCP · Drafts the strategy, judges the fit, · writes predictions and briefs\
+Coding agent, through MCP · Reads the sources, drafts the strategy, · passes on questions and answers\
 Web page in the browser · Shows strategy, fit and results, · and takes corrections\
 Engine · Plain code counts the answers, does the arithmetic and sets the confidence level\
-Files in the project folder · Strategy, changes, predictions, verdicts, · readable without the tool\
+Files in the project folder · Strategy, reviews, decisions and reasons, · readable without the tool\
 Saved numbers · Totals per day or week, never people, · kept out of Git\
 Any source of numbers · Analytics, CRM, payments or a CSV file, · read by the agent and never changed
 
 - **Built with:** TypeScript and Node, published as one npm package. There is no database and no server to pay for.
-- **Tools for the agent:** six at most in the first release, covering the strategy, the list of changes, fit answers, predictions and opening the page. Few tools keep the agent from choosing wrongly.
+- **Tools for the agent:** six at most in the first release, covering the strategy, the business context, the review, the interview and opening the page. Few tools keep the agent from choosing wrongly.
 - **Bring your own AI:** the user’s own agent does the thinking, on the plan they already pay for. There is no box for an API key. Three runs per check use more of that plan, so changes are judged in batches and never judged twice under the same strategy.
 - **Storage:** plain text files in the project folder, so people can read, edit, move or delete everything. Saved numbers stay out of Git automatically. If the repository is public, the tool warns before it saves a strategy there.
-- **Running it every week:** the user asks, or sets up a schedule in their own agent. The free version doesn’t run by itself.
+- **When it runs:** only when the user asks. The free version has no schedule and watches nothing.
 
 ## How it decides whether a change had an effect
 
@@ -210,7 +217,7 @@ Together with the fit, this gives the verdict in the first table: keep, fix or r
 | Free, forever | Paid, later |
 | --- | --- |
 | Finding the strategy, the fit check and its confidence | Runs every week by itself and emails what drifted |
-| Predictions, results, history and briefs on your computer | One shared strategy and history for a team, on any device |
+| Reviews, history and handovers on your computer | One shared strategy and history for a team, on any device |
 | One strategy per folder, as many folders as you like | Several products under one company strategy |
 | Numbers from any tool your agent can read | Code and business tools connected once, without setup |
 
@@ -225,7 +232,7 @@ The tool asks each user once whether it may send a short list of usage counts. U
 | Do people get through the setup? | Setup finished, strategy confirmed, first check done |
 | Do they come back? | Checks run, by week |
 | Do they trust the answers? | How many answers of each kind and confidence level, and how many were overruled |
-| Does the full loop get used? | Predictions written, and results read |
+| Does the full loop get used? | Handovers approved, and second reviews |
 | What breaks? | The kind of error, without its text |
 | Where does it run? | Tool version, and which coding agent |
 
@@ -267,12 +274,17 @@ The logo, colours and website follow once the name is chosen.
 
 Each step ends with a check, and the next one waits for it. The code starts in a new private repository, apart from the private workspace, which holds other projects’ plans and never becomes public.
 
-1. **Strategy and fit check.** It passes when the tests with known answers and the wrong strategy pass in Claude Code.
-2. **Local page.** It passes when a founder can confirm a strategy and read the result on it without instructions.
-3. **Plugin for Claude Code and Codex.** It passes when both reach a first result in ten minutes on a fresh computer.
-4. **Own use.** The tool runs on its own repository, with its own strategy, until its mistakes stop being embarrassing.
-5. **First public release.** Name, website, instructions, licence, privacy notice, usage counts, security contact and contributor rules are ready, and the repository opens.
-6. **Results.** The effect rule passes under 5% wrong, and totals match the source’s own screen for one analytics tool, one payment tool and one CRM. Then the second release goes out.
+The first release follows the 20 steps in [issue 30](https://github.com/FiddleINC/tropis/issues/30), each with its own gate. In short:
+
+1. **Fit.** The rules for judging work, and a reason for every answer (steps 01 and 02).
+2. **Ground.** Vision apart from strategy, dated records, the business context, releases and work outside the code (steps 03 to 07).
+3. **Diagnosis.** Choices made, forgotten or never made, and untested assumptions (steps 08 to 10).
+4. **Interview and advice.** Questions that matter, then one recommendation with its evidence (steps 11 to 13).
+5. **Decision and return.** Disagreement, handover, and comparison with the last review (steps 14 to 16).
+6. **Whole and tested.** The full review end to end, then hard cases against a general AI with the same evidence (steps 17 and 18).
+7. **Ready.** The founder approves the release. Name, licence agreement, privacy notice, packaging and security contact are checked (step 19).
+
+Tropis also runs on its own repository before anything is public. Measuring results is a later release. It waits until the effect rule passes under 5% wrong, and totals match the source’s own screen for one analytics tool, one payment tool and one CRM.
 
 ## Launch and feedback
 
@@ -291,7 +303,7 @@ Posts go out over two weeks, one place at a time, so each can use what the last 
 
 **Post, ready for release day:**
 
-> My coding agent ships faster than I can ask whether the work is right. So I built a free, open source tool that finds your vision, mission and strategy, checks your recent work against them and says how sure it is. It runs in Claude Code or Codex, on your own computer, with no account. I ran it on itself first, and it told me \[real result\]. Try it on your project and tell me one answer it got wrong.
+> My coding agent ships faster than I can ask whether the work is right. So I built a free, open source tool that finds your vision, mission and strategy, checks your recent work against them and says how sure it is. It runs in Claude Code, on your own computer, with no account. I ran it on itself first, and it told me \[real result\]. Try it on your project and tell me one answer it got wrong.
 
 **Direct message, ready for release day:**
 
@@ -334,7 +346,7 @@ The free version needs a domain and little else, since the website is a static p
 | A wrong answer kills good work | Trust is lost at once | Never remove anything automatically, and show the reason and the doubt |
 | The free part is easy to copy | Someone can rebuild it quickly | Win on tested answers and the track record, not on secret code |
 | Released code can’t be taken back | Anyone may keep and use a published version | Confirm the right to publish every part before the repository opens |
-| Finished work breaks something | Building is riskier than advising, and projects with few tests are the most exposed | Work on a separate branch, keep every change easy to undo, and ask first when a project has no tests |
+| The advice is confident and wrong | A founder may drop good work or keep bad work | Show the evidence, the case against and what is unknown. The founder decides, and nothing happens by itself |
 | Few users share their counts | The maker can’t tell whether people come back | Ask after the first useful result, and rely on written feedback until 20 people share |
 
 ### Who already does part of this
@@ -358,7 +370,7 @@ Two things were not found in any of them: linking work through the strategy to t
 | --- | --- | --- |
 | Form | Decided on 25 December 2026: MCP server with a local web page | Done |
 | Testing the idea | Decided on 25 December 2026: release it and learn from the reaction, without interviews first | Done |
-| What goes out first | Strategy, fit and predictions. Results follow in the second release | Any building |
-| Name | Decided on 25 December 2026: Tropis. The trademark check is still open | Step 5, the first public release |
-| Licence | AGPL with a contributor agreement | Step 5 |
-| Usage counts | Ask each user first, and send the counts to PostHog’s EU hosting | Step 5 |
+| What goes out first | Decided on 26 December 2026: the strategic review in [issue 30](https://github.com/FiddleINC/tropis/issues/30). Measured results follow | Done |
+| Name | Decided on 25 December 2026: Tropis. The trademark check is still open | Step 19, the first public release |
+| Licence | Decided: AGPL with a contributor agreement, which still has to be written | Step 19 |
+| Usage counts | Open: ask each user first, and send the counts to PostHog’s EU hosting | Step 19 |

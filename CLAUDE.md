@@ -15,27 +15,26 @@ The README says only what the tool does today. When a step ships, update it in t
 
 ## What matters most
 
-1. **Deliver finished work, not homework.** The user reads one page and says yes or no. If a screen or message gives them a task that the tool could do, change it.
+1. **Deliver a finished answer, not homework.** The founder gets one recommendation about the business and a handover they can pass to their own agent. Tropis never builds, changes or sends anything itself. If a screen or message gives them a task that the tool could do, change it.
 2. **Design is key.** Every step ends with something the owner can look at. Follow `DESIGN.md`.
-3. **The strategy decides.** Every change is checked against the user's own strategy, and the tool says how sure it is.
+3. **The founder decides.** Tropis advises from evidence, says how sure it is and what it doesn't know. Only the founder confirms or changes a strategy.
 
 ## Next step
 
-Build in the order of "Build order and release" in `docs/plan.md`. Start with step 1, the strategy and fit check, and step 2, the local page. Build them together so the first result can be seen, not only read in a terminal.
+[Issue 30](https://github.com/FiddleINC/tropis/issues/30) holds the build order for the first release, and it wins over anything older, in `docs/` too. Pick its first unchecked step, not the lowest issue number.
 
-Step 1 is done when, in Claude Code:
-
-- [ ] The agent drafts the vision, mission and strategy from a real folder, with a source for every line.
-- [ ] Each change is judged in three separate runs. Code, not the AI, sets the confidence.
-- [ ] Ten made-up companies with 20 labelled changes each: at least 90% of high-confidence answers match.
-- [ ] One company's work checked against another company's strategy mostly comes out as not fitting.
-
-Step 2 is done when someone can confirm a strategy and read the result on the page without instructions.
+- Read the step's issue, the code and its tests first. If it is already built, check it against the issue instead of building it again.
+- A later step waits until the gate of the one before it passes.
+- Each step comes with tests, a type check and something the owner can look at.
+- Tick a step only when its gate passes and it is merged or the owner accepted it. Add the pull request to the line.
+- Close an issue only when all of it is done. Some issues are split over two steps.
+- Stop and say so when a decision is missing or the code contradicts one. Don't choose for the owner.
 
 ## Rules
 
 - TypeScript and Node, one npm package, plain text files for storage. No database and no server to pay for. Add a dependency only when the plan needs it.
-- The first release has at most six MCP tools.
+- The first release has at most six MCP tools. It runs only when the user asks: no schedule, no watching, no connectors of its own.
+- Sources such as a CRM or meeting notes are read only through what the user's agent may already use. Save short dated findings, never names, contact details or transcripts.
 - Look up current docs for the MCP SDK, Claude Code plugins and Codex plugins before using them. They change fast.
 - A change in behaviour comes with a test. Never skip or loosen a test to get a pass.
 - Make every example up. Never use names, data or text from the owner's other projects, or anything from an employer.
@@ -47,6 +46,7 @@ Step 2 is done when someone can confirm a strategy and read the result on the pa
 The owner follows this project in their [workspace](https://claude.ai/artifact/7RxUvxsyixghnHhRKgbzyV). When a step starts or finishes, update its item in the page's database with the artifact database tools:
 
 - Items are at `projects/tropis/work/<id>`: `w-fit`, `w-page`, `w-finish`, `w-plugin`, `w-own`, `w-name`, `w-usage`, `w-ready`, `w-launch`, `w-numbers`, `w-effect`.
+- `w-fit` and `w-page` cover steps 01 to 13 and 16 to 18 of issue 30, and `w-finish` is the handover, steps 14 and 15.
 - `stage` is `todo`, `doing` or `done`. Set `started` and `finished` as YYYY-MM-DD, and `call` to `build` once nothing in `needs` is left.
 - Read an item just before writing it. The owner edits there too. Never fill in an answer or confirm a strategy line for them.
 
