@@ -101,7 +101,6 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         if (!keys.length || answers.length !== keys.length) return json(409, { error: "This answer has changed. Reload the page." });
         for (const answer of answers) store.judgeAnswer(answer.key, mark as Mark | null, answer.toolVerdict!);
         if (gapWaiting(store)) inBackground();
-        else if (!running) keep(store);
       } else if (path === "/api/better") {
         const s = view(store).strategy;
         const line = s && [...s.values, s.mission, s.goal, s.challenge, ...s.choices, ...s.wontDo, s.number].find((l) => l?.id === input.id);
@@ -127,6 +126,8 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
       } else {
         return json(404, { error: "Not found." });
       }
+      // A running check keeps the review when it is done.
+      if (!running) keep(store);
       return json(200, { ok: true });
     } catch (error) {
       return json(400, { error: (error as Error).message });

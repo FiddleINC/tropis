@@ -322,7 +322,9 @@ export class Store {
     const days = found.findings.map((f) => f.date).sort();
     // A review from before reviews were kept gets the day its answers were saved.
     const answered = join(this.dir, "answers.json");
-    const date = on ?? (run || last || !existsSync(answered) ? today() : statSync(answered).mtime.toLocaleDateString("sv-SE"));
+    const now = on ?? (run || last || !existsSync(answered) ? today() : statSync(answered).mtime.toLocaleDateString("sv-SE"));
+    // A clock set back must not file a newer outcome before an older one.
+    const date = last && last.date > now ? last.date : now;
     const review: Review = { format: 1, date, run, period: { from: days[0], to: days.at(-1)! }, ...found };
     const said = ({ strategy, findings, question }: typeof found) => JSON.stringify([strategy, findings, question]);
     if (last && said(last) === said(review)) return;

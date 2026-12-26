@@ -102,7 +102,8 @@ export function view(store: Store) {
 
   const kept = store.reviews();
   // The last review of this check is what the page already shows.
-  const shownNow = kept.all.at(-1)?.run === store.run() ? kept.all.at(-1) : null;
+  const run = store.run();
+  const shownNow = kept.all.findLast((r) => r.run === run);
   const reviews = kept.all.filter((r) => r !== shownNow).map((r) => ({
     id: r.id, date: r.date, of: r.findings.length, fits: r.findings.filter((f) => f.verdict === "fits").length,
     // The same work was reviewed again after the owner changed something on a later day.

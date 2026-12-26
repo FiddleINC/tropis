@@ -134,3 +134,28 @@ test("the page opens an earlier review as it was, and a finished check is kept b
   assert.deepEqual([past.past.date, past.changes.length, past.strategy.choices[0].count], ["2026-01-10", 2, 1]);
   for (const id of ["2020-01-01", "../strategy", ""]) assert.equal((await get(id)).status, 404);
 });
+
+test("a line changed on the page after the check joins the review, without another check", async (t) => {
+  const store = new Store(project());
+  store.saveDraft(draft());
+  store.saveChanges([{ title: "Reminders", commits: [], date: "2026-02-01" }]);
+  const page = await servePage(store, fits());
+  t.after(() => page.close());
+  await page.check();
+  const token = /name="token" content="([a-f0-9]+)"/.exec(await (await fetch(page.url)).text())![1];
+  await fetch(`${page.url}api/line`, { method: "POST", headers: { "x-tropis-token": token }, body: JSON.stringify({ id: "g", text: "By 2045 nobody waits a month to be paid" }) });
+  await page.idle();
+  assert.deepEqual(store.reviews().all.map((r) => r.strategy.goal?.text), ["By 2045 nobody waits a month to be paid"]);
+});
+
+test("a clock that was set back neither reorders reviews nor piles up copies", async () => {
+  const { dir, store } = await setup();
+  const mark = (value: "fits" | "upkeep") => store.judgeAnswer(view(store).changes[0].key, value, "doesnt_fit");
+  mark("fits");
+  keep(store, "2026-01-05");
+  mark("upkeep");
+  keep(store, "2026-01-05");
+  assert.deepEqual(files(dir), ["2026-01-10.json"]);
+  assert.equal(store.reviews().all[0].findings[0].mark, "upkeep");
+  assert.deepEqual(view(store).reviews, []);
+});
