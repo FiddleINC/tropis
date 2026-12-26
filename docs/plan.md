@@ -97,7 +97,8 @@ Each change is judged three times in separate fresh runs, with the strategy line
 | **High** | All three runs agree, and the founder confirmed the line they quote |
 | **Medium** | All three agree on an unconfirmed line, or two of three agree on a confirmed one |
 | **Low** | Two of three agree on an unconfirmed line |
-| **Can’t tell** | The runs disagree, or no line in the strategy covers the change |
+| **Can’t tell** | The runs disagree, or the facts are too thin |
+| **Not mentioned** | The strategy isn’t confirmed and no line covers the change. The founder gets one question about it |
 
 Agreement shows that an answer is stable, not that it is right. So the tool also keeps score. The founder can overrule any answer in one tap, and after 30 answers the page says how often they agreed, for example “You agreed with 26 of 30”. That is a real percentage, not one the AI made up.
 
