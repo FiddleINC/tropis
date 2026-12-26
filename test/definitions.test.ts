@@ -153,3 +153,13 @@ test("a line without a draft is asked about again once the owner adds what was m
   await check(store, fakeRunner(() => ({ verdict: "fits" }), (_run, text) => (text === MEANS ? how : { verdict: "meets" })));
   assert.equal(view(store).strategy!.mission.weak!.better, WHY);
 });
+
+test("two lines with the same draft cannot both become it", async () => {
+  const store = new Store(project());
+  store.saveDraft(draft());
+  store.saveChanges([{ title: "One", commits: [] }]);
+  const [first, second] = draft().choices.map((c) => c.text);
+  await check(store, fakeRunner(() => ({ verdict: "fits" }), (_run, text) => ([first, second].includes(text) ? { verdict: "breaks", why: "Too broad.", better: "Win people who work alone" } : { verdict: "meets" })));
+  store.useBetter("c1", "Win people who work alone");
+  assert.deepEqual(view(store).strategy!.choices[1].weak, { why: "Too broad.", better: "", agree: 3 });
+});

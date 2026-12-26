@@ -93,7 +93,7 @@ function rotate<T>(list: T[], run: number): T[] {
   return [...list.slice(at), ...list.slice(0, at)];
 }
 
-const flat = (text: string) => text.replace(/\s+/g, " ").replace(/^["“'\s]+|["”'.\s]+$/g, "").toLowerCase();
+export const flat = (text: string) => text.replace(/\s+/g, " ").replace(/^["“'\s]+|["”'.\s]+$/g, "").toLowerCase();
 
 /** An answer counts only if it quotes a real line of the right kind. */
 export function validate(job: Job, raw: RawAnswer): Answer {
@@ -102,9 +102,7 @@ export function validate(job: Job, raw: RawAnswer): Answer {
     // Criticism without a reason helps nobody, so it doesn't count.
     if (raw.verdict === "breaks" && why) {
       const better = String(raw.better ?? "").trim();
-      // Words the strategy already has, in this line or another, are not a better draft.
-      const taken = [...job.items.map((i) => i.title), ...job.lines.map((l) => l.text.slice(l.text.indexOf(": ") + 2))].map(flat);
-      return { verdict: "breaks", line: null, against: "", why, better: taken.includes(flat(better)) || better.length > 400 ? "" : better };
+      return { verdict: "breaks", line: null, against: "", why, better: better.length > 400 ? "" : better };
     }
     return { verdict: raw.verdict === "meets" ? "meets" : "cant_tell", line: null, against: "" };
   }
