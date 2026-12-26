@@ -131,7 +131,7 @@ const termOf = (id: string): TermId => ({ v: "values", m: "mission", g: "goal", 
 /** A line is checked again when its words or the definition change. */
 export const wordsKey = (line: Line) => hash(["words", TERMS[termOf(line.id)], line.text]);
 
-/** A better draft leans on the other lines, so it is only good while the owner leaves those alone. A draft they accepted from Tropis means the same as before. */
+/** A better draft, or the lack of one, depends on the other lines, so it only holds while the owner leaves those alone. A draft they accepted from Tropis means the same as before. */
 export const wordsContext = (s: Strategy) => hash([s.company, ...linesOf(s).map((l) => (l.source.kind === "suggested" ? l.source.was : l.text))]);
 
 interface Pending { key: string; job: Omit<Job, "items" | "run">; item: Job["items"][number] }
@@ -159,7 +159,7 @@ export function pendingJobs(store: Store): { job: Job; keys: Map<string, string>
   const context = wordsContext(latest);
   const open = (p: Pending, run: number) => {
     const answer = done[p.key]?.[run];
-    return !answer || (p.job.task === "words" && !!answer.better && answer.context !== context);
+    return !answer || (p.job.task === "words" && answer.verdict === "breaks" && answer.context !== context);
   };
   return RUNS.flatMap((run) => {
     const groups = new Map<string, Pending[]>();
@@ -192,7 +192,7 @@ export async function check(store: Store, runner: Runner, atOnce = 3): Promise<v
       if (!item) continue;
       open.delete(item.id);
       const answer = validate(job, raw);
-      store.saveAnswer(keys.get(item.id)!, job.run, answer.better ? { ...answer, context } : answer);
+      store.saveAnswer(keys.get(item.id)!, job.run, answer.verdict === "breaks" ? { ...answer, context } : answer);
     }
     return [...open.values()];
   };

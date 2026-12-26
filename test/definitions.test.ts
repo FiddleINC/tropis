@@ -146,3 +146,10 @@ test("a draft that only repeats another line of the strategy is not offered", as
   const { store } = await weakMission(3, { better: `${draft().choices[1].text}.` });
   assert.deepEqual(view(store).strategy!.mission.weak, { why: how.why, better: "", agree: 3 });
 });
+
+test("a line without a draft is asked about again once the owner adds what was missing", async () => {
+  const { store } = await weakMission(3, { better: "" });
+  store.editLine("h", "People who work alone are afraid to ask for their money.", { fromToday: false });
+  await check(store, fakeRunner(() => ({ verdict: "fits" }), (_run, text) => (text === MEANS ? how : { verdict: "meets" })));
+  assert.equal(view(store).strategy!.mission.weak!.better, WHY);
+});

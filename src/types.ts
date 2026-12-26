@@ -45,4 +45,4 @@ export type WordsVerdict = "meets" | "breaks" | "cant_tell";
 export type Verdict = FitVerdict | MissionVerdict | WordsVerdict;
 export type Confidence = "high" | "medium" | "low" | "none";
 
-export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; better?: string; /** The strategy a better draft was written for. */ context?: string }
+export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string }
