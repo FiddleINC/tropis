@@ -141,3 +141,8 @@ test("keeping a sentence as the mission does not keep the same sentence as a cho
   assert.equal(view(store).strategy!.mission.weak, null);
   assert.ok(view(store).strategy!.choices[0].weak);
 });
+
+test("a draft that only repeats another line of the strategy is not offered", async () => {
+  const { store } = await weakMission(3, { better: `${draft().choices[1].text}.` });
+  assert.deepEqual(view(store).strategy!.mission.weak, { why: how.why, better: "", agree: 3 });
+});

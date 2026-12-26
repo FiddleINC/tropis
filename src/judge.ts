@@ -52,7 +52,7 @@ const ASK = {
 "item" is the item's id, not its title. "line" is the id of the line you rely on, and "quote" is words copied exactly from that line. Use null and "" when no line is needed.`,
   words: `"item" is the item's id. For "breaks" also write:
 - "why": what is wrong with the line, in one short plain sentence the founder understands. Speak about the line, not about definitions.
-- "better": the line rewritten so it is what it is called, in the company's own plain words. Keep what the founder means and use only what the strategy lines say. Never invent a fact, number, date or belief. If a better line needs one, leave "better" empty and say in "why" what is missing.
+- "better": the line rewritten so it is what it is called, in the company's own plain words. Keep what the founder means, use only what the strategy lines say, and never repeat another line. Never invent a fact, number, date or belief. If a better line needs one, leave "better" empty and say in "why" what is missing.
 Use "" for both when the verdict is not "breaks".`,
 };
 
@@ -102,8 +102,9 @@ export function validate(job: Job, raw: RawAnswer): Answer {
     // Criticism without a reason helps nobody, so it doesn't count.
     if (raw.verdict === "breaks" && why) {
       const better = String(raw.better ?? "").trim();
-      const same = flat(better) === flat(job.items.find((i) => i.id === raw.item || i.title === raw.item)?.title ?? "");
-      return { verdict: "breaks", line: null, against: "", why, better: same || better.length > 400 ? "" : better };
+      // Words the strategy already has, in this line or another, are not a better draft.
+      const taken = [...job.items.map((i) => i.title), ...job.lines.map((l) => l.text.slice(l.text.indexOf(": ") + 2))].map(flat);
+      return { verdict: "breaks", line: null, against: "", why, better: taken.includes(flat(better)) || better.length > 400 ? "" : better };
     }
     return { verdict: raw.verdict === "meets" ? "meets" : "cant_tell", line: null, against: "" };
   }

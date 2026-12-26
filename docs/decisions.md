@@ -41,7 +41,7 @@
 - Drift is documented in larger companies. No solid data was found for small teams. The launch tests this.
 - The rule that decides whether a change had an effect is wrong too often: 8 to 10% on made-up drifting numbers with 90 to 180 days of history. The aim is under 5%.
 - The judge reads commit messages and file names, not the code itself.
-- The judges now also read the definitions. The known-answers test has not been repeated since, and the wording check has not been tried with a real AI.
+- The judges now also read the definitions. The known-answers test has not been repeated since. The wording check got 55 of 55 made-up lines right with Sonnet, but the maker wrote both the lines and the labels, and it was tried once.
 - The definitions are in our own words. Drucker's and Collins and Porras's texts were checked in article and preview form, not in the full books, so nothing is quoted.
 - The known-answers test is too easy: every answer matched.
 - Finished work can be promised. Better numbers can't.

@@ -76,7 +76,7 @@ Tropis uses each word in one way: when it drafts, when it judges and on the page
 
 Vision, core values and the big goal follow Jim Collins and Jerry Porras, who call the mission a core purpose. Mission follows Peter Drucker. The other words are Tropis's own way to make a strategy checkable.
 
-**If a line isn't what it is called, Tropis says so** and usually drafts a better one. A mission that describes how you work, for example, isn't a mission. You use the draft or keep your own words.
+**If a line isn't what it is called, Tropis says so.** It also drafts a better one when the rest of your strategy holds the answer. If not, it says what is missing. A mission that describes how you work, for example, isn't a mission. You use the draft or keep your own words.
 
 **It doesn't invent core values or a big goal.** If nothing says them, they show as "Not written yet", and the check still runs.
 
@@ -105,7 +105,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 ## Limits
 
 - **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers.
-- **Its accuracy on real projects isn't measured.** On ten made-up companies, all 180 high-confidence answers matched our labels. That mostly shows the test is too easy, and the judging was started by hand instead of by Tropis itself. The definitions above were added after that test, and it hasn't been repeated since. [Results and how they were made](eval/RESULTS.md).
+- **Its accuracy on real projects isn't measured.** On ten made-up companies, all 180 high-confidence answers matched our labels. That mostly shows the test is too easy, and the judging was started by hand instead of by Tropis itself. The definitions above were added after that test, and it hasn't been repeated since. The check of the strategy's own wording got all 55 made-up lines right, in one try each. [Results and how they were made](eval/RESULTS.md).
 - **It uses your Claude plan.** A first check of 20 changes usually starts twelve short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
 - **It can't tell you whether the strategy is good.** It only checks the work against it.
 
