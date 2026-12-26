@@ -118,7 +118,7 @@ test("a strategy saved before the definitions keeps its old vision sentence as t
   store.saveDraft(draft());
   store.confirm();
   const file = join(dir, ".tropis/strategy.json");
-  const [{ values, goal, ...old }] = JSON.parse(readFileSync(file, "utf8"));
+  const { values, goal, ...old } = store.current()!;
   const vision = { id: "v", text: "Every freelancer gets paid on time.", source: { kind: "you" } };
   writeFileSync(file, JSON.stringify([{ ...old, vision }]));
   const now = store.current()!;

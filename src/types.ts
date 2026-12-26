@@ -8,20 +8,38 @@ export type Source =
 
 export interface Line { id: string; text: string; source: Source }
 
-export interface Strategy {
-  version: number;
+/** What lasts. Nobody invents a value or a goal, so they can be missing. */
+export interface Vision {
   date: string;
   reason: string;
-  confirmed: boolean;
-  company: string;
-  /** Values, mission and big goal are the vision. Nobody invents a value or a goal, so they can be missing. */
   values: Line[];
   mission: Line;
   goal: Line | null;
+}
+
+/** What changes: the strategy from one date on. */
+export interface Plan {
+  version: number;
+  date: string;
+  reason: string;
   challenge: Line;
   choices: Line[];
   wontDo: Line[];
   number: Line;
+}
+
+/** What strategy.json holds. The vision and the strategy each have their own dated history, oldest first. */
+export interface Saved {
+  company: string;
+  confirmed: boolean;
+  vision: Vision[];
+  strategy: Plan[];
+}
+
+/** Both as they stood at one moment. The version, date and reason are the strategy's. */
+export interface Strategy extends Plan, Omit<Vision, "date" | "reason"> {
+  confirmed: boolean;
+  company: string;
 }
 
 type NewLine = Omit<Line, "id">;

@@ -44,6 +44,9 @@
 | New work a draft doesn't mention is "Not mentioned", never "Doesn't fit". After the owner confirms, it is outside the strategy | On three real companies, all six "doesn't fit" answers looked wrong, because the draft was incomplete and not the work. |
 | One question about unmentioned work, with yes and no, and never answered by the AI | A direction nobody wrote down and a detour look the same from outside. Only the owner knows. |
 | Fitting the mission alone is not enough, a choice has to be quoted | Almost anything fits a broad mission. |
+| Vision and strategy have separate dated histories in `strategy.json`. Older files are read as they are, and a copy stays in `strategy.before-split.json` after the first change | A new mission is not a change of direction, and nothing the owner saved is lost. |
+| Changing or removing a confirmed value, mission or big goal needs a reason. For the strategy the reason is optional | What lasts should be hard to change by accident. A strategy should be easy to change as you learn. |
+| A core value or big goal guessed from past work is refused, not only discouraged | Activity shows habits, not beliefs. |
 | A line is pointed out only when two of three runs say so and give a reason | One run alone would nag. |
 | A draft the owner uses isn't criticised again, and "Keep mine" holds until the words change | Otherwise it never ends. |
 | The old free vision sentence of a saved strategy becomes the big goal | Nothing is lost, and the wording check says so if it isn't one. |

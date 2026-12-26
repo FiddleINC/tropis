@@ -14,6 +14,15 @@ const label = (line: Line) => {
   return { from: "Written by you", detail: "" };
 };
 
+/** Each dated change, newest first, with the words it replaced. */
+function changed<T extends { date: string; reason: string }>(history: T[], parts: (version: T) => [string, Line[]][]) {
+  return history.slice(1).map((now, i) => {
+    const texts = new Set(parts(now).flatMap(([name, lines]) => lines.map((l) => name + l.text)));
+    const was = parts(history[i]).flatMap(([name, lines]) => lines.filter((l) => !texts.has(name + l.text)).map((l) => ({ name, text: l.text })));
+    return { date: now.date, reason: now.reason, was };
+  }).reverse();
+}
+
 /** What the page shows. Confidence is worked out here, every time, from the stored runs. */
 export function view(store: Store) {
   const strategy = store.current();
@@ -92,7 +101,8 @@ export function view(store: Store) {
       company: strategy.company, confirmed: strategy.confirmed, version: strategy.version, date: strategy.date,
       values: strategy.values.map(shown), mission: shown(strategy.mission), goal: strategy.goal && shown(strategy.goal), challenge: shown(strategy.challenge), number: shown(strategy.number),
       choices, wontDo: strategy.wontDo.map(shown),
-      history: store.versions().slice(1).map((s) => ({ date: s.date, reason: s.reason })),
+      history: changed(store.versions(), (s) => [[TERMS.challenge.name, [s.challenge]], [TERMS.choice.name, s.choices], [TERMS.wontDo.name, s.wontDo], [TERMS.number.name, [s.number]]]),
+      visionHistory: changed(store.visions(), (v) => [[TERMS.mission.name, [v.mission]], [TERMS.goal.name, v.goal ? [v.goal] : []], [TERMS.values.name, v.values]]),
     },
     changes,
     needsWontDo: !strategy.wontDo.length,

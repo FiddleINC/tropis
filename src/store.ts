@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
-import type { Answer, Change, Draft, FitVerdict, Line, NewChange, Source, Strategy } from "./types.ts";
+import { TERMS } from "./definitions.ts";
+import type { Answer, Change, Draft, FitVerdict, Line, NewChange, Plan, Saved, Source, Strategy, Vision } from "./types.ts";
 
 export type Mark = "right" | FitVerdict;
 
@@ -19,6 +20,28 @@ export const linesOf = (s: Strategy): Line[] => [...s.values, s.mission, ...(s.g
 
 /** Ids start with a letter for the kind of line, so a sentence kept as a mission can still be a weak choice. */
 const keptKey = (line: Line) => hash([line.id[0], line.text]);
+
+/** Until the vision had its own history, every version held everything. Older still, a strategy had one free vision sentence. */
+type Older = Strategy & { vision?: Line };
+
+const at = <T extends { date: string }>(history: T[], date: string): T => history.findLast((v) => v.date <= date) ?? history[0];
+const together = (all: Saved, { values, mission, goal }: Vision, plan: Plan): Strategy => ({ ...plan, values, mission, goal, company: all.company, confirmed: all.confirmed });
+
+/** Reads a file from before the split. For every date it says the same as it did. */
+function split(versions: Older[]): Saved | null {
+  if (!versions.length) return null;
+  const all: Saved = { company: versions.at(-1)!.company, confirmed: versions.at(-1)!.confirmed, vision: [], strategy: [] };
+  for (const { vision: sentence, version, date, reason, values, mission, goal, challenge, choices, wontDo, number } of versions) {
+    // The big goal is where the old sentence belongs now, and nothing is lost.
+    const vision: Vision = { date, reason, mission, ...(sentence ? { values: [], goal: { ...sentence, id: "g" } } : { values, goal }) };
+    const plan: Plan = { version, date, reason, challenge, choices, wontDo, number };
+    const same = (a: object | undefined, b: object) => !!a && JSON.stringify({ ...a, version: 0, date: "", reason: "" }) === JSON.stringify({ ...b, version: 0, date: "", reason: "" });
+    const newVision = !same(all.vision.at(-1), vision);
+    if (newVision) all.vision.push(vision);
+    if (!newVision || !all.strategy.length || !same(all.strategy.at(-1), plan)) all.strategy.push(plan);
+  }
+  return all;
+}
 
 /** Everything the tool keeps, as readable files in the project's .tropis folder. */
 export class Store {
@@ -44,16 +67,30 @@ export class Store {
     renameSync(`${path}.tmp`, path);
   }
 
-  versions(): Strategy[] {
-    // Before the definitions, a strategy had one free vision sentence. The big goal is where it now belongs, and nothing is lost.
-    return this.read<(Strategy & { vision?: Line })[]>("strategy.json", []).map(({ vision, ...s }) => (vision ? { ...s, values: [], goal: { ...vision, id: "g" } } : s));
+  private saved(name = "strategy.json"): Saved | null {
+    const raw = this.read<Saved | Older[] | null>(name, null);
+    return Array.isArray(raw) ? split(raw) : raw;
   }
+  private save(all: Saved, before?: Saved) {
+    const old = this.read<unknown>("strategy.json", null);
+    // The first change to a file from before the split keeps the file as it was.
+    if (Array.isArray(old)) this.write("strategy.before-split.json", old);
+    if (before) this.write("strategy.undo.json", before);
+    this.write("strategy.json", all);
+  }
+
+  /** Every version of the strategy, with the vision of its first day. The latest has today's vision. */
+  versions(): Strategy[] {
+    const all = this.saved();
+    return all ? all.strategy.map((plan, i) => together(all, i === all.strategy.length - 1 ? all.vision.at(-1)! : at(all.vision, plan.date), plan)) : [];
+  }
+  visions(): Vision[] { return this.saved()?.vision ?? []; }
   current(): Strategy | null { return this.versions().at(-1) ?? null; }
 
-  /** Old changes are judged by the strategy of their time. */
+  /** Old changes are judged by the vision and strategy of their time. */
   forDate(date: string): Strategy | null {
-    const all = this.versions();
-    return all.findLast((s) => s.date <= date) ?? all[0] ?? null;
+    const all = this.saved();
+    return all && together(all, at(all.vision, date), at(all.strategy, date));
   }
 
   /** The strategy a change is judged by. Without a "won't do" list almost everything fits, so then the latest one counts. */
@@ -72,18 +109,27 @@ export class Store {
       this.verify(name, from.source);
       return { id, text: from.text.trim(), source: from.source };
     };
-    const strategy: Strategy = {
-      version: 1, date: today(), reason: "First draft", confirmed: false, company: draft.company.trim(),
-      values: draft.values.map((v, i) => line(`Core value ${i + 1}`, `v${i + 1}`, v)),
+    const lasting = (name: string, id: string, from: Omit<Line, "id">) => {
+      // What a team did shows habits, not beliefs.
+      if (from.source.kind === "guessed") throw new Error(`${name} is a guess from past work. Leave it out unless the project says it, and the page shows it as not written yet.`);
+      return line(name, id, from);
+    };
+    const first = { date: today(), reason: "First draft" };
+    const vision: Vision = {
+      ...first,
+      values: draft.values.map((v, i) => lasting(`Core value ${i + 1}`, `v${i + 1}`, v)),
       mission: line("Mission", "m", draft.mission),
-      goal: draft.goal && line("Big goal", "g", draft.goal),
+      goal: draft.goal && lasting("Big goal", "g", draft.goal),
+    };
+    const plan: Plan = {
+      version: 1, ...first,
       challenge: line("Main challenge", "h", draft.challenge),
       choices: draft.choices.map((c, i) => line(`Choice ${i + 1}`, `c${i + 1}`, c)),
       wontDo: draft.wontDo.map((w, i) => line(`Won't do ${i + 1}`, `w${i + 1}`, w)),
       number: line("Main number", "n", draft.number),
     };
-    this.write("strategy.json", [strategy]);
-    return strategy;
+    this.save({ company: draft.company.trim(), confirmed: false, vision: [vision], strategy: [plan] });
+    return this.current()!;
   }
 
   /** Headings that sound like a "won't do" list which no line of the draft quotes. Agents often stop reading early. */
@@ -119,67 +165,79 @@ export class Store {
     const inside = existsSync(path) && realpathSync(path).startsWith(this.root + sep);
     if (!inside) throw new Error(`${name}: ${source.file} is missing or outside the project.`);
     if (statSync(path).size > 2_000_000 || !flat(source.quote) || !flat(readFileSync(path, "utf8")).includes(flat(source.quote))) {
-      throw new Error(`${name}: the quoted words are not in ${source.file}. Quote the file exactly, or mark the line as guessed.`);
+      throw new Error(`${name}: the quoted words are not in ${source.file}. Quote the file exactly, or mark the line as guessed. Leave out a core value or big goal that nothing says.`);
     }
   }
 
-  /** Puts back the strategy as it was before the owner's last change on the page. */
+  /** Puts back the vision and strategy as they were before the owner's last change on the page. */
   undo() {
-    const before = this.read<Strategy[] | null>("strategy.undo.json", null);
-    if (before) this.write("strategy.json", before);
+    const before = this.saved("strategy.undo.json");
+    if (before) this.save(before);
   }
 
   confirm() {
-    const all = this.versions();
-    if (!all.length) throw new Error("There is no strategy yet.");
-    this.write("strategy.undo.json", all);
-    all[all.length - 1].confirmed = true;
-    this.write("strategy.json", all);
+    const all = this.saved();
+    if (!all) throw new Error("There is no strategy yet.");
+    this.save({ ...all, confirmed: true }, all);
   }
 
-  /** `fromToday` starts a new version. Without it the line was simply wrong and is corrected. */
+  /**
+   * `fromToday` starts a new version. Without it the line was simply wrong and is corrected.
+   * Once confirmed, what lasts is stricter: adding or removing a line is always dated, and a change needs a reason.
+   */
   editLine(id: string, text: string, how: { fromToday: boolean; reason?: string; today?: string }, source: Source = { kind: "you" }) {
-    const all = this.versions();
-    const before = structuredClone(all);
-    let strategy = all.at(-1);
-    if (!strategy) throw new Error("There is no strategy yet.");
-    if (how.fromToday && strategy.confirmed) {
-      strategy = { ...structuredClone(strategy), version: strategy.version + 1, date: how.today ?? today(), reason: how.reason?.trim() || "No reason given" };
-      all.push(strategy);
-    }
+    const before = this.saved();
+    if (!before) throw new Error("There is no strategy yet.");
+    const all = structuredClone(before);
     const clean = text.trim().slice(0, 400);
-    const list = id.startsWith("w") ? strategy.wontDo : id.startsWith("v") ? strategy.values : id === "c+" ? strategy.choices : null;
+    const reason = how.reason?.trim();
+    const date = how.today ?? today();
+    const old = linesOf(this.current()!).find((l) => l.id === id);
+    if (!clean && !old) throw new Error("Write something first.");
+    if (/^[vmg]/.test(id)) {
+      const added = clean && !old;
+      if (all.confirmed && (how.fromToday || added || !clean)) {
+        if (old?.text === clean) throw new Error("Nothing changed.");
+        if (!added && !reason) throw new Error("This is meant to last. Say in a few words why it changes.");
+        all.vision.push({ ...structuredClone(all.vision.at(-1)!), date, reason: reason || `${TERMS[id === "g" ? "goal" : "values"].name} written down` });
+      }
+    } else if (all.confirmed && how.fromToday) {
+      if (old?.text === clean) throw new Error("Nothing changed.");
+      const plan = all.strategy.at(-1)!;
+      all.strategy.push({ ...structuredClone(plan), version: plan.version + 1, date, reason: reason || "No reason given" });
+    }
+    const vision = all.vision.at(-1)!;
+    const plan = all.strategy.at(-1)!;
+    const list = id.startsWith("w") ? plan.wontDo : id.startsWith("v") ? vision.values : id === "c+" ? plan.choices : null;
     if (list && id.endsWith("+")) {
-      if (list === strategy.values && list.length >= 5) throw new Error("A company has at most five core values. Remove one first.");
-      if (list === strategy.choices && list.length >= 5) throw new Error("A strategy has at most five choices. Change one of them instead.");
+      if (list === vision.values && list.length >= 5) throw new Error("A company has at most five core values. Remove one first.");
+      if (list === plan.choices && list.length >= 5) throw new Error("A strategy has at most five choices. Change one of them instead.");
       const next = Math.max(0, ...list.map((l) => Number(l.id.slice(1)))) + 1;
       if (clean) list.push({ id: `${id[0]}${next}`, text: clean, source });
     } else if (list && !clean) {
-      const at = list.findIndex((l) => l.id === id);
-      if (at >= 0) list.splice(at, 1);
-    } else if (id === "g" && (!clean || !strategy.goal)) {
-      strategy.goal = clean ? { id, text: clean, source } : null;
+      const found = list.findIndex((l) => l.id === id);
+      if (found >= 0) list.splice(found, 1);
+    } else if (id === "g" && (!clean || !vision.goal)) {
+      vision.goal = clean ? { id, text: clean, source } : null;
     } else {
-      const line = linesOf(strategy).find((l) => l.id === id);
+      const line = linesOf(together(all, vision, plan)).find((l) => l.id === id);
       if (!line || !clean) throw new Error("That line cannot be changed to nothing.");
       if (line.text !== clean) Object.assign(line, { text: clean, source });
     }
-    this.write("strategy.undo.json", before);
-    this.write("strategy.json", all);
+    this.save(all, before);
   }
 
   /** The owner says a direction was meant all along, so it also joins the older versions that the work is judged by. */
   addChoice(text: string, versions: number[]) {
-    const before = this.versions();
+    const before = this.saved()!;
     this.editLine("c+", text, { fromToday: false }, { kind: "suggested", was: "" });
-    const all = this.versions();
-    const added = all.at(-1)!.choices.at(-1)!;
-    for (const s of all.slice(0, -1)) {
+    const all = this.saved()!;
+    const added = all.strategy.at(-1)!.choices.at(-1)!;
+    for (const s of all.strategy.slice(0, -1)) {
       if (!versions.includes(s.version) || s.choices.length >= 5) continue;
       s.choices.push({ ...added, id: `c${Math.max(0, ...s.choices.map((c) => Number(c.id.slice(1)))) + 1}` });
     }
-    this.write("strategy.undo.json", before);
-    this.write("strategy.json", all);
+    this.save(all, before);
   }
 
   /** Puts the better draft Tropis wrote in place of a line. It says the same thing more clearly, so it is not a new direction. */

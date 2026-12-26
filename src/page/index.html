@@ -44,7 +44,7 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{border-top:1px solid var(--line)}
 .bars{display:flex;gap:3px;align-items:flex-end}.bars i{width:5px;border-radius:2px;background:var(--line)}.bars i:nth-child(1){height:8px}.bars i:nth-child(2){height:11px}.bars i:nth-child(3){height:14px}.bars i.f{background:var(--ink)}
 .why{background:var(--field);border-radius:18px;padding:18px 20px;margin:0 0 18px}.why button{background:var(--card)}.why button.go{background:var(--ink)}.why button.txt{background:none}
 .hint{margin:16px 0 0}li .hint{margin:0 0 18px}.hint .name{font-size:16px}.part{margin-top:clamp(18px,3vw,34px)}.part:first-child{margin-top:0}.part p{margin-top:8px}.card>h3+.mut{margin-top:6px}
-.src{color:var(--mut);font-size:14px}.checks{margin:4px 0 8px;padding:0;list-style:none}.checks li{padding:12px 0}.checks li:first-child{border:0}.checks .name{font-size:16px}.checks p{margin-top:2px}
+.past{padding:16px 0}.past p{margin-top:4px}.src{color:var(--mut);font-size:14px}.checks{margin:4px 0 8px;padding:0;list-style:none}.checks li{padding:12px 0}.checks li:first-child{border:0}.checks .name{font-size:16px}.checks p{margin-top:2px}
 dl{display:grid;gap:4px 16px;margin:0 0 14px;font-size:15px}dt{color:var(--mut)}dd{margin:0 0 8px}@media(min-width:620px){dl{grid-template-columns:9em minmax(0,1fr)}dd{margin:0 0 4px}}
 .need{margin:clamp(28px,4.5vw,52px) 0 0}h1.ask{margin-top:6px;margin-bottom:20px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--on);border-radius:26px;padding:4px 10px 4px 22px;display:flex;gap:14px;align-items:center}#toast button{background:none;color:inherit;text-decoration:underline}
@@ -89,6 +89,7 @@ async function send(path, body, said, undo) {
   if (said) toast(said, undo);
 }
 let toastTimer;
+const day = (date) => new Date(date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 function toast(text, undo) {
   const t = $("toast");
   t.replaceChildren(h("span", null, text), undo ? button("Undo", "undo", () => { t.hidden = true; undo(); }) : "");
@@ -103,15 +104,25 @@ function pips(n, kind) {
   return h("div", { class: "pips" }, Array.from({ length: Math.min(n, 20) }, () => h("i", { class: "sq " + (kind || ""), "aria-hidden": "true" })), h("span", null, n === 0 ? "None" : String(n)));
 }
 
+// What lasts and what changes with time are edited differently, so nobody changes one for the other by accident.
 function editor(line, label) {
   const confirmed = S.strategy.confirmed;
+  const lasting = /^[vmg]/.test(line.id);
+  const adding = !line.text;
   const field = h("textarea", { "aria-label": label, maxlength: 400, "data-key": "field" }, line.text);
-  const why = confirmed ? h("input", { "aria-label": "Why it changes", placeholder: "Why it changes, if it does" }) : null;
-  const save = (fromToday, text) => send("/api/line", { id: line.id, text: text ?? field.value, fromToday, reason: why ? why.value : "" }, "Saved.", undoStrategy);
-  return h("div", null, field, why, h("div", { class: "row", style: "margin-top:12px" },
-    button(confirmed ? "Fix the wording" : "Save", "save", () => save(false), "go"),
-    confirmed ? button("Change from today", "today", () => save(true)) : null,
-    /^([vw]\d|g)/.test(line.id) && line.text ? button("Remove", "remove", () => save(false, ""), "txt") : null,
+  const why = confirmed && !(lasting && adding) ? h("input", { "aria-label": "Why it changes", placeholder: lasting ? "Why it changes" : "Why it changes (optional)" }) : null;
+  const save = (fromToday, text) => {
+    if (lasting && why && (fromToday || text === "") && !why.value.trim()) { why.focus(); return toast("This is meant to last. Say in a few words why it changes."); }
+    return send("/api/line", { id: line.id, text: text ?? field.value, fromToday, reason: why ? why.value : "" }, "Saved.", undoStrategy);
+  };
+  const note = !confirmed || (lasting && adding) ? null : lasting ? "This is part of your vision, so it should rarely change. To say the same thing better, fix the wording. If it means something new, say why."
+    : adding ? "From today, only new work is checked against it. If it was already so, the work under this strategy is checked again."
+    : "This is part of your strategy, so it can change as you learn. Work you already shipped is still judged by the old line. Fix the wording if the line was never right.";
+  return h("div", null, field, why, note ? h("p", { class: "mut" }, note) : null, h("div", { class: "row", style: "margin-top:12px" },
+    !confirmed || (lasting && adding) ? button("Save", "save", () => save(false), "go") :
+      adding ? [button("From today", "today", () => save(true), "go"), button("It was already so", "save", () => save(false))] :
+      [button("Fix the wording", "save", () => save(false), "go"), button(lasting ? "Change my vision" : "Change from today", "today", () => save(true))],
+    /^([vw]\d|g)/.test(line.id) && line.text ? button("Remove", "remove", () => save(confirmed, ""), "txt") : null,
     button("Cancel", "cancel", () => { editing = null; load(true); }, "txt")));
 }
 const edit = (line, label, word) => button(word || "Change", "edit-" + line.id, () => { editing = line.id; render(); document.querySelector('[data-key=field]').focus(); }, "txt", { "aria-label": (word || "Change") + ": " + label });
@@ -160,6 +171,10 @@ function questionCard(tagged) {
       button("No, it was a detour", "detour", no)));
 }
 
+/** What changed, when and why, with the words it replaced. */
+const changes = (title, history) => history.length ? h("div", { class: "sheet" }, h("h3", null, title), h("ul", null, history.map((v) => h("li", { class: "past" },
+  h("p", { class: "name" }, v.reason), h("p", { class: "mut" }, day(v.date)), v.was.map((w) => h("p", null, h("span", { class: "mut" }, `${w.name}, before: `), `“${w.text}”`)))))) : null;
+
 function strategyView() {
   const s = S.strategy;
   const confirm = () => { tab = "work"; send("/api/confirm", {}, "Strategy confirmed.", () => { tab = "strategy"; undoStrategy(); }); };
@@ -172,12 +187,13 @@ function strategyView() {
       h("div", { class: "part" }, h("h2", null, S.terms.vision.name), meaning("vision")),
       pair(["mission", s.mission], ["goal", s.goal, { id: "g" }]),
       listCard("values", s.values, "v+", h("p", { class: "say mut" }, "Not written yet"), "a core value", s.values.length >= 5),
-      h("div", { class: "part" }, h("h2", null, S.terms.strategy.name), meaning("strategy")),
+      changes("Changes to your vision", s.visionHistory),
+      h("div", { class: "part" }, h("h2", null, S.terms.strategy.name), meaning("strategy"), s.history.length ? h("p", { class: "mut" }, `This one holds since ${day(s.date)}.`) : null),
       h("div", { class: "card" }, h("h3", null, S.terms.choice.name), meaning("choice"), h("ul", null, s.choices.map((c) =>
         row("choice", c, c.offMission ? h("p", { class: "mut" }, "It isn’t clear how this serves your mission.") : null)))),
       listCard("wontDo", s.wontDo, "w+", h("p", null, "Nothing yet. Add something so the work can be checked."), "something you won’t do"),
       pair(["challenge", s.challenge], ["number", s.number]),
-      s.history.length ? h("div", { class: "sheet" }, h("h3", null, "Changes of direction"), h("ul", null, s.history.map((v) => h("li", { class: "ln" }, h("span", null, v.date + ". " + v.reason))))) : null),
+      changes("Changes of direction", s.history)),
   ];
 }
 
