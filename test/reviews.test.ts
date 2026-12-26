@@ -159,3 +159,47 @@ test("a clock that was set back neither reorders reviews nor piles up copies", a
   assert.equal(store.reviews().all[0].findings[0].mark, "upkeep");
   assert.deepEqual(view(store).reviews, []);
 });
+
+test("one damaged review of any kind never stops the page from opening", async (t) => {
+  const { dir, store } = await setup();
+  const good = JSON.parse(raw(dir, "2026-01-10.json"));
+  const { mission: _, ...noMission } = good.strategy;
+  const broken = [
+    null, [], { ...good, findings: [null] }, { ...good, findings: [{ ...good.findings[0], runs: null }] }, { ...good, strategy: noMission },
+    { ...good, strategy: { ...good.strategy, choices: null } }, { ...good, strategy: { ...good.strategy, wontDo: [{ id: "w1", text: "No source" }] } }, { ...good, date: 5 },
+    { ...good, strategy: { ...good.strategy, number: { id: "n", text: "Site", source: { kind: "web", quote: "no address" } } } }, { ...good, questions: undefined },
+  ];
+  broken.forEach((value, i) => writeFileSync(join(dir, `.tropis/reviews/2025-01-${10 + i}.json`), JSON.stringify(value)));
+  const page = await servePage(store, fits());
+  t.after(() => page.close());
+  const state = await fetch(`${page.url}api/state`);
+  assert.equal(state.status, 200);
+  assert.equal((await state.json()).unreadable, broken.length);
+  assert.deepEqual(store.reviews().all.map((r) => r.id), ["2026-01-10"]);
+});
+
+test("a question stays in the review after the owner answers it, next to the one that follows", async () => {
+  const dir = project();
+  const store = new Store(dir);
+  store.saveDraft(draft());
+  store.saveChanges(["Income dashboard", "Dark mode"].map((title) => ({ title, commits: [], date: "2026-02-01" })));
+  const runner = fakeRunner(() => ({ verdict: "uncovered" }), undefined, (job) => {
+    const item = job.work!.find((w) => w.title === "Income dashboard") ?? job.work![0];
+    return { verdict: "ask", why: `Is “${item.title}” a direction?`, against: "It takes time.", better: `Go on with ${item.title}`, changes: [item.id] };
+  });
+  const detour = () => { for (const c of view(store).question!.changes) store.judgeAnswer(c.key, "doesnt_fit", "cant_tell"); };
+  const asked = () => store.reviews().all.at(-1)!.questions;
+  await check(store, runner);
+  keep(store, "2026-02-02");
+  assert.deepEqual(asked(), ["Is “Income dashboard” a direction?"]);
+  detour();
+  keep(store, "2026-02-02");
+  assert.deepEqual(asked(), ["Is “Income dashboard” a direction?"]);
+  await check(store, runner);
+  keep(store, "2026-02-02");
+  detour();
+  keep(store, "2026-02-03");
+  assert.equal(view(store).question, null);
+  assert.deepEqual(asked(), ["Is “Income dashboard” a direction?", "Is “Dark mode” a direction?"]);
+  assert.deepEqual(files(dir), ["2026-02-02.json", "2026-02-03.json"]);
+});

@@ -103,6 +103,6 @@ export interface Review {
   /** The vision and strategy of that day, with the source of every line. */
   strategy: Strategy;
   findings: Finding[];
-  /** What Tropis asked about work the strategy doesn't mention. */
-  question: string | null;
+  /** What Tropis asked about work the strategy doesn't mention, answered or not, in order. */
+  questions: string[];
 }

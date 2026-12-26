@@ -276,7 +276,7 @@ function workView() {
     S.past ? pastBar() : null,
     h("h1", null, headline()),
     h("div", { class: "grid" },
-      S.past && S.past.asked ? h("div", { class: "card" }, h("h3", null, "What Tropis asked"), h("p", null, S.past.asked)) : null,
+      S.past && S.past.asked.length ? h("div", { class: "card" }, h("h3", null, "What Tropis asked"), S.past.asked.map((q) => h("p", null, q))) : null,
       S.problem ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "The check stopped"), h("p", null, S.problem), h("div", { class: "row foot" }, button("Try again", "retry", () => send("/api/check"), "go"))) : null,
       questionCard(true),
       S.waiting && !S.checking && !S.problem ? h("div", { class: "row" }, button("Check them now", "rest", () => send("/api/check"), "go")) : null,

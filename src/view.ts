@@ -135,7 +135,7 @@ export function view(store: Store) {
 export function keep(store: Store, on?: string) {
   const now = view(store);
   if (!now.strategy || !now.changes.length || now.needsWontDo || now.waiting) return;
-  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, ...finding }) => finding), question: now.question?.text ?? null }, on);
+  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, ...finding }) => finding), questions: now.question ? [now.question.text] : [] }, on);
 }
 
 /** A kept review in the shape the page already knows. Nothing is judged or worked out again. */
@@ -145,7 +145,7 @@ export function pastView(review: Review & { id: string }) {
   const { counts, earlier, yours } = tally(s.choices, findings);
   return {
     terms: TERMS,
-    past: { id: review.id, date: review.date, asked: review.question },
+    past: { id: review.id, date: review.date, asked: review.questions },
     strategy: {
       company: s.company, confirmed: s.confirmed, version: s.version, date: s.date,
       values: s.values.map(shown), mission: shown(s.mission), goal: s.goal && shown(s.goal), challenge: shown(s.challenge), number: shown(s.number),

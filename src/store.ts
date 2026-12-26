@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
+import * as z from "zod/v4";
 import { TERMS } from "./definitions.ts";
 import type { Answer, Change, Draft, FitVerdict, Line, NewChange, Plan, Review, Saved, Source, Strategy, Vision } from "./types.ts";
 
@@ -16,6 +17,29 @@ export const hash = (value: unknown) => createHash("sha256").update(JSON.stringi
 const TURNS_DOWN = /\b(out of scope|outside|won['’]?t|will not|do not|does not|don['’]t|not in scope|deferred|not (yet|doing|building|included)|non-?goals?|excluded|later)\b/i;
 /** Reviews are named after their day, and a second one on that day gets a number. */
 const REVIEW = /^(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.json$/;
+const source = z.union([
+  z.looseObject({ kind: z.literal("written"), file: z.string(), quote: z.string() }),
+  z.looseObject({ kind: z.literal("web"), url: z.string(), quote: z.string() }),
+  z.looseObject({ kind: z.literal("guessed"), note: z.string() }),
+  z.looseObject({ kind: z.literal("answered"), quote: z.string() }),
+  z.looseObject({ kind: z.enum(["suggested", "you"]) }),
+]);
+const line = z.looseObject({ id: z.string(), text: z.string(), source });
+const answer = z.enum(["fits", "doesnt_fit", "upkeep", "cant_tell"]);
+/** Everything the page reads from a kept review. One damaged file must not stop the page. */
+const READABLE = z.looseObject({
+  format: z.literal(1), date: z.iso.date(), run: z.string(), questions: z.array(z.string()),
+  strategy: z.looseObject({
+    company: z.string(), confirmed: z.boolean(), version: z.number(), date: z.string(),
+    values: z.array(line), mission: line, goal: line.nullable(), challenge: line, choices: z.array(line), wontDo: z.array(line), number: line,
+  }),
+  findings: z.array(z.looseObject({
+    id: z.string(), title: z.string(), date: z.string(), verdict: answer, toolVerdict: answer, confidence: z.enum(["high", "medium", "low", "none"]),
+    lineId: z.string().nullable(), line: z.string().nullable(), lineFrom: z.string().nullable(), against: z.string(), why: z.string(), who: z.string(),
+    uncovered: z.boolean(), agree: z.number(), mark: z.union([z.literal("right"), answer]).nullable(),
+    runs: z.array(z.looseObject({ verdict: z.union([answer, z.literal("uncovered")]), why: z.string(), who: z.string(), line: z.string().nullable(), against: z.string() })),
+  })).min(1),
+});
 const flat = (text: string) => text.replace(/[*_`>#]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 export const linesOf = (s: Strategy): Line[] => [...s.values, s.mission, ...(s.goal ? [s.goal] : []), s.challenge, ...s.choices, ...s.wontDo, s.number];
@@ -304,7 +328,7 @@ export class Store {
     const all = files.flatMap((name) => {
       try {
         const review = this.read<Review>(join("reviews", name), null!);
-        return review.format === 1 && review.strategy.mission.text && Array.isArray(review.findings) ? [{ ...review, id: name.slice(0, -5) }] : [];
+        return READABLE.safeParse(review).success ? [{ ...review, id: name.slice(0, -5) }] : [];
       } catch {
         return [];
       }
@@ -316,7 +340,7 @@ export class Store {
    * Keeps a finished review. On its own day a review still follows the owner's corrections.
    * After that its file is never written again: a different outcome of the same work becomes a new, dated review.
    */
-  keepReview(found: Pick<Review, "strategy" | "findings" | "question">, on?: string) {
+  keepReview(found: Pick<Review, "strategy" | "findings" | "questions">, on?: string) {
     const run = this.run();
     const last = this.reviews().all.findLast((r) => r.run === run);
     const days = found.findings.map((f) => f.date).sort();
@@ -325,8 +349,8 @@ export class Store {
     const now = on ?? (run || last || !existsSync(answered) ? today() : statSync(answered).mtime.toLocaleDateString("sv-SE"));
     // A clock set back must not file a newer outcome before an older one.
     const date = last && last.date > now ? last.date : now;
-    const review: Review = { format: 1, date, run, period: { from: days[0], to: days.at(-1)! }, ...found };
-    const said = ({ strategy, findings, question }: typeof found) => JSON.stringify([strategy, findings, question]);
+    const review: Review = { format: 1, date, run, period: { from: days[0], to: days.at(-1)! }, ...found, questions: [...new Set([...(last?.questions ?? []), ...found.questions])] };
+    const said = ({ strategy, findings, questions }: typeof found) => JSON.stringify([strategy, findings, questions]);
     if (last && said(last) === said(review)) return;
     mkdirSync(join(this.dir, "reviews"), { recursive: true });
     let id = last?.date === date ? last.id : date;
