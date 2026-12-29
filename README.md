@@ -137,7 +137,7 @@ Every answer shows its reason, who the change is for, the strategy line it relie
 
 | It says | Meaning |
 |---|---|
-| **Backed by evidence** | People do it: they pay, use it or come back |
+| **Backed by evidence** | People do it: they pay, use it or come back, and nothing known speaks against it |
 | **Evidence on both sides** | Some of what they do speaks for it, and something speaks against it |
 | **Evidence against it** | What is known speaks against it |
 | **Not tested yet** | Nothing shows it. People only saying so, only you being sure, or a finding that settles just a part of it, doesn't count as a test |
@@ -173,7 +173,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 ## Limits
 
 - **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers. For work outside the code they see only Claude's note.
-- **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. [Results and how they were made](eval/RESULTS.md).
+- **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. For the assumptions, it gave a label we allow in 25 of 30 runs on made-up companies. The other five said "Not tested yet" where we expected "Backed by evidence". [Results and how they were made](eval/RESULTS.md).
 - **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts seventeen or eighteen short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
 - **It can't tell you whether the strategy is good.** It only checks the work against it.
 

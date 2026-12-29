@@ -66,3 +66,22 @@ The maker wrote the cases and the labels, and eight checks on people are few.
 **Read this with care.** The maker wrote the lines and the labels, most weak lines are clearly weak, and each set was tried once. It doesn't show how often Tropis criticises a good line in a real strategy.
 
 **About the drafts.** Both weak missions in the mixed sets got a usable draft. The third draft only repeated another line of the same strategy, so the tool now drops such drafts and the judges are told not to write them. That change came after this run. The other weak lines got a reason and no draft, because the strategy didn't hold the answer.
+
+## The open choice and the assumptions, 29 December 2026
+
+`npm run eval:advice` gives ten made-up companies a strategy, some work and a few findings about the business. It asks which choice is open and what the plan rests on. Sonnet judged each company three times, on a signed-in computer.
+
+A review of the tool on four real projects came first. There, 6 of 12 assumptions had a wrong label: missing data counted as evidence, or a finding about one thing counted as proof of another. So every finding is now weighed again, by three runs that don't know which side it was named for.
+
+| | Before | First try | Second try |
+|---|---|---|---|
+| Right about whether a choice is open | 30 of 30 | 30 of 30 | 30 of 30 |
+| Named the assumption that matters | 30 of 30 | 30 of 30 | 30 of 30 |
+| Gave it a label we allow | 29 of 30 | 18 of 30 | 25 of 30 |
+| Called something backed that nothing backs | 2 of 30 | 0 of 30 | 2 of 30 |
+
+**What came after the second try.** Both wrong "backed" answers were one company where people pay, but most had left. The tool showed the finding against it and still said "backed". Now it says "Evidence on both sides". That is a rule in plain code, so applied to the same saved answers it gives 0 of 30, with the same 25 labels. It wasn't run again.
+
+**The five misses are all too careful.** They say "Not tested yet" where we expected "Backed by evidence". Most are about why people do something or what they will do later, such as "schools will keep renewing", which past payments only point to.
+
+**Read this with care.** The maker wrote the companies and the labels. The instructions for weighing evidence were changed after seeing the first try on this same set, so the second try flatters them. A difference of one or two runs can be chance. A run counts as right when one assumption on the expected subject has an allowed label, so a wrong label next to it can go unseen.

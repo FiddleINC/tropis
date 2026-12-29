@@ -476,6 +476,7 @@ export function bets(store: Store): Bet[] {
         if (backs || (!does && speaks.some(seen))) return { state: "mixed", why: "Some of what is known speaks for it and some against it." };
         return { state: "contradicted", why: does ? "It shows in what people do." : against.some(seen) ? "People say so, but nothing shows what they do." : "You have said so. Nothing else shows it yet." };
       }
+      if (backs && b.against.some(partly)) return { state: "mixed", why: "It shows in what people do, but something else that happened raises doubt." };
       if (backs) return { state: "supported", why: "It shows in what people do, not only in what they say." };
       if (b.for.some(partly) || b.against.some(partly)) return { state: "untested", why: b.for.some(partly) && b.against.some(partly) ? "Something points to it and something points away from it, but neither settles it." : b.for.some(partly) ? "Something people did points to it, but doesn’t show it." : "Something that happened raises doubt, but doesn’t show that it is wrong." };
       if (b.for.some(seen)) return { state: "untested", why: "People say so, but nothing shows them doing it." };

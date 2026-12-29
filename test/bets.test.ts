@@ -161,7 +161,8 @@ test("a finding that only points somewhere doesn't settle it", async () => {
   const down = await setup(facts, say({ against: ["d:2 of 40"] }), () => "doubts");
   assert.deepEqual([down.bet.state, down.bet.against.length], ["untested", 1]);
   const both = await setup(facts, say({ for: ["d:11 ferry"], against: ["d:2 of 40"] }), (side) => (side === "for" ? "shows" : "doubts"));
-  assert.equal(both.bet.state, "supported");
+  assert.equal(both.bet.state, "mixed", "a doubt that is shown next to it can't be passed over");
+  assert.match(both.bet.why, /raises doubt/);
 });
 
 test("evidence needs two of three separate checks, which aren't told what it was named for", async () => {
