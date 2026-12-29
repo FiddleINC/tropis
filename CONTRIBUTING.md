@@ -23,7 +23,8 @@ npm install
 npm test            # the tests, without an AI
 npm run check       # types
 npm run demo        # the page with a made-up company
-npm run build       # the version Claude Code runs, in dist/
+npm run build       # the version the apps run, in dist/
+npm run desktop     # dist/tropis.mcpb, for the Claude desktop app
 npm run eval        # judges ten made-up companies with your own Claude plan
 npm run eval:border # tries the hard cases, about twelve short runs
 npm run eval:words  # tries the wording check on made-up lines, fifteen short runs
@@ -38,6 +39,7 @@ npm run eval:words  # tries the wording check on made-up lines, fifteen short ru
 | `src/period.ts` | The time a review covers, and its releases |
 | `src/context.ts` | What Tropis needs to know about a business, and what it refuses to save |
 | `src/judge.ts` | What the judges are asked, and the three runs |
+| `src/agents.ts` | How Claude Code and Codex are started to judge |
 | `src/confidence.ts` | How the three answers become one, with a confidence |
 | `src/store.ts` | The files in `.tropis/` |
 | `src/page/` | The local page and its server |

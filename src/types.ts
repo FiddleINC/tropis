@@ -128,7 +128,7 @@ export interface Scope {
   outside?: { changes: number; read: string[]; unread: string[] };
 }
 /** What the checks really took. */
-export interface Spent { runs: number; seconds: number; tokens: number }
+export interface Spent { runs: number; seconds: number; tokens: number; /** "Claude", "Codex" or both. */ by?: string }
 
 export type FitVerdict = "fits" | "doesnt_fit" | "upkeep" | "cant_tell";
 /** What one run may say. "uncovered" is new work that no line mentions, and code decides what that means. */

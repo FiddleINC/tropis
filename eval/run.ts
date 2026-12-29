@@ -5,7 +5,8 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, claudeRunner, pendingJobs, prompt, schema, type Job, type Runner } from "../src/judge.ts";
+import { claudeRunner } from "../src/agents.ts";
+import { check, pendingJobs, prompt, schema, type Job, type Runner } from "../src/judge.ts";
 import { hash, Store } from "../src/store.ts";
 import { view } from "../src/view.ts";
 import { companies as all, type Company } from "./companies.ts";

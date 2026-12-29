@@ -17,6 +17,8 @@ export const ownerSays = (s: Said | undefined, now: FitVerdict | null): Mark | n
 export const today = () => new Date().toLocaleDateString("sv-SE");
 export const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
 const TURNS_DOWN = /\b(out of scope|outside|won['’]?t|will not|do not|does not|don['’]t|not in scope|deferred|not (yet|doing|building|included)|non-?goals?|excluded|later)\b/i;
+/** The same names as in period.ts, without an ending. */
+const RELEASE_NOTES = /^(changelog|changes|history|releases?|release[-_]notes)$/i;
 const HOUSE_RULES = /(^|[\\/])(contributing|code[-_]of[-_]conduct|support|security|pull_request_template)\.(md|mdx|txt)$/i;
 /** Reviews are named after their day, and a second one on that day gets a number. */
 const REVIEW = /^(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.json$/;
@@ -196,19 +198,45 @@ export class Store {
     return this.current()!;
   }
 
-  /** Headings that sound like a "won't do" list which no line of the draft quotes. Agents often stop reading early. */
-  unread(): string[] {
-    const quoted = (this.current()?.wontDo ?? []).flatMap((w) => (w.source.kind === "written" ? [w.source] : []));
+  /** The project's own documents, without the ones written for contributors. The ones nearest the top come first. */
+  documents(): string[] {
     const files: string[] = [];
     const look = (folder: string, depth: number) => {
       for (const f of readdirSync(join(this.root, folder), { withFileTypes: true })) {
         if (f.name.startsWith(".") || /^(node_modules|vendor|dist|build|target|coverage)$/.test(f.name)) continue;
         if (f.isDirectory() && depth < 4) look(join(folder, f.name), depth + 1);
-        else if (f.isFile() && /\.(md|mdx|txt)$/i.test(f.name) && !HOUSE_RULES.test(f.name)) files.push(join(folder, f.name));
+        else if (f.isFile() && (/\.(md|mdx|txt)$/i.test(f.name) || RELEASE_NOTES.test(f.name)) && !HOUSE_RULES.test(f.name)) files.push(join(folder, f.name));
       }
     };
     look(".", 0);
-    return files.sort().slice(0, 300).flatMap((file) => {
+    const depth = (f: string) => f.split(sep).length;
+    return files.sort((a, b) => depth(a) - depth(b) || (a < b ? -1 : 1));
+  }
+
+  /** For an agent that can't open files itself. "commits" is the list of the period, anything else one of the documents. A long one comes in parts, and "name#2" is the second. */
+  readOut(asked: string, most = 30_000): string {
+    const [, name, number] = /^(.*?)(?:#(\d+))?$/s.exec(asked)!;
+    let text;
+    if (name === "commits") {
+      const { commits } = this.period();
+      const lines: string[] = [];
+      // A command line has a limited length.
+      for (let i = 0; i < commits.length; i += 500) lines.push(this.git("log", "--no-walk=unsorted", "--date=short", "--format=%h %ad %s", ...commits.slice(i, i + 500)).trim());
+      text = lines.join("\n") || "No commits in this period.";
+    } else {
+      const file = this.documents().find((f) => f === name);
+      if (!file) throw new Error(`${name} is not one of the project's documents.`);
+      text = readFileSync(join(this.root, file), "utf8");
+    }
+    const [part, parts] = [Number(number ?? 1), Math.max(1, Math.ceil(text.length / most))];
+    if (part < 1 || part > parts) throw new Error(`${name} has ${parts === 1 ? "one part" : `${parts} parts`}.`);
+    return text.slice((part - 1) * most, part * most) + (part < parts ? `\n[Part ${part} of ${parts}. Ask for "${name}#${part + 1}" to read on.]` : "");
+  }
+
+  /** Headings that sound like a "won't do" list which no line of the draft quotes. Agents often stop reading early. */
+  unread(): string[] {
+    const quoted = (this.current()?.wontDo ?? []).flatMap((w) => (w.source.kind === "written" ? [w.source] : []));
+    return this.documents().slice(0, 300).flatMap((file) => {
       const path = join(this.root, file);
       if (statSync(path).size > 2_000_000) return [];
       const lines = readFileSync(path, "utf8").split("\n");
@@ -524,8 +552,9 @@ export class Store {
   spent(): Spent | null { return this.read<{ spent?: Spent }>("check.json", {}).spent ?? null; }
   addSpent(more: Spent) {
     const now = this.read<{ started?: string; spent?: Spent }>("check.json", {});
-    const { runs, seconds, tokens } = now.spent ?? { runs: 0, seconds: 0, tokens: 0 };
-    this.write("check.json", { started: "", ...now, spent: { runs: runs + more.runs, seconds: seconds + more.seconds, tokens: tokens + more.tokens } });
+    const { runs, seconds, tokens, by } = now.spent ?? { runs: 0, seconds: 0, tokens: 0 } as Spent;
+    const who = [...new Set([...(by?.split(" and ") ?? []), ...(more.by ? [more.by] : [])])].join(" and ");
+    this.write("check.json", { started: "", ...now, spent: { runs: runs + more.runs, seconds: seconds + more.seconds, tokens: tokens + more.tokens, ...(who && { by: who }) } });
   }
 
   /** Every review that was kept, oldest first. A file that can't be read is counted and left alone. */

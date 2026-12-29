@@ -2,9 +2,9 @@
 
 **Checks whether the work you ship still serves your product's own strategy, and says how sure it is.**
 
-Tropis is an [MCP](https://modelcontextprotocol.io/docs/getting-started/intro) server for [Claude Code](https://code.claude.com/docs/en/overview) with a web page that runs on your computer. It drafts your vision, mission and strategy from what is already in your project. You correct the draft, and it checks your recent changes against it.
+Tropis is an [MCP](https://modelcontextprotocol.io/docs/getting-started/intro) server for [Claude Code](https://code.claude.com/docs/en/overview), Codex and the Claude and ChatGPT desktop apps, with a web page that runs on your computer. It drafts your vision, mission and strategy from what is already in your project. You correct the draft, and it checks your recent changes against it.
 
-**License:** [AGPL-3.0](LICENSE). **Status:** early. It works in Claude Code and is not on npm yet, so you build it from source.
+**License:** [AGPL-3.0](LICENSE). **Status:** early. It is tried most in Claude Code. It is not on npm yet, so you build it from source.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="design/readme/result-dark.png">
@@ -19,7 +19,7 @@ Coding agents make it easy to ship a lot. Each change can look sensible while th
 
 | A good fit | Not a fit |
 |---|---|
-| You work alone or in a small team and ship several changes a week with Claude Code | You don't use Claude Code |
+| You work alone or in a small team and ship several changes a week with a coding agent | You have neither Claude Code nor Codex on your computer |
 | Your project has a Git history | You want to know whether a change moved a number. Tropis doesn't measure results |
 | You can name something you won't build | You want a roadmap or task tracker |
 
@@ -42,17 +42,22 @@ An example with a made-up company: http://127.0.0.1:53124/
 
 ## Use it on your project
 
-You need Claude Code, installed and signed in. From the `tropis` folder, add it once for all your projects:
+You need Claude Code or Codex, installed and signed in, because separate runs of it judge the work. Then add Tropis to the app you use, from the `tropis` folder:
 
-```sh
-claude mcp add --scope user tropis -- node "$PWD/dist/cli.js" mcp
-```
+| App | How to add it | What judges |
+|---|---|---|
+| **Claude Code** | `claude mcp add --scope user tropis -- node "$PWD/dist/cli.js" mcp` | Claude Code |
+| **Codex** and the **ChatGPT desktop app** | `codex mcp add tropis -- node "$PWD/dist/cli.js" mcp`. They share their settings, so once is enough. Restart the app | Codex |
+| **Claude desktop app** | `npm run desktop`, then in the app Settings → Extensions → Advanced settings → Install Extension, and pick `dist/tropis.mcpb` | Claude Code |
+| **Another app** that can start a local MCP server | Command `node`, arguments the full path of `dist/cli.js` and `mcp` | Claude Code, or else Codex |
 
-Then open Claude Code in your project and ask:
+It doesn't work on claude.ai, chatgpt.com or a phone. Those reach only servers on the internet, and Tropis stays on your computer.
+
+Then open your project in the app and ask the question below. A chat app may not know your project, so it asks which folder it is in. If it can't open files itself, Tropis reads your documents and commit titles to it.
 
 > Are we building the right things?
 
-1. **It gets to know your business.** Who uses it, who pays, what they value and where you are now. Claude reads your project, your public website and whatever business tools it can already use. Tropis connects to nothing itself.
+1. **It gets to know your business.** Who uses it, who pays, what they value and where you are now. Claude reads your project, your public website and whatever business tools it can already use. It asks before it searches your mail, chat, calendar, notes or drive. Tropis connects to nothing itself.
 2. **It drafts your strategy.** Claude reads your README, planning documents and Git history. Every line shows where it came from: words quoted from a file, or a guess from past work.
 3. **It checks the work of the last three months,** and the wording of the strategy itself. Claude groups related commits into changes, release by release, and Tropis has each change judged three times. This takes a few minutes. The next check starts where this one stopped.
 4. **You get one recommendation.** The page opens in your browser and starts with what your business needs next.
@@ -180,7 +185,7 @@ The first review goes back three months, or to the first commit of a younger pro
 
 **Tropis asks for the work that was left out.** Before it judges anything, it lists the commits that are in none of the changes and don't call themselves fixes or upkeep, if there are many. If much is still left out after that, the page and the answer in Claude Code say so first.
 
-**The page says what it can't show:** commits that are in none of the changes, work that is in no release yet, a project that doesn't mark its releases, or a copy with a cut-off history. It also counts the Claude runs, time and tokens the check took. It never says how long something took to build, because commits don't show that.
+**The page says what it can't show:** commits that are in none of the changes, work that is in no release yet, a project that doesn't mark its releases, or a copy with a cut-off history. It also says whether Claude or Codex judged, and counts the runs, time and tokens the check took. It never says how long something took to build, because commits don't show that.
 
 ### How sure it is
 
@@ -197,15 +202,17 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 - **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers. For work outside the code they see only Claude's note.
 - **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. For the assumptions, it gave a label we allow in 26 of 30 runs on made-up companies. The other four said "Not tested yet" where we expected "Backed by evidence". The one recommendation was one a careful adviser could make in 27 to 30 of 30 runs, after we had changed the rules on those same companies. No founder has told us yet whether the advice helped. [Results and how they were made](eval/RESULTS.md).
-- **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts about thirty short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
+- **It uses your Claude or ChatGPT plan.** A review holds at most 30 changes. A first one of 20 usually starts about thirty short runs. Answers are saved and reused until the change or the strategy it was judged by changes.
+- **In Codex and the desktop apps it is new.** The results above come from Claude Code. Codex runs get no shell, web or project settings, but they do see your personal `AGENTS.md` and are told to ignore it.
 - **It can't tell you whether the strategy is good.** It checks the work against it, and shows what is known for and against what it rests on.
 
 ## Your data
 
 - **Tropis has no server, account or tracking.** It sends nothing to its makers.
-- **Claude sees what it reads.** Your documents, strategy, commit messages and any business tools you let it use go to Anthropic through your own Claude Code, under your own terms with them.
+- **Your AI sees what it reads.** Your documents, strategy, commit messages and any business tools you let it use go to Anthropic or OpenAI through your own account, under your own terms with them. In their own apps the work is judged only by the same company's program.
 - **From business tools it keeps only short findings.** Claude is told to leave out names and anything private, and Tropis refuses e-mail addresses, phone numbers, bank account numbers and links that hold a key. It can't recognise a name, so look at the Business page once.
-- **Everything is saved in your project,** as readable JSON in a `.tropis/` folder. That folder keeps itself out of Git, so your strategy isn't published by accident. Each review is a file of its own in `.tropis/reviews/`, without your commit messages. Delete the folder to start again.
+- **Outside your project it keeps one thing:** the folders you named in a chat, in `~/.tropis/projects.json`, so the next chat can offer them.
+- **Everything else is saved in your project,** as readable JSON in a `.tropis/` folder. That folder keeps itself out of Git, so your strategy isn't published by accident. Each review is a file of its own in `.tropis/reviews/`, without your commit messages. Delete the folder to start again.
 - **The page only answers your own computer.** It loads nothing from the internet.
 
 ## Reference
@@ -214,7 +221,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 | Command | What it does |
 |---|---|
-| `node dist/cli.js mcp` | Runs the MCP server. Claude Code starts this for you |
+| `node dist/cli.js mcp` | Runs the MCP server. Your app starts this for you |
 | `node dist/cli.js page [folder]` | Serves the page for a project and prints its address |
 | `node dist/cli.js demo` | Serves the page with the made-up company |
 
@@ -222,7 +229,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 | Tool | What it does |
 |---|---|
-| `read_strategy` | Reads the saved strategy, whether you confirmed it, what is known about the business, and the period the next review covers |
+| `read_strategy` | Reads the saved strategy, whether you confirmed it, what is known about the business, and the period the next review covers. For an app that can't open files it also reads the project's documents and commit titles |
 | `save_context` | Saves what is known about the business, with where each finding came from |
 | `save_strategy` | Saves a draft. It can't replace a strategy you confirmed or edited |
 | `check_changes` | Has the work of the period judged against the strategy, up to 30 changes |
@@ -237,8 +244,9 @@ All are optional environment variables.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `TROPIS_MODEL` | `sonnet` | The Claude model that judges |
-| `TROPIS_CLAUDE` | `claude` | Path to Claude Code, if it isn't found |
+| `TROPIS_MODEL` | `sonnet`, or the usual one in Codex | The model that judges |
+| `TROPIS_AGENT` | the app's own | `claude` or `codex`, to choose what judges |
+| `TROPIS_CLAUDE`, `TROPIS_CODEX` | looked up | Path to Claude Code or Codex, if it isn't found |
 | `TROPIS_NO_OPEN` | not set | Set it to `1` to stop the browser from opening |
 | `TROPIS_PORT` | any free port | Fixed port for `page` and `demo` |
 

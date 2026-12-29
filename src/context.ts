@@ -22,6 +22,8 @@ export const SOURCES: Record<FactSource, string> = {
 /** A source in words, such as "your CRM, Deals list". */
 export function sourceName(type: FactSource, where: string) {
   const place = type === "website" ? where.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : where;
+  // Agents often repeat the kind of source as its place.
+  if (SOURCES[type] && (place.toLowerCase() === type || SOURCES[type].toLowerCase().includes(place.toLowerCase()))) return SOURCES[type];
   return [SOURCES[type], place].filter(Boolean).join(", ") || type;
 }
 
