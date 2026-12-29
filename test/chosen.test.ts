@@ -134,6 +134,27 @@ test("doing what was turned down shows on that line", async () => {
   assert.match(line.state.why, /1 change did it anyway/);
 });
 
+test("work from before a line was written hasn't forgotten it", async () => {
+  const s = store({ ...draft(), wontDo: [said("Accounts for large teams")] });
+  s.startReview(work(2).map((c) => ({ ...c, date: "2020-03-01" })), [], "2020-03-02");
+  await check(s, fakeRunner(() => ({ verdict: "doesnt_fit" })));
+  const [line] = view(s).strategy!.wontDo;
+  assert.equal(line.state.kind, "unknown");
+  assert.match(line.state.why, /2 changes did it, but before that/);
+});
+
+test("a written choice without a date isn't called forgotten", async () => {
+  // Without Git nothing says how old the document is.
+  const dir = project({ "STRATEGY.md": "We make the first invoice effortless.\nWe get invoices paid faster.\n" });
+  const quote = (text: string): Omit<Line, "id"> => ({ text, source: { kind: "written", file: "STRATEGY.md", quote: text } });
+  const s = store({ ...draft(), choices: [quote("We make the first invoice effortless"), quote("We get invoices paid faster")] }, dir);
+  s.startReview(work(5).map((c) => ({ ...c, date: "2020-03-01" })), [], "2020-03-02");
+  await check(s, fits());
+  const state = view(s).strategy!.choices[1].state;
+  assert.equal(state.kind, "unknown");
+  assert.match(state.why, /unknown date.*isn’t clear/);
+});
+
 test("house rules for contributors are not a strategy", () => {
   const dir = project({ "CONTRIBUTING.md": "## Out of scope\nWe do not accept pull requests without tests.\n" });
   const rule: Draft["wontDo"][number] = { text: "Work without tests", source: { kind: "written", file: "CONTRIBUTING.md", quote: "We do not accept pull requests without tests." } };
