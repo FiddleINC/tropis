@@ -27,7 +27,8 @@ test("what the agent saves about the business comes back with the strategy", asy
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp"], cwd: project() }));
   t.after(() => client.close());
   const read = async () => JSON.parse(((await client.callTool({ name: "read_strategy", arguments: {} })).content as { text: string }[])[0].text);
-  assert.deepEqual(await read(), { strategy: null, business: null, period: { from: threeMonthsBefore(today()), to: today(), first: true, history: "none", releases: [], commits: 0 } });
+  const { how: _how, folder: _folder, cantCheck: _cantCheck, ...saved0 } = await read();
+  assert.deepEqual(saved0, { strategy: null, business: null, period: { from: threeMonthsBefore(today()), to: today(), first: true, history: "none", releases: [], commits: 0 } });
   const how = { kind: "inferred", because: "The README only speaks to them.", from: "README.md" };
   const saved = await client.callTool({ name: "save_context", arguments: { payer: "unknown", areas: [{ about: "customer", facts: [{ text: "People who work alone", how }] }], sources: [{ type: "crm", where: "", read: false, note: "Not connected" }] } });
   assert.match((saved.content as { text: string }[])[0].text, /Not known: Who pays/);

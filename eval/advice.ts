@@ -3,7 +3,8 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, claudeRunner, type Runner } from "../src/judge.ts";
+import { claudeRunner } from "../src/agents.ts";
+import { check, type Runner } from "../src/judge.ts";
 import { Store } from "../src/store.ts";
 import type { Advice, AreaId, Bet, FactSource, NewFact, SourceTried } from "../src/types.ts";
 import { view } from "../src/view.ts";

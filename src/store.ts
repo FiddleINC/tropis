@@ -196,9 +196,8 @@ export class Store {
     return this.current()!;
   }
 
-  /** Headings that sound like a "won't do" list which no line of the draft quotes. Agents often stop reading early. */
-  unread(): string[] {
-    const quoted = (this.current()?.wontDo ?? []).flatMap((w) => (w.source.kind === "written" ? [w.source] : []));
+  /** The project's own documents, without the ones written for contributors. */
+  documents(): string[] {
     const files: string[] = [];
     const look = (folder: string, depth: number) => {
       for (const f of readdirSync(join(this.root, folder), { withFileTypes: true })) {
@@ -208,7 +207,27 @@ export class Store {
       }
     };
     look(".", 0);
-    return files.sort().slice(0, 300).flatMap((file) => {
+    return files.sort().slice(0, 300);
+  }
+
+  /** For an agent that can't open files itself. "commits" is the list of the period, anything else one of the documents. */
+  readOut(name: string, most = 30_000): string {
+    let text;
+    if (name === "commits") {
+      const { commits } = this.period();
+      text = commits.length ? this.git("log", "--no-walk=sorted", "--date=short", "--format=%h %ad %s", ...commits.slice(0, 1000)).trim() : "No commits in this period.";
+    } else {
+      const file = this.documents().find((f) => f === name);
+      if (!file) throw new Error(`${name} is not one of the project's documents.`);
+      text = readFileSync(join(this.root, file), "utf8");
+    }
+    return text.length > most ? `${text.slice(0, most)}\n[Cut here. ${text.length - most} more characters were not read.]` : text;
+  }
+
+  /** Headings that sound like a "won't do" list which no line of the draft quotes. Agents often stop reading early. */
+  unread(): string[] {
+    const quoted = (this.current()?.wontDo ?? []).flatMap((w) => (w.source.kind === "written" ? [w.source] : []));
+    return this.documents().flatMap((file) => {
       const path = join(this.root, file);
       if (statSync(path).size > 2_000_000) return [];
       const lines = readFileSync(path, "utf8").split("\n");

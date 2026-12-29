@@ -1,5 +1,3 @@
-import { spawn } from "node:child_process";
-import { tmpdir } from "node:os";
 import { adviceJobs } from "./advice.ts";
 import { decide, strength, type Grounds } from "./confidence.ts";
 import { AREA_IDS, AREAS, isBusiness, isOld, SOURCES, sourceName } from "./context.ts";
@@ -756,37 +754,4 @@ async function judge(store: Store, runner: Runner, atOnce: number): Promise<void
     const said = await Promise.allSettled(jobs.map(finish));
     for (const run of said) if (run.status === "rejected") throw run.reason;
   }
-}
-
-/** Runs the person's own Claude Code, once per run, with nothing from their project or settings. */
-export function claudeRunner(options: { bin?: string; model?: string } = {}): Runner {
-  const bin = options.bin ?? process.env.TROPIS_CLAUDE ?? "claude";
-  const model = options.model ?? process.env.TROPIS_MODEL ?? "sonnet";
-  return (job) =>
-    new Promise((resolve, reject) => {
-      const env = { ...process.env };
-      delete env.CLAUDECODE;
-      const child = spawn(bin, [
-        "-p", "--model", model, "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
-        "--system-prompt", "You are a careful, strict judge. Answer only in the requested structure.",
-        "--output-format", "json", "--json-schema", JSON.stringify(schema(job)),
-      ], { cwd: tmpdir(), env, timeout: 300_000, windowsHide: true });
-      let out = "";
-      let err = "";
-      child.stdout.on("data", (d) => (out += d));
-      child.stderr.on("data", (d) => (err += d));
-      child.on("error", () => reject(new Error(`Claude Code was not found (tried "${bin}").`)));
-      child.on("close", () => {
-        try {
-          const result = JSON.parse(out);
-          if (result.is_error || !Array.isArray(result.structured_output?.answers)) throw new Error(result.result || "Claude Code gave no answer.");
-          const { input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = result.usage ?? {};
-          resolve(Object.assign(result.structured_output.answers, { tokens: input_tokens + cache_creation_input_tokens + cache_read_input_tokens + output_tokens }));
-        } catch (error) {
-          reject(error instanceof SyntaxError ? new Error(err.trim().slice(0, 300) || "Claude Code gave no answer.") : error);
-        }
-      });
-      child.stdin.on("error", () => {});
-      child.stdin.end(prompt(job));
-    });
 }
