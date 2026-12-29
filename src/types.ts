@@ -63,7 +63,7 @@ export type FactSource = "file" | "website" | "git" | "crm" | "analytics" | "pay
 /** How Tropis knows something. A guess never looks like something that was seen. */
 export type How =
   | { kind: "observed"; from: FactSource; where: string; /** The day it was true or written. */ date: string; quote?: string }
-  | { kind: "stated"; date: string; quote: string; /** Written on the page by the founder. */ own?: true }
+  | { kind: "stated"; date: string; quote: string; /** Written on the page by the founder. */ own?: true; /** The question it answers. An answer means little without it. */ asked?: string }
   | { kind: "inferred"; because: string; from: string; date: string };
 export interface Fact { id: string; text: string; how: How }
 export interface Area {
@@ -133,7 +133,7 @@ export type BetsVerdict = "bets" | "none";
 export type Verdict = RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict | BetsVerdict;
 export type Confidence = "high" | "medium" | "low" | "none";
 
-export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[]; /** The directions of an open choice, with the ids of what speaks for each. */ options?: { text: string; means: string; evidence: string[] }[]; bets?: FoundBet[] }
+export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[]; /** The directions of an open choice, with the ids of what speaks for each. */ options?: { text: string; means: string; line: string; wont: string; evidence: string[] }[]; bets?: FoundBet[] }
 
 /** What Tropis said about one change, and what the owner said back. */
 export interface Finding {
@@ -168,7 +168,7 @@ export interface OpenChoice {
   question: string;
   /** Why it may not have to be made now. */
   against: string;
-  options: { text: string; /** What it takes to choose this. */ means: string; evidence: { text: string; from: string }[] }[];
+  options: { text: string; /** What it takes to choose this. */ means: string; /** The choice as it would stand in the strategy, and what it turns down. */ line: string; wont: string; evidence: { text: string; from: string }[] }[];
 }
 
 /** What someone did says more than what they said. */
@@ -185,6 +185,8 @@ export interface FoundBet {
   settle: string;
   /** What only the founder may know. */
   ask: string;
+  /** The subject their answer belongs to. */
+  about: AreaId;
   /** The kinds of source that would show it. */
   where: FactSource[];
   for: Shown[];
@@ -193,13 +195,31 @@ export interface FoundBet {
   accepted: string[];
 }
 /** The state is set by code from the evidence, never by the judge. "unknown" means the places that could show it weren't read. */
-export interface Bet extends Pick<FoundBet, "text" | "matters" | "limits" | "settle" | "ask"> {
+export interface Bet extends Pick<FoundBet, "text" | "matters" | "limits" | "settle" | "ask" | "about"> {
   state: "supported" | "contradicted" | "mixed" | "untested" | "unknown";
   why: string;
   rests: string[];
   for: { text: string; from: string }[];
   against: { text: string; from: string }[];
   accepted: { text: string; from: string } | null;
+}
+
+/** One question of the interview and what the founder said. A null answer means they left it open. */
+export interface Asked {
+  id: string;
+  /** The review it was asked in. */
+  run: string;
+  date: string;
+  kind: "customer" | "choice" | "bet" | "area";
+  about: AreaId;
+  question: string;
+  why: string;
+  answer: string | null;
+  topics: string[];
+  /** All that was known when they answered, so the question comes back only with something new. */
+  knew: string[];
+  /** What the answer would mean for the strategy. It waits for the founder's yes. */
+  draft?: { choice: string; wont: string; state: "open" | "used" | "dropped"; /** The strategy just before the yes, so Undo can tell that it was this step. */ before?: string };
 }
 
 /** What became of a choice. "unknown" is chosen, with too little to tell whether the work follows it. */
@@ -229,4 +249,5 @@ export interface Review {
   /** Missing in reviews from before this was looked for. */
   choice?: OpenChoice | null;
   bets?: Bet[];
+  interview?: { question: string; answer: string | null }[];
 }

@@ -13,7 +13,7 @@ test("the server offers at most six tools and none that confirms the strategy", 
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp"], cwd: project() }));
   t.after(() => client.close());
   const names = (await client.listTools()).tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ["check_changes", "open_page", "read_strategy", "save_context", "save_strategy"]);
+  assert.deepEqual(names, ["answer_question", "check_changes", "open_page", "read_strategy", "save_context", "save_strategy"]);
 });
 
 test("what the agent saves about the business comes back with the strategy", async (t) => {

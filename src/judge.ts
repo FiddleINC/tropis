@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { decide } from "./confidence.ts";
-import { AREAS, isBusiness, isOld, SOURCES, sourceName } from "./context.ts";
+import { AREA_IDS, AREAS, isBusiness, isOld, SOURCES, sourceName } from "./context.ts";
 import { define, TERMS, type TermId } from "./definitions.ts";
 import { hash, linesOf, ownerSays, today, type Store } from "./store.ts";
 import type { Answer, Bet, Change, Fact, FactSource, FitVerdict, FoundBet, Line, OpenChoice, Shown, SourceTried, Strategy, Verdict } from "./types.ts";
@@ -22,7 +22,7 @@ export interface Job {
   sources?: SourceTried[];
 }
 export interface Evidence { id: string; what: "strategy" | "work" | "business"; text: string; known: "chosen" | "guess" | "seen" | "said by the founder"; about?: string; date?: string; who?: string; outcome?: string; facts?: string }
-export interface RawAnswer { item: string; verdict: Verdict; line?: string | null; quote?: string; against?: string; why?: string; who?: string; better?: string; changes?: string[]; options?: { text?: string; means?: string; evidence?: string[] }[]; bets?: Partial<FoundBet>[] }
+export interface RawAnswer { item: string; verdict: Verdict; line?: string | null; quote?: string; against?: string; why?: string; who?: string; better?: string; changes?: string[]; options?: { text?: string; means?: string; line?: string; wont?: string; evidence?: string[] }[]; bets?: Partial<FoundBet>[] }
 /** Answers, and how many tokens they took if that is known. */
 export type Runner = (job: Job) => Promise<RawAnswer[] & { tokens?: number }>;
 
@@ -69,6 +69,7 @@ Give one verdict for the one item:
 - "open": two or three directions pull against each other now, each has evidence of its own, and the company can't put both first. Going on without choosing costs it something you can name from the evidence. If there are several such choices, take the one that changes most for the business.
 - "none": anything else. That is a good answer, and often the right one. Say it when:
   - the strategy already chose and the work follows it;
+  - the founder has already said which one comes first, and nothing newer speaks against it;
   - only one direction has evidence;
   - the second direction is a trial the founder started on purpose, with an end or a question it should answer;
   - the directions can be served by the same work;
@@ -109,7 +110,7 @@ Use "" and [] when the verdict is "nothing".`,
   choice: `"item" is the item's id. For "open" also write:
 - "why": the question to the founder, in at most 35 plain words. Say what pulls apart, then ask which one they choose. Never say which is right.
 - "against": the best reason why this choice doesn't have to be made now, in one plain sentence.
-- "options": the two or three directions. For each: "text", the direction in at most 8 words, such as "Freelancers first"; "means", what choosing it makes them give up or turn down, in one plain sentence; "evidence", the ids of what speaks for it. No two directions rest on the same evidence.
+- "options": the two or three directions. For each: "text", the direction in at most 8 words, such as "Freelancers first"; "means", what choosing it makes them give up or turn down, in one plain sentence; "line", the direction as it would stand among the choices of their strategy, in at most 12 words; "wont", what they would then turn down, in at most 10 words, or "" if the evidence doesn't show it; "evidence", the ids of what speaks for it. No two directions rest on the same evidence.
 Use "" and [] when the verdict is "none".`,
   bets: `"item" is the item's id. For "bets" also write "bets", the assumptions. For each:
 - "text": the assumption as a plain statement that can turn out wrong, in at most 18 words.
@@ -119,6 +120,7 @@ Use "" and [] when the verdict is "none".`,
 - "limits": how weak that evidence is, such as few people, one source or too early after a release, in one plain sentence. Use "" when there is none.
 - "settle": the cheapest thing the company could do or look at that would settle it, in one plain sentence.
 - "ask": the one question about it that only the founder can answer, in at most 25 words. Use "" if their answer wouldn't change anything.
+- "about": the subject their answer belongs to.
 - "where": the kinds of source that would show whether it is true, even if they weren't read.
 - "accepted": the ids of findings where the founder says they take this risk on purpose, such as a trial with an end.
 Use [] when the verdict is "none".`,
@@ -154,11 +156,11 @@ export function schema(job: Job) {
     fit: { why: text, who: text, ...line }, mission: line, words: { why: text, better: text },
     gap: { why: text, against: text, better: text, changes: { type: "array", items: { enum: (job.work ?? []).map((w) => w.id) } } },
     bets: { bets: { type: "array", items: { type: "object", properties: {
-      text, rests: ids((e) => e.what !== "business"), matters: text, limits: text, settle: text, ask: text,
+      text, rests: ids((e) => e.what !== "business"), matters: text, limits: text, settle: text, ask: text, about: { enum: AREA_IDS },
       where: { type: "array", items: { enum: Object.keys(SOURCES) } },
       for: shows, against: shows, accepted: ids((e) => e.known === "said by the founder"),
-    }, required: ["text", "rests", "matters", "for", "against", "limits", "settle", "ask", "where", "accepted"] } } },
-    choice: { why: text, against: text, options: { type: "array", items: { type: "object", properties: { text, means: text, evidence: { type: "array", items: { enum: (job.evidence ?? []).map((e) => e.id) } } }, required: ["text", "means", "evidence"] } } },
+    }, required: ["text", "rests", "matters", "for", "against", "limits", "settle", "ask", "about", "where", "accepted"] } } },
+    choice: { why: text, against: text, options: { type: "array", items: { type: "object", properties: { text, means: text, line: text, wont: text, evidence: { type: "array", items: { enum: (job.evidence ?? []).map((e) => e.id) } } }, required: ["text", "means", "line", "wont", "evidence"] } } },
   }[job.task];
   return {
     type: "object",
@@ -202,7 +204,7 @@ export function validate(job: Job, raw: RawAnswer): Answer {
   }
   if (job.task === "choice") {
     const known = new Map((job.evidence ?? []).map((e) => [e.id, e]));
-    const read = (raw.options ?? []).map((o) => ({ text: String(o.text ?? "").trim(), means: String(o.means ?? "").trim().slice(0, 300), evidence: [...new Set(o.evidence ?? [])].filter((id) => known.has(id)) }));
+    const read = (raw.options ?? []).map((o) => ({ text: String(o.text ?? "").trim(), means: String(o.means ?? "").trim().slice(0, 300), line: String(o.line || o.text || "").trim().slice(0, 200), wont: String(o.wont ?? "").trim().slice(0, 200), evidence: [...new Set(o.evidence ?? [])].filter((id) => known.has(id)) }));
     // A direction needs something of its own that is more than a guess.
     const options = read.filter((o) => o.text && o.text.length <= 100 && o.means && o.evidence.some((id) => known.get(id)!.known !== "guess" && !read.some((other) => other !== o && other.evidence.includes(id))));
     // Two lines of the strategy side by side are a plan, not a conflict.
@@ -219,7 +221,7 @@ export function validate(job: Job, raw: RawAnswer): Answer {
     // A finding that speaks for both sides says nothing.
     const only = (list: Shown[] | undefined, other: Shown[] | undefined) => findings(list?.filter((s) => !other?.some((o) => o.id === s.id)));
     const bets = (raw.bets ?? []).map((b): FoundBet => ({
-      text: short(b.text), rests: those(b.rests, (e) => e.what !== "business"), matters: short(b.matters), limits: short(b.limits), settle: short(b.settle), ask: short(b.ask),
+      text: short(b.text), rests: those(b.rests, (e) => e.what !== "business"), matters: short(b.matters), limits: short(b.limits), settle: short(b.settle), ask: short(b.ask), about: b.about && AREA_IDS.includes(b.about) ? b.about : "traction",
       where: (b.where ?? []).filter((w) => w in SOURCES), for: only(b.for, b.against), against: only(b.against, b.for), accepted: those(b.accepted, (e) => e.known === "said by the founder"),
     })).filter((b) => b.text && b.matters && b.rests.length).slice(0, 3);
     return raw.verdict === "bets" && bets.length ? { verdict: "bets", line: null, against: "", bets } : { verdict: "none", line: null, against: "" };
@@ -236,9 +238,11 @@ export function validate(job: Job, raw: RawAnswer): Answer {
   return { verdict: raw.verdict, line: line.id, against, why, ...(job.task === "fit" && { who }) };
 }
 
+const byId = (lines: Line[]) => [...lines].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
 const fitLines = (s: Strategy): JobLine[] => [
   { id: s.mission.id, kind: "mission", text: s.mission.text },
-  ...s.choices.map((c): JobLine => ({ id: c.id, kind: "choice", text: c.text })),
+  // Moving a choice up changes what comes first, not what the work is checked against.
+  ...byId(s.choices).map((c): JobLine => ({ id: c.id, kind: "choice", text: c.text })),
   ...s.wontDo.map((w): JobLine => ({ id: w.id, kind: "wont", text: w.text })),
 ];
 
@@ -319,20 +323,22 @@ export const isChosen = (line: Line, s: Strategy) => s.confirmed || line.source.
 export const inWords = (date: string) => new Date(`${date}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 /** Everything an open choice can rest on, and where each piece comes from in the founder's words. Null while the work isn't judged yet. */
-function known(store: Store, whole = false): { evidence: Evidence[]; from: Map<string, string> } | null {
+export function known(store: Store, whole = false): { evidence: Evidence[]; from: Map<string, string> } | null {
   const s = store.current();
   if (!s || !store.changes().length) return null;
   const from = new Map<string, string>();
   const evidence: Evidence[] = [];
   const add = (e: Evidence, source: string) => { evidence.push(e); from.set(e.id, source); };
-  for (const line of whole ? linesOf(s) : [s.mission, ...s.choices, ...s.wontDo]) {
+  // Moving a choice up leaves what is known as it is, so nothing has to be worked out again.
+  const plan = { ...s, choices: byId(s.choices) };
+  for (const line of whole ? linesOf(plan) : [s.mission, ...plan.choices, ...s.wontDo]) {
     const { source } = line;
     add({ id: line.id, what: "strategy", about: TERMS[termOf(line.id)].name, text: line.text, known: isChosen(line, s) ? "chosen" : "guess" },
       `Your strategy, ${source.kind === "written" ? `from ${source.file}` : isChosen(line, s) ? "chosen by you" : "a guess from past work"}`);
   }
   const said = ({ how }: Fact) => (how.kind === "observed" ? `Seen in ${sourceName(how.from, how.where)}, ${inWords(how.date)}` : how.kind === "stated" ? `Said by you, ${inWords(how.date)}` : `A guess from ${how.from}`);
   for (const area of store.context()?.areas ?? []) for (const fact of area.facts) {
-    add({ id: `${area.about}.${fact.id}`, what: "business", about: AREAS[area.about].name, text: fact.text, known: { observed: "seen", stated: "said by the founder", inferred: "guess" }[fact.how.kind] as Evidence["known"], date: fact.how.date }, said(fact));
+    add({ id: `${area.about}.${fact.id}`, what: "business", about: AREAS[area.about].name, text: fact.how.kind === "stated" && fact.how.asked ? `${fact.how.asked} ${fact.text}` : fact.text, known: { observed: "seen", stated: "said by the founder", inferred: "guess" }[fact.how.kind] as Evidence["known"], date: fact.how.date }, said(fact));
   }
   const answers = store.answers();
   const marks = store.marks();
@@ -370,7 +376,7 @@ export function openChoice(store: Store): OpenChoice | null {
   const all = known(store);
   const answer = s && all ? store.answers()[choiceKey(s, all.evidence)]?.[1] : null;
   if (!all || answer?.verdict !== "open") return null;
-  return { question: answer.why!, against: answer.against, options: answer.options!.map((o) => ({ text: o.text, means: o.means, evidence: all.evidence.filter((e) => o.evidence.includes(e.id)).map((e) => ({ text: e.text, from: all.from.get(e.id)! })) })) };
+  return { question: answer.why!, against: answer.against, options: answer.options!.map((o) => ({ text: o.text, means: o.means, line: o.line, wont: o.wont, evidence: all.evidence.filter((e) => o.evidence.includes(e.id)).map((e) => ({ text: e.text, from: all.from.get(e.id)! })) })) };
 }
 
 const betsKey = (s: Strategy, evidence: Evidence[], sources: SourceTried[]) => hash([INSTRUCTIONS.bets, ASK.bets, s.company, s.challenge?.text ?? "", evidence, sources]);
@@ -420,7 +426,7 @@ export function bets(store: Store): Bet[] {
       return { state: "unknown", why: `${where.length ? `It could show in ${name(where)}, but that wasn’t read` : "No business source was read"}. That says nothing about whether it is true.` };
     })();
     const accepted = b.accepted[0];
-    return { text: b.text, matters: b.matters, limits: b.limits, settle: b.settle, ask: b.ask, state, why, rests: b.rests.map((id) => at.get(id)!.text), for: b.for.map((e) => shown(e.id)), against: b.against.map((e) => shown(e.id)), accepted: accepted ? shown(accepted) : null };
+    return { text: b.text, matters: b.matters, limits: b.limits, settle: b.settle, ask: b.ask, about: b.about, state, why, rests: b.rests.map((id) => at.get(id)!.text), for: b.for.map((e) => shown(e.id)), against: b.against.map((e) => shown(e.id)), accepted: accepted ? shown(accepted) : null };
   });
 }
 

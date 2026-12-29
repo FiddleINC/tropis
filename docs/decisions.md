@@ -69,11 +69,16 @@
 | An open choice is shown only if code finds two or three directions that each have evidence of their own, beyond a guess, and at least one piece comes from outside the strategy | The AI would otherwise find a dilemma everywhere, or invent an alternative. |
 | It is worked out in one run, not three | It is a question with its evidence next to it, not a verdict, and it never changes an answer about the work. |
 | It is worked out again when the evidence changes, also when the founder corrects a finding or confirms the strategy. The work isn't judged again | A question about facts that have changed would mislead. It costs one short run. |
-| It can't be answered on the page before step 11 | The interview there takes the answer, dates it and asks what follows from it. |
 | The AI finds the assumptions and their evidence, and code says how well each is backed | The AI could otherwise call a hope proven. The same evidence always gives the same answer. |
 | Only something people did can back an assumption. What they said, what the founder is sure of and what was shipped can't | Interest is cheap. Paying, using and coming back are not. |
 | "Couldn't be checked" and "Not tested yet" are kept apart by whether the place that could show it was read | Missing access is a gap in what Tropis knows, not in the business. |
 | At most three assumptions, in one run, and only ones a strategy line or finished work rests on | More would be a list of worries. Whether one run is steady enough is tested in step 18. |
+| The interview comes before the advice, one question at a time and at most five in a review. Code picks the next one: the customer, then the open choice, then what the plan rests on, then other gaps | The order follows what an answer can turn around. More than five is a form. The five is a guess to check on real founders. |
+| After each answer the open choice and the assumptions are worked out again, and the work isn't | That is what makes it adapt. It costs two short runs an answer. |
+| A question counts as asked if it rests on mostly the same things as an earlier one, whatever its words. It comes back only with something nobody knew then | The AI words the same question differently each time, and being asked twice is the fastest way to lose a founder. |
+| An answer never changes the strategy. If it settles a choice, Tropis drafts the line, and a yes puts it first in the list | Only the founder changes the strategy. |
+| The sixth and last MCP tool passes on an answer given in the chat | The founder can stay where they are. It can't accept the drafted change for them. |
+| Moving a choice up makes no new version and judges nothing again | The work is checked against the same lines, in whatever order they stand. |
 | A line is pointed out only when two of three runs say so and give a reason | One run alone would nag. |
 | A draft the owner uses isn't criticised again, and "Keep mine" holds until the words change | Otherwise it never ends. |
 | The old free vision sentence of a saved strategy becomes the big goal | Nothing is lost, and the wording check says so if it isn't one. |

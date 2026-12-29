@@ -6,7 +6,7 @@ import * as z from "zod/v4";
 import { AREA_IDS, clean, isBusiness, merge, sourceName } from "./context.ts";
 import { TERMS } from "./definitions.ts";
 import { cover, periodOf, type Period } from "./period.ts";
-import type { Answer, AreaId, Change, Context, Draft, FitVerdict, Line, NewChange, NewContext, Plan, Review, Saved, Scope, Source, Spent, Strategy, Vision } from "./types.ts";
+import type { Answer, Asked, AreaId, Change, Context, Draft, FitVerdict, Line, NewChange, NewContext, Plan, Review, Saved, Scope, Source, Spent, Strategy, Vision } from "./types.ts";
 
 export type Mark = "right" | FitVerdict;
 
@@ -49,6 +49,7 @@ const READABLE = z.looseObject({
   }).nullish(),
   choice: z.looseObject({ question: z.string(), against: z.string(), options: z.array(z.looseObject({ text: z.string(), means: z.string(), evidence: z.array(z.looseObject({ text: z.string(), from: z.string() })) })) }).nullish(),
   bets: z.array(z.looseObject({ text: z.string(), state: z.string(), why: z.string(), matters: z.string(), limits: z.string(), settle: z.string(), rests: z.array(z.string()), for: z.array(z.looseObject({ text: z.string(), from: z.string() })), against: z.array(z.looseObject({ text: z.string(), from: z.string() })), accepted: z.looseObject({ text: z.string(), from: z.string() }).nullable() })).optional(),
+  interview: z.array(z.looseObject({ question: z.string(), answer: z.string().nullable() })).optional(),
   spent: z.looseObject({ runs: z.number(), seconds: z.number(), tokens: z.number() }).nullish(),
   strategy: z.looseObject({
     company: z.string(), confirmed: z.boolean(), version: z.number(), date: z.string(),
@@ -61,6 +62,8 @@ const READABLE = z.looseObject({
     runs: z.array(z.looseObject({ verdict: z.union([answer, z.literal("uncovered")]), why: z.string(), who: z.string(), line: z.string().nullable(), against: z.string() })),
   })).min(1),
 });
+/** Whether two lines say the same, apart from capitals and the full stop. */
+export const sameLine = (a: string, b: string) => flat(a).replace(/\.$/, "") === flat(b).replace(/\.$/, "");
 const flat = (text: string) => text.replace(/[*_`>#]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 export const linesOf = (s: Strategy): Line[] => [...s.values, s.mission, ...(s.goal ? [s.goal] : []), ...(s.challenge ? [s.challenge] : []), ...s.choices, ...s.wontDo, ...(s.number ? [s.number] : [])];
@@ -227,7 +230,12 @@ export class Store {
   /** Puts back the vision and strategy as they were before the owner's last change on the page. */
   undo() {
     const before = this.saved("strategy.undo.json");
-    if (before) this.save(before);
+    if (!before) return;
+    this.save(before);
+    // An answer that is taken out of the strategy again waits for the founder once more.
+    const back = (a: Asked) => a.draft?.state === "used" && a.draft.before === hash(before);
+    const asked = this.interview();
+    if (asked.some(back)) this.write("interview.json", asked.map((a) => (back(a) ? { ...a, draft: { choice: a.draft!.choice, wont: a.draft!.wont, state: "open" } } : a)));
   }
 
   confirm() {
@@ -264,7 +272,7 @@ export class Store {
     }
     const vision = all.vision.at(-1)!;
     const plan = all.strategy.at(-1)!;
-    const list = id.startsWith("w") ? plan.wontDo : id.startsWith("v") ? vision.values : id === "c+" ? plan.choices : null;
+    const list = id.startsWith("w") ? plan.wontDo : id.startsWith("v") ? vision.values : id.startsWith("c") ? plan.choices : null;
     if (list && id.endsWith("+")) {
       if (list === vision.values && list.length >= 5) throw new Error("A company has at most five core values. Remove one first.");
       if (list === plan.choices && list.length >= 5) throw new Error("A strategy has at most five choices. Change one of them instead.");
@@ -309,6 +317,70 @@ export class Store {
   /** The owner likes a line as it is. That holds until its words change. */
   private kept(): string[] { return this.read<string[]>("kept.json", []); }
   isKept(line: Line) { return this.kept().includes(keptKey(line)); }
+  /** The founder says yes to what their answer means for the strategy. Both lines are one step, so one Undo takes them back. */
+  adopt(id: string, use: boolean) {
+    const asked = this.interview().find((a) => a.id === id && a.draft?.state === "open");
+    const before = this.saved();
+    if (!asked?.draft || !before) throw new Error("This has changed. Reload the page.");
+    if (use) {
+      const { choice, wont } = asked.draft;
+      const source: Source = { kind: "answered", quote: asked.answer! };
+      const there = this.current()!.choices.find((c) => sameLine(c.text, choice));
+      const dated = { fromToday: true, reason: `You were asked: ${asked.question} You said: ${asked.answer}` };
+      if (!there) this.editLine("c+", choice, dated, source);
+      if (wont && !this.current()!.wontDo.some((w) => sameLine(w.text, wont))) this.editLine("w+", wont, there ? dated : { fromToday: false }, source);
+      // They said this comes first, so it does.
+      const all = this.saved()!;
+      const { choices } = all.strategy.at(-1)!;
+      const [first] = choices.splice(there ? choices.findIndex((c) => c.id === there.id) : -1, 1);
+      // A guess they have now said themselves is no guess any more.
+      if (first.source.kind === "guessed") first.source = source;
+      choices.unshift(first);
+      this.save(all, before);
+    }
+    this.write("interview.json", this.interview().map((a) => (a === asked || a.id === id ? { ...a, draft: { ...a.draft!, state: use ? "used" : "dropped", ...(use && { before: hash(before) }) } } : a)));
+  }
+
+  /** One place up. The first choice is the one that matters most. */
+  moveChoice(id: string) {
+    const before = this.saved();
+    const all = structuredClone(before);
+    const choices = all?.strategy.at(-1)!.choices ?? [];
+    const at = choices.findIndex((c) => c.id === id);
+    if (!all || at < 1) throw new Error("This choice can't move up.");
+    [choices[at - 1], choices[at]] = [choices[at], choices[at - 1]];
+    this.save(all, before!);
+  }
+
+  /** Every question of the interview the founder dealt with, oldest first. */
+  interview(): Asked[] { return this.read<Asked[]>("interview.json", []); }
+
+  answerAsk(asked: Asked, own: boolean, replaces: string[] = []) {
+    const before = this.context();
+    if (!before) throw new Error("There is nothing to answer yet.");
+    this.write("interview.undo.json", { interview: this.interview(), contexts: this.contexts() });
+    if (asked.answer !== null) {
+      const next = structuredClone(before);
+      next.date = [next.date, asked.date].sort()[1];
+      let area = next.areas.find((a) => a.about === asked.about);
+      if (!area) next.areas.push((area = { about: asked.about, facts: [] }));
+      const n = Math.max(0, ...area.facts.map((f) => Number(f.id.slice(1)))) + 1;
+      area.facts.push({ id: `f${n}`, text: asked.answer, how: { kind: "stated", date: asked.date, quote: "", ...(own && { own: true as const }), asked: asked.question } });
+      delete area.question;
+      this.keepContext(next);
+      rmSync(join(this.dir, "context.undo.json"), { force: true });
+    }
+    // A question that was left open and is answered now is one entry, not two.
+    this.write("interview.json", [...this.interview().filter((a) => a.id !== asked.id).map((a) => (replaces.includes(a.id) ? { ...a, draft: { ...a.draft!, state: "dropped" } } : a)), asked]);
+  }
+  undoAsk() {
+    const before = this.read<{ interview: Asked[]; contexts: Context[] } | null>("interview.undo.json", null);
+    if (!before) throw new Error("There is nothing to undo.");
+    this.write("interview.json", before.interview);
+    this.write("context.json", before.contexts);
+    rmSync(join(this.dir, "interview.undo.json"));
+  }
+
   keepLine(id: string, keep: boolean) {
     const strategy = this.current();
     const line = strategy && linesOf(strategy).find((l) => l.id === id);
@@ -335,6 +407,7 @@ export class Store {
     this.keepContext(next);
     // Undo belongs to the picture the founder was looking at.
     rmSync(join(this.dir, "context.undo.json"), { force: true });
+    rmSync(join(this.dir, "interview.undo.json"), { force: true });
     return next;
   }
 
@@ -362,6 +435,7 @@ export class Store {
     if (area.facts.length) delete area.question;
     if (about === "buyer" && !area.facts.length) next.payer = "unknown";
     this.write("context.undo.json", before);
+    rmSync(join(this.dir, "interview.undo.json"), { force: true });
     this.keepContext(next);
   }
 
@@ -466,7 +540,7 @@ export class Store {
    * Keeps a finished review. On its own day a review still follows the owner's corrections.
    * After that its file is never written again: a different outcome of the same work becomes a new, dated review.
    */
-  keepReview(found: Pick<Review, "strategy" | "findings" | "questions" | "context" | "scope" | "spent" | "choice" | "bets">, on?: string) {
+  keepReview(found: Pick<Review, "strategy" | "findings" | "questions" | "context" | "scope" | "spent" | "choice" | "bets" | "interview">, on?: string) {
     const run = this.run();
     const last = this.reviews().all.findLast((r) => r.run === run);
     const days = found.findings.map((f) => f.date).sort();
@@ -477,7 +551,7 @@ export class Store {
     const date = last && last.date > now ? last.date : now;
     const review: Review = { format: 1, date, run, period: { from: days[0], to: days.at(-1)! }, ...found, questions: [...new Set([...(last?.questions ?? []), ...found.questions])] };
     // What is learned about the business on a later day belongs to the next review, not to this work.
-    const said = ({ strategy, findings, questions, context, choice, bets }: typeof found) => JSON.stringify([strategy, findings, questions, choice ?? null, bets ?? [], last?.date === date ? context : null]);
+    const said = ({ strategy, findings, questions, context, choice, bets, interview }: typeof found) => JSON.stringify([strategy, findings, questions, choice ?? null, bets ?? [], interview ?? [], last?.date === date ? context : null]);
     if (last && said(last) === said(review)) return;
     mkdirSync(join(this.dir, "reviews"), { recursive: true });
     let id = last?.date === date ? last.id : date;
