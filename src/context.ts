@@ -30,8 +30,9 @@ export const isOld = (date: string, on: string) => Date.parse(on) - Date.parse(d
 
 const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
 const PHONE = /(?:\+|\b0)\d[\d ().\/-]{6,}\d/g;
+const AMERICAN = /(?:\(\d{3}\) ?|\b\d{3}[ .-])\d{3}[ .-]\d{4}\b/;
 /** Dates and amounts have digits too, so only what is dialled counts. */
-const hasContact = (text: string) => EMAIL.test(text) || (text.match(PHONE) ?? []).some((n) => !/\d{4}-\d{2}-\d{2}/.test(n) && n.replace(/\D/g, "").length >= 9);
+const hasContact = (text: string) => EMAIL.test(text) || AMERICAN.test(text) || (text.match(PHONE) ?? []).some((n) => !/\d{4}-\d{2}-\d{2}/.test(n) && n.replace(/\D/g, "").length >= 9);
 
 /** Checks and tidies what the agent found. `verify` makes sure words quoted from a file are in it. */
 export function clean(input: NewContext, date: string, verify: (name: string, file: string, quote: string) => void): Omit<Context, "corrected"> {
@@ -93,8 +94,9 @@ export function merge(before: Context | null, now: Omit<Context, "corrected">): 
     const old = before?.areas.find((a) => a.about === about);
     const sent = now.areas.find((a) => a.about === about);
     if (!sent) return old ? [old] : [];
-    const facts = sent.facts.filter((f) => !corrected.some((c) => c.about === about && same(c.text, f.text)));
-    const stay = (old?.facts ?? []).filter((f) => ((f.how.kind === "stated" && f.how.own) || lost(f)) && !facts.some((n) => same(n.text, f.text)));
+    const own = (old?.facts ?? []).filter((f) => f.how.kind === "stated" && f.how.own);
+    const facts = sent.facts.filter((f) => !corrected.some((c) => c.about === about && same(c.text, f.text)) && !own.some((o) => same(o.text, f.text)));
+    const stay = (old?.facts ?? []).filter((f) => own.includes(f) || (lost(f) && !facts.some((n) => same(n.text, f.text))));
     const all = [...facts, ...stay].map((f, i) => ({ ...f, id: `f${i + 1}` }));
     const { conflict, question } = sent;
     return [{ about, facts: all, ...(conflict && all.length > 1 && { conflict }), ...(question && !all.length && { question }) }];
