@@ -21,7 +21,7 @@ export interface Job {
   /** Where the evidence was looked for, and whether it could be read. */
   sources?: SourceTried[];
 }
-export interface Evidence { id: string; what: "strategy" | "work" | "business"; text: string; known: "chosen" | "guess" | "seen" | "said by the founder"; about?: string; date?: string; who?: string; outcome?: string }
+export interface Evidence { id: string; what: "strategy" | "work" | "business"; text: string; known: "chosen" | "guess" | "seen" | "said by the founder"; about?: string; date?: string; who?: string; outcome?: string; facts?: string }
 export interface RawAnswer { item: string; verdict: Verdict; line?: string | null; quote?: string; against?: string; why?: string; who?: string; better?: string; changes?: string[]; options?: { text?: string; means?: string; evidence?: string[] }[]; bets?: Partial<FoundBet>[] }
 /** Answers, and how many tokens they took if that is known. */
 export type Runner = (job: Job) => Promise<RawAnswer[] & { tokens?: number }>;
@@ -341,7 +341,7 @@ function known(store: Store): { evidence: Evidence[]; from: Map<string, string> 
     // Work that only keeps things running says nothing about a direction.
     const said = ownerSays(marks[markKey(change, by)], decision.verdict as FitVerdict);
     if ((said && said !== "right" ? said : decision.verdict) === "upkeep") continue;
-    add({ id: change.id, what: "work", text: change.title, known: "seen", date: change.date, ...(decision.who && { who: decision.who }), outcome: decision.why }, `${change.outside ? `Work seen in ${change.outside}` : "Finished work"}, ${inWords(change.date)}`);
+    add({ id: change.id, what: "work", text: change.title, known: "seen", date: change.date, ...(decision.who && { who: decision.who }), outcome: decision.why, facts: change.facts }, `${change.outside ? `Work seen in ${change.outside}` : "Finished work"}, ${inWords(change.date)}`);
   }
   return { evidence, from };
 }
