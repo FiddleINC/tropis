@@ -354,7 +354,7 @@ export class Store {
   /** Every question of the interview the founder dealt with, oldest first. */
   interview(): Asked[] { return this.read<Asked[]>("interview.json", []); }
 
-  answerAsk(asked: Asked, own: boolean) {
+  answerAsk(asked: Asked, own: boolean, replaces: string[] = []) {
     const before = this.context();
     if (!before) throw new Error("There is nothing to answer yet.");
     this.write("interview.undo.json", { interview: this.interview(), contexts: this.contexts() });
@@ -370,7 +370,7 @@ export class Store {
       rmSync(join(this.dir, "context.undo.json"), { force: true });
     }
     // A question that was left open and is answered now is one entry, not two.
-    this.write("interview.json", [...this.interview().filter((a) => a.id !== asked.id), asked]);
+    this.write("interview.json", [...this.interview().filter((a) => a.id !== asked.id).map((a) => (replaces.includes(a.id) ? { ...a, draft: { ...a.draft!, state: "dropped" } } : a)), asked]);
   }
   undoAsk() {
     const before = this.read<{ interview: Asked[]; contexts: Context[] } | null>("interview.undo.json", null);

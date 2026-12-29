@@ -204,3 +204,37 @@ test("an answer the strategy already holds moves that choice to the front instea
   assert.equal(store.current()!.choices[0].text, "Make the first invoice effortless");
   assert.equal(view(store).strategyDraft?.id, ask.id, "after Undo it waits for a yes again");
 });
+
+test("a skipped question about the main number isn't asked again at once", async () => {
+  const { store, look } = start(context([seen(WHO)]), { bets: (job) => { const said = bet(job); return { ...said, bets: said.bets!.map((b) => ({ ...b, rests: ["n"] })) }; } });
+  await look();
+  const ask = nextAsk(store)!;
+  assert.equal(ask.kind, "bet");
+  reply(store, ask.id, null, true);
+  assert.notEqual(nextAsk(store)?.question, ask.question);
+  assert.deepEqual(unanswered(store).map((a) => a.question), [ask.question]);
+});
+
+test("a new answer to a choice that came back replaces the draft of the old one", async () => {
+  const TEAMS = "4 agencies asked for shared accounts";
+  const reopened = (job: Job): Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } => {
+    const said = choice()({ ...job, evidence: job.evidence!.filter((e) => e.known !== "said by the founder") });
+    const more = pick(job, TEAMS);
+    if (answered(job, "Agencies first") && !more.length) return { verdict: "none" };
+    if (answered(job, "Freelancers first")) return { verdict: "none" };
+    return { ...said, options: said.options!.map((o) => (o.text === "Agencies first" ? { ...o, evidence: [...o.evidence!, ...more] } : o)) };
+  };
+  const { store, look } = start(context([seen(WHO), seen(AGENCIES)]), { choice: reopened });
+  await look();
+  reply(store, nextAsk(store)!.id, "Agencies first", true);
+  await look();
+  store.saveContext(context([seen(WHO), seen(AGENCIES), seen(TEAMS)]), "2099-01-05");
+  await look();
+  const again = nextAsk(store)!;
+  assert.equal(again.kind, "choice");
+  reply(store, again.id, "Freelancers first", true);
+  assert.equal(view(store).strategyDraft?.choice, "Serve freelancers first");
+  store.adopt(again.id, false);
+  assert.equal(view(store).strategyDraft, null, "the old answer is not offered again");
+  assert.equal(store.interview().filter((a) => a.kind === "choice").length, 2, "both answers stay in the record");
+});

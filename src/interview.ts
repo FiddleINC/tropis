@@ -21,6 +21,9 @@ export const MOST = 5;
 /** Subjects whose answer could change what Tropis advises. The rest can stay unknown. */
 const MATTERS: AreaId[] = ["buyer", "stage", "traction", "alternatives", "goals"];
 
+/** Two questions about the same thing, whatever their words. */
+const alike = (a: Asked, ask: Ask) => ask.topics.filter((t) => a.topics.includes(t)).length * 2 > ask.topics.length;
+
 /**
  * Whether the founder has dealt with this before. The AI words a question differently each time, so what it rests on counts.
  * It may come back only when it rests on something nobody knew then.
@@ -29,8 +32,7 @@ function before(store: Store, ask: Ask): Asked | undefined {
   return store.interview().findLast((a) => {
     if (a.kind !== ask.kind) return false;
     if (flat(a.question) === flat(ask.question)) return !ask.topics.some((t) => !a.knew.includes(t));
-    const shared = ask.topics.filter((t) => a.topics.includes(t)).length;
-    return shared * 2 > ask.topics.length && !ask.topics.some((t) => !a.knew.includes(t));
+    return alike(a, ask) && !ask.topics.some((t) => !a.knew.includes(t));
   });
 }
 
@@ -83,8 +85,10 @@ export function reply(store: Store, id: string, answer: string | null, own: bool
   const picked = ask.options.find((o) => said !== null && flat(o.text) === flat(said));
   // Their own words can stand as a choice too, if they are short enough to be one.
   const draft = ask.kind === "choice" && said ? (picked ? { choice: picked.line, wont: picked.wont } : said.length <= 120 ? { choice: said, wont: "" } : undefined) : undefined;
+  // Their latest word on a choice counts, so a draft from an earlier answer no longer waits.
+  const old = draft ? store.interview().filter((a) => a.id !== ask.id && a.draft?.state === "open" && alike(a, ask)).map((a) => a.id) : [];
   store.answerAsk({
     id: ask.id, run: store.run(), date: on, kind: ask.kind, about: ask.about, question: ask.question, why: ask.why, answer: said,
-    topics: ask.topics, knew: known(store)!.evidence.map((e) => e.text), ...(draft && { draft: { ...draft, state: "open" as const } }),
-  }, own);
+    topics: ask.topics, knew: known(store, true)!.evidence.map((e) => e.text), ...(draft && { draft: { ...draft, state: "open" as const } }),
+  }, own, old);
 }
