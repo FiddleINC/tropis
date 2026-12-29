@@ -185,3 +185,28 @@ test("if the founder said nobody pays that way, a repeated finding leaves who pa
   assert.equal(store.context()!.payer, "unknown");
   assert.deepEqual(area(store, "buyer").facts, []);
 });
+
+test("a web address without https is understood", () => {
+  const store = open();
+  store.saveContext(input([], { sources: [{ type: "website", where: "example.com/pricing?ref=1", read: true }] }), DAY);
+  assert.equal(store.context()!.sources[0].where, "https://example.com/pricing");
+  assert.throws(() => store.saveContext(input([], { sources: [{ type: "website", where: "our site", read: true }] }), DAY), /not a web address/);
+  store.saveDraft({ ...draft(), mission: { text: "So people get paid", source: { kind: "web", url: "example.com/about?key=1", quote: "get paid" } } });
+  assert.deepEqual(store.current()!.mission.source, { kind: "web", url: "https://example.com/about", quote: "get paid" });
+});
+
+test("everything wrong with a save is said at once", () => {
+  const store = open();
+  const quote = (quote: string): NewFact => ({ text: "Something", how: { kind: "observed", from: "file", where: "README.md", date: DAY, quote } });
+  assert.throws(() => store.saveContext(input([{ about: "customer", facts: [quote("not there")] }, { about: "buyer", facts: [crm("Nurses", "2027-01-01")] }], { sources: [{ type: "website", where: "our site", read: true }] }), DAY), /README\.md[^]*future[^]*not a web address/);
+  assert.equal(store.context(), null);
+  const bad = { kind: "written" as const, file: "README.md", quote: "not there" };
+  assert.throws(() => store.saveDraft({ ...draft(), mission: { text: "A", source: bad }, choices: [{ text: "B", source: bad }] }), /Mission[^]*Choice 1/);
+});
+
+test("bank accounts and links that hold a key are refused", () => {
+  const store = open();
+  const save = (text: string) => store.saveContext(input([{ about: "stage", facts: [crm(text)] }]), DAY);
+  for (const text of ["Paid to DE89 3704 0044 0532 0130 00 each month", "Paid to GB29NWBK60161331926819", "See https://example.com/list?access_token=a1b2c3d4e5", "See https://me:pass123@example.com/list", "The key is sk-live-abcdefghij123456"]) assert.throws(() => save(text), /bank account|key/, text);
+  for (const text of ["See https://example.com/list?page=2", "Order NL12 ABCD 2026 has 40 lines", "ISO 9001 2015 was renewed"]) save(text);
+});

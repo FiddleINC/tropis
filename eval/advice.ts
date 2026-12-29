@@ -1,4 +1,4 @@
-// node eval/advice.ts [times]    asks your own Claude Code for the open choice and the assumptions of ten made-up companies, about 60 short runs
+// node eval/advice.ts [times]    asks your own Claude Code for the open choice and the assumptions of ten made-up companies, about 150 short runs
 // Every company is made up. The labels say what a careful adviser should answer, and were written before the first run.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -97,7 +97,7 @@ const companies: Company[] = [
 
 const claude = claudeRunner();
 /** Only the open choice and the assumptions are tried here. The rest is filled in. */
-const runner = (c: Company): Runner => async (job) => (job.task === "choice" || job.task === "bets" ? claude(job) : job.items.map((i) => ({
+const runner = (c: Company): Runner => async (job) => (job.task === "choice" || job.task === "bets" || job.task === "proof" ? claude(job) : job.items.map((i) => ({
   item: i.id, verdict: job.task === "fit" ? "uncovered" as const : job.task === "gap" ? "nothing" as const : job.task === "words" ? "meets" as const : "cant_tell" as const,
   why: `${i.title}.`, who: c.work.find(([title]) => title === i.title)?.[1] ?? "",
 })));

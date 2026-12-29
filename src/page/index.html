@@ -49,7 +49,7 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{border-top:1px solid var(--line)}
 dl{display:grid;gap:4px 16px;margin:0 0 14px;font-size:15px}dt{color:var(--mut)}dd{margin:0 0 8px}@media(min-width:620px){dl{grid-template-columns:9em minmax(0,1fr)}dd{margin:0 0 4px}}
 .subject{padding:18px 0;display:grid;gap:6px 24px}.subject>.mut{margin:0}.subject ul{margin:0}.fact{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:flex-start;justify-content:space-between}.fact>div{flex:1 1 260px}.fact .src{margin-top:4px}.fact button{padding-top:3px;min-height:44px;margin-top:-8px}li.fact{padding:14px 0}li.fact:first-child{padding-top:0}li.fact:last-child{padding-bottom:0}.clash{background:var(--field);border-radius:18px;padding:14px 18px;margin-top:14px}.clash .name{font-size:16px}
 @media(min-width:760px){.subject{grid-template-columns:13em minmax(0,1fr)}}
-.need{margin:clamp(28px,4.5vw,52px) 0 0}h1.ask{margin-top:6px;margin-bottom:20px}
+.partial{margin:0 0 clamp(20px,3vw,34px);max-width:42em}.need{margin:clamp(28px,4.5vw,52px) 0 0}h1.ask{margin-top:6px;margin-bottom:20px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--on);border-radius:26px;padding:4px 10px 4px 22px;display:flex;gap:14px;align-items:center}#toast button{background:none;color:inherit;text-decoration:underline}
 @media(max-width:480px){nav{width:100%}nav button{flex:1}}
 </style></head><body><div class="wrap">
@@ -372,7 +372,7 @@ function scopeCard() {
     ["Period", [`${day(s.from)} to ${day(s.to)}. `, s.first ? "A first review goes back three months, or to the start of the project." : "It starts where the last review stopped."]],
     ["Releases", [names.length ? and(names.length > 8 ? [...names.slice(0, 7), `${names.length - 7} more`] : names) + "." : s.marks ? "None in this time." : "This project doesn’t mark its releases, so some of this may not have reached customers.",
       s.leftOut.map((l) => h("div", null, `${l.release} is left out: ${l.why}`)), late ? h("div", null, `${count(late, "change isn’t", "changes aren’t")} in a release yet.`) : null]],
-    ["Commits", s.history === "none" ? "There is no Git history here, so this rests on what your coding agent found." : [`Your coding agent grouped ${count(s.commits - s.ungrouped, "commit", "commits")} into these changes.`, s.ungrouped ? ` ${count(s.ungrouped, "other is", "others are")} in none of them.` : "", s.history === "cut" ? " This copy of the project holds only the latest part of its history, so older work may be missing." : ""]],
+    ["Commits", s.history === "none" ? "There is no Git history here, so this rests on what your coding agent found." : [`Your coding agent grouped ${count(s.commits - s.ungrouped, "commit", "commits")} into these changes.`, s.ungrouped ? ` ${count(s.ungrouped, "other is", "others are")} in none of them.` : "", s.rest ? ` Your coding agent says about them: ${s.rest}` : "", s.history === "cut" ? " This copy of the project holds only the latest part of its history, so older work may be missing." : ""]],
     s.outside ? ["Outside the code", [s.outside.changes ? `${count(s.outside.changes, "change was", "changes were")} seen in your business tools and documents.` : s.outside.read.length ? `Nothing was found in ${and(s.outside.read)}.` : "Nothing was looked at.", s.outside.unread.length ? ` ${and(s.outside.unread).replace(/^y/, "Y")} couldn’t be read, so there may be more.` : ""]] : null,
     S.spent ? ["What it took", `${count(S.spent.runs, "short Claude run", "short Claude runs")} and ${S.spent.seconds < 90 ? count(S.spent.seconds, "second", "seconds") : Math.round(S.spent.seconds / 60) + " minutes"}${S.spent.tokens ? `, about ${(Math.round(S.spent.tokens / 1000) * 1000).toLocaleString("en-GB")} tokens` : ""}.`] : null,
   ].filter(Boolean);
@@ -427,6 +427,7 @@ function workView() {
   return [
     S.past ? pastBar() : null,
     h("h1", null, headline()),
+    S.partial ? h("p", { class: "partial" }, S.partial) : null,
     h("div", { class: "grid" },
       S.past && S.past.asked.length ? h("div", { class: "card" }, h("h3", null, "What Tropis asked"), S.past.asked.map((q) => h("div", { class: "past" }, h("p", { class: "name" }, q.question), q.answer ? h("p", { class: "mut" }, `You said: ${q.answer}`) : null))) : null,
       S.problem ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "The check stopped"), h("p", null, S.problem), h("div", { class: "row foot" }, button("Try again", "retry", () => send("/api/check"), "go"))) : null,

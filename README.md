@@ -88,7 +88,7 @@ Vision, core values and the big goal follow Jim Collins and Jerry Porras, who ca
 | It says | Meaning |
 |---|---|
 | **Chosen**, with its date | Someone wrote it or said it, or you confirmed it. You see how many changes serve it |
-| **Looks forgotten** | It was chosen, but at least five new changes went by and none serve it. For a line under "won't do": some work did it anyway |
+| **Looks forgotten** | It was chosen at least four weeks ago, but five or more new changes went by and none serve it. For a line under "won't do": some work did it anyway |
 | **Never chosen** | It is only a guess from past work, so the work can't prove itself right |
 | **Too recent, too little new work, or no known date** | It is too early to tell, or the work may be older than the line |
 
@@ -140,10 +140,10 @@ Every answer shows its reason, who the change is for, the strategy line it relie
 | **Backed by evidence** | People do it: they pay, use it or come back |
 | **Evidence on both sides** | Some of what they do speaks for it, and something speaks against it |
 | **Evidence against it** | What is known speaks against it |
-| **Not tested yet** | Nothing shows it. People only saying so, or only you being sure, doesn't count as a test |
+| **Not tested yet** | Nothing shows it. People only saying so, only you being sure, or a finding that settles just a part of it, doesn't count as a test |
 | **Couldn't be checked** | The place that could show it wasn't read. That says nothing about whether it is true |
 
-Plain code sets these from the evidence, not the AI. Finished work never counts as proof that anyone wants it. You also see how weak the evidence is, the cheapest way to settle it, and whether you said you take the risk on purpose.
+Every piece of evidence is weighed in three separate runs that aren't told what it was named for, and at least two must agree. Plain code sets the answer from that. A number nobody has looked up counts neither for nor against. Finished work never counts as proof that anyone wants it. You also see how weak the evidence is, the cheapest way to settle it, and whether you said you take the risk on purpose.
 
 **Every finished review is kept.** The page lists your earlier reviews, and you can open one to read the findings and the strategy as they were on that day. A correction you make on a later day is saved as a new review, so the old one never changes.
 
@@ -154,6 +154,8 @@ The first review goes back three months, or to the first commit of a younger pro
 **No release is missed.** Tropis finds the releases itself, from your Git tags and changelog. If a release has no change in the review, nothing is judged until Claude adds one or says why it can be left out. Trial versions are ignored, and small fix releases such as 2.0.1 are optional.
 
 **Work outside the code counts too.** A price change or a sales campaign is judged like a feature if Claude can already see it in your business tools or documents, or if you mention it. Work that shows up in both a commit and a document is one change. If a tool couldn't be read, the page says so instead of claiming nothing happened.
+
+**Tropis asks for the work that was left out.** Before it judges anything, it lists the commits that are in none of the changes and don't call themselves fixes or upkeep, if there are many. If much is still left out after that, the page and the answer in Claude Code say so first.
 
 **The page says what it can't show:** commits that are in none of the changes, work that is in no release yet, a project that doesn't mark its releases, or a copy with a cut-off history. It also counts the Claude runs, time and tokens the check took. It never says how long something took to build, because commits don't show that.
 
@@ -172,14 +174,14 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 - **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers. For work outside the code they see only Claude's note.
 - **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. [Results and how they were made](eval/RESULTS.md).
-- **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts fourteen or fifteen short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
+- **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts seventeen or eighteen short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
 - **It can't tell you whether the strategy is good.** It only checks the work against it.
 
 ## Your data
 
 - **Tropis has no server, account or tracking.** It sends nothing to its makers.
 - **Claude sees what it reads.** Your documents, strategy, commit messages and any business tools you let it use go to Anthropic through your own Claude Code, under your own terms with them.
-- **From business tools it keeps only short findings.** Claude is told to leave out names and anything private, and Tropis refuses e-mail addresses and phone numbers. It can't recognise a name, so look at the Business page once.
+- **From business tools it keeps only short findings.** Claude is told to leave out names and anything private, and Tropis refuses e-mail addresses, phone numbers, bank account numbers and links that hold a key. It can't recognise a name, so look at the Business page once.
 - **Everything is saved in your project,** as readable JSON in a `.tropis/` folder. That folder keeps itself out of Git, so your strategy isn't published by accident. Each review is a file of its own in `.tropis/reviews/`, without your commit messages. Delete the folder to start again.
 - **The page only answers your own computer.** It loads nothing from the internet.
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bets, check, prompt, validate, type Job, type RawAnswer } from "../src/judge.ts";
+import { bets, check, prompt, questionWaiting, validate, type Job, type RawAnswer } from "../src/judge.ts";
 import { Store } from "../src/store.ts";
 import type { AreaId, NewContext, NewFact } from "../src/types.ts";
 import { keep, pastView, view } from "../src/view.ts";
@@ -18,12 +18,12 @@ const say = (bet: Partial<Omit<Raw, "for" | "against" | "accepted">> & { for?: s
   return { verdict: "bets" as const, bets: [{ text: "Freelancers will pay for reminders", rests: ["c2"], matters: "Two of the last changes depend on it.", limits: "", settle: "Ask five users to pay.", ask: "Has anyone paid for this?", where: ["payments"], ...bet, for: read(bet.for), against: read(bet.against), accepted: (bet.accepted ?? []).map(id) }] as Raw[] };
 };
 
-async function setup(facts: NewContext | null, judge: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }) {
+async function setup(facts: NewContext | null, judge: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }, proof?: Parameters<typeof fakeRunner>[5]) {
   const store = new Store(project());
   store.saveDraft(draft());
   if (facts) store.saveContext(facts, "2098-12-21");
   store.saveChanges([{ title: "Reminders by text message", commits: [], date: "2099-01-01" }]);
-  const runner = fakeRunner(() => ({ verdict: "fits", who: "Freelancers" }), undefined, undefined, undefined, judge);
+  const runner = fakeRunner(() => ({ verdict: "fits", who: "Freelancers" }), undefined, undefined, undefined, judge, proof);
   await check(store, runner);
   return { store, runner, asked: runner.jobs.filter((j) => j.task === "bets"), bet: view(store).bets[0] };
 }
@@ -145,4 +145,49 @@ test("an assumption can rest on any line of the strategy, and a new main number 
   assert.deepEqual(view(store).bets, [], "what rested on the old number is not shown");
   await check(store, runner);
   assert.deepEqual(view(store).bets[0].rests, ["Invoices paid within a week"]);
+});
+
+test("what nobody looked at yet counts neither for nor against", async () => {
+  const facts = context([seen("No income numbers are in the files"), seen("The move to a new payment system has started")]);
+  const { bet } = await setup(facts, say({ for: ["d:The move"], against: ["d:No income"] }), () => "silent");
+  assert.deepEqual([bet.state, bet.for, bet.against], ["untested", [], []]);
+});
+
+test("a finding that only points somewhere doesn't settle it", async () => {
+  const facts = context([seen("11 ferry companies renewed"), seen("2 of 40 left")]);
+  const up = await setup(facts, say({ for: ["d:11 ferry"] }), () => "hints");
+  assert.deepEqual([up.bet.state, up.bet.for.length, up.bet.limits], ["untested", 1, "It says no more than that."]);
+  assert.match(up.bet.why, /doesn’t show it/);
+  const down = await setup(facts, say({ against: ["d:2 of 40"] }), () => "doubts");
+  assert.deepEqual([down.bet.state, down.bet.against.length], ["untested", 1]);
+  const both = await setup(facts, say({ for: ["d:11 ferry"], against: ["d:2 of 40"] }), (side) => (side === "for" ? "proves" : "doubts"));
+  assert.equal(both.bet.state, "supported");
+});
+
+test("evidence needs two of three separate checks, which aren't told what it was named for", async () => {
+  const facts = context([seen("3 people pay for reminders")]);
+  const one = await setup(facts, say({ for: ["d:3 people pay"] }), (_side, _text, run) => (run === 1 ? "proves" : "silent"));
+  assert.deepEqual([one.bet.state, one.bet.for], ["untested", []]);
+  const two = await setup(facts, say({ for: ["d:3 people pay"] }), (_side, _text, run) => (run < 3 ? "proves" : "silent"));
+  assert.equal(two.bet.state, "supported");
+  const split = await setup(facts, say({ for: ["d:3 people pay"] }), (_side, _text, run) => (run === 1 ? "proves" : run === 2 ? "hints" : "silent"));
+  assert.equal(split.bet.state, "untested");
+  const turned = await setup(facts, say({ for: ["d:3 people pay"] }), () => "disproves");
+  assert.deepEqual([turned.bet.for, turned.bet.against], [[], []], "the checks contradict the first reading, so it counts for neither");
+  const jobs = two.runner.jobs.filter((j) => j.task === "proof");
+  assert.deepEqual(jobs.map((j) => j.run), [1, 2, 3]);
+  assert.doesNotMatch(JSON.stringify(jobs[0].items), /"for"|"against"|does|supports/);
+});
+
+test("nothing is shown or asked about an assumption until its evidence is checked", async () => {
+  const store = new Store(project());
+  store.saveDraft(draft());
+  store.saveContext(context([seen("3 people pay for reminders")]), "2098-12-21");
+  store.saveChanges([{ title: "Reminders by text message", commits: [], date: "2099-01-01" }]);
+  const inner = fakeRunner(() => ({ verdict: "fits" }), undefined, undefined, undefined, say({ for: ["d:3 people pay"] }));
+  await assert.rejects(check(store, async (job) => { if (job.task === "proof") throw new Error("Claude stopped."); return inner(job); }), /Claude stopped/);
+  assert.deepEqual([bets(store), view(store).ask, questionWaiting(store)], [[], null, true]);
+  await check(store, inner);
+  assert.equal(bets(store)[0].state, "supported");
+  assert.equal(inner.jobs.filter((j) => j.task === "bets").length, 1);
 });

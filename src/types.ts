@@ -116,6 +116,10 @@ export interface Scope {
   commits: number;
   /** Commits that are in none of the changes. */
   ungrouped: number;
+  /** How many of those call themselves fixes or upkeep. Missing in earlier reviews. */
+  routine?: number;
+  /** What the agent says the rest of them are. */
+  rest?: string;
   /** Work without code, and the business tools that could have shown it. Missing in the first reviews with a scope. */
   outside?: { changes: number; read: string[]; unread: string[] };
 }
@@ -130,7 +134,9 @@ export type WordsVerdict = "meets" | "breaks" | "cant_tell";
 export type GapVerdict = "ask" | "nothing";
 export type ChoiceVerdict = "open" | "none";
 export type BetsVerdict = "bets" | "none";
-export type Verdict = RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict | BetsVerdict;
+/** What one finding shows about one assumption. */
+export type ProofVerdict = "proves" | "hints" | "disproves" | "doubts" | "silent";
+export type Verdict = ProofVerdict | RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict | BetsVerdict;
 export type Confidence = "high" | "medium" | "low" | "none";
 
 export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[]; /** The directions of an open choice, with the ids of what speaks for each. */ options?: { text: string; means: string; line: string; wont: string; evidence: string[] }[]; bets?: FoundBet[] }

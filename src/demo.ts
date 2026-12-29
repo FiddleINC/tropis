@@ -114,6 +114,7 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
         const about = job.work!.filter((w) => w.title === "A dashboard of income by month").map((w) => w.id);
         return { item: item.id, verdict: about.length ? "ask" : "nothing", why: "You built a dashboard of income by month. Should Ledgerly also help people understand their income, not only get paid?", against: "A yes takes time from getting invoices paid faster.", better: EARNINGS, changes: about };
       }
+      if (job.task === "proof") return { item: item.id, ...(item.facts.startsWith("7 of 10 people") ? { verdict: "proves" } : { verdict: "hints", why: "It comes from what people said, not from what they pay for." }) };
       if (job.task === "bets") {
         const ids = (...texts: string[]) => job.evidence!.filter((e) => texts.includes(e.text)).map((e) => e.id);
         const does = (...texts: string[]) => ids(...texts).map((id) => ({ id, shows: "does" as const }));
