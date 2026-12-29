@@ -286,12 +286,12 @@ function reviewsCard() {
 /** What can be said without a strategy: what the work was and who it was for. */
 function thinCard() {
   const s = S.strategy, guesses = s.choices.filter((c) => c.state && c.state.kind === "unchosen");
-  const fresh = S.changes.filter((c) => c.verdict !== "upkeep"), upkeep = S.changes.length - fresh.length;
+  const of = (kind) => S.changes.filter((c) => c.kind === kind), fresh = of("new"), upkeep = of("upkeep").length, unclear = of("unclear").length;
   const who = new Map();
   for (const c of fresh) if (c.who) who.set(c.who.toLowerCase(), { name: c.who, n: (who.get(c.who.toLowerCase())?.n ?? 0) + 1 });
   const people = [...who.values()].sort((a, b) => b.n - a.n).slice(0, 5);
   return h("div", { class: "card" }, h("h3", null, "What can be said already"),
-    h("p", null, `${count(fresh.length, "change brings", "changes bring")} something new${upkeep ? `, and ${count(upkeep, "keeps", "keep")} things working` : ""}.`),
+    h("p", null, `${count(fresh.length, "change brings", "changes bring")} something new${upkeep ? `, and ${count(upkeep, "keeps", "keep")} things working` : ""}.${unclear ? ` For ${count(unclear, "other", "others")} the checks can’t tell.` : ""}`),
     people.length ? [h("p", null, "The new work is for:"), h("ul", null, people.map((p) => h("li", { class: "ln has" }, h("p", { class: "name" }, p.name), pips(p.n), h("span"))))] : null,
     guesses.length ? [h("p", null, `It looks as if you are betting on ${and(guesses.map((c) => `“${c.text}”`))}. Nobody has said so, and it is only a guess from the work itself.`), S.past ? null : h("div", { class: "row foot" }, button("See the draft strategy", "see-draft", () => { tab = "strategy"; render(); scrollTo(0, 0); }))] :
       !s.choices.length ? h("p", null, "Nothing in the project names a choice.") : null);
