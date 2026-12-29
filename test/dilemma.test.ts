@@ -117,3 +117,15 @@ test("a kept review shows the open choice of its day, whatever is found later", 
   const past = pastView(store.reviews().all[0]);
   assert.match(past.openChoice!.options[1].evidence[0].text, /9 of 40/);
 });
+
+test("work the founder corrected to upkeep no longer speaks for a direction", async () => {
+  const { store, runner, asked } = await setup(freelancersOrAgencies);
+  const roles = view(store).changes.find((c) => c.title === "Roles for agencies")!;
+  store.judgeAnswer(roles.key, "upkeep", roles.toolVerdict!);
+  await check(store, runner);
+  assert.equal(asked().length, 2);
+  assert.ok(!asked()[1].evidence!.some((e) => e.text === "Roles for agencies"));
+  store.judgeAnswer(roles.key, null);
+  await check(store, runner);
+  assert.equal(asked().length, 2, "taking the correction back brings the first question back");
+});

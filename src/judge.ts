@@ -287,12 +287,13 @@ function known(store: Store): { evidence: Evidence[]; from: Map<string, string> 
     add({ id: `${area.about}.${fact.id}`, what: "business", about: AREAS[area.about].name, text: fact.text, known: { observed: "seen", stated: "said by the founder", inferred: "guess" }[fact.how.kind] as Evidence["known"], date: fact.how.date }, said(fact));
   }
   const answers = store.answers();
+  const marks = store.marks();
   for (const change of store.changes()) {
     const by = store.strategyOf(change)!;
     const decision = decide(Object.values(answers[answerKey(change, by)] ?? {}), () => by.confirmed);
     if (!decision) return null;
     // Work that only keeps things running says nothing about a direction.
-    if (decision.verdict === "upkeep") continue;
+    if ((ownerSays(marks[markKey(change, by)], decision.verdict as FitVerdict) ?? decision.verdict) === "upkeep") continue;
     add({ id: change.id, what: "work", text: change.title, known: "seen", date: change.date, ...(decision.who && { who: decision.who }), outcome: decision.why }, `${change.outside ? `Work seen in ${change.outside}` : "Finished work"}, ${inWords(change.date)}`);
   }
   return { evidence, from };
