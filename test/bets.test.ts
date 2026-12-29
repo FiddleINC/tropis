@@ -117,3 +117,18 @@ test("nothing is asked when nothing is known about the business, and a review ke
   assert.equal(view(store).bets.length, 0);
   assert.equal(pastView(store.reviews().all[0]).bets[0].state, "untested");
 });
+
+test("when one of the last two runs fails, the other is finished and kept before the error is told", async () => {
+  const store = new Store(project());
+  store.saveDraft(draft());
+  store.saveContext(context([seen("40 people signed up")]), "2098-12-21");
+  store.saveChanges([{ title: "Reminders by text message", commits: [], date: "2099-01-01" }]);
+  const inner = fakeRunner(() => ({ verdict: "fits", who: "Freelancers" }), undefined, undefined, undefined, say({}));
+  await assert.rejects(check(store, async (job) => {
+    if (job.task === "choice") throw new Error("Claude stopped.");
+    if (job.task === "bets") await new Promise((done) => setTimeout(done, 40));
+    return inner(job);
+  }), /Claude stopped/);
+  assert.equal(bets(store).length, 1);
+  assert.equal(inner.jobs.filter((j) => j.task === "bets").length, 1);
+});

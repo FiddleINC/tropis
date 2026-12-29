@@ -520,7 +520,9 @@ async function judge(store: Store, runner: Runner, atOnce: number): Promise<void
   if (errors.length) throw errors[0];
   // Only now is it known what the strategy leaves out.
   for (let question = gapJob(store); question; question = gapJob(store)) await finish(question);
-  await Promise.all([choiceJob(store), betsJob(store)].map((job) => job && finish(job)));
+  // Both are waited for, so a run that is still busy is never started twice.
+  const last = await Promise.allSettled([choiceJob(store), betsJob(store)].map((job) => job && finish(job)));
+  for (const run of last) if (run.status === "rejected") throw run.reason;
 }
 
 /** Runs the person's own Claude Code, once per run, with nothing from their project or settings. */
