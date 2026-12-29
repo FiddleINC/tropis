@@ -27,7 +27,7 @@
 | Missing values or big goal | Tropis never invents them, and they don't hold up a review. It asks about them after the first result, unless the recommendation depends on them (issue 8). |
 | Interview | Before a recommendation, Tropis asks about a gap only if the answer could change it, one question at a time. The founder may skip. This replaces "only after the first result". |
 | Usage counts | The maker needs to see how people use it. They are in the first public release (issue 34). |
-| Going public | Straight to the public, without a private round first. Tropis is a research project, so posts and the README sell nothing. They say openly that usage counts help to improve it, and show the results of tests and evals, misses included (29 December 2026). |
+| Going public | Straight to the public, without a private round first. Tropis is a research project, so posts and the README sell nothing. They say openly that usage counts help to improve it, and show the results of tests and evals, misses included (29 December 2026). This repository is the public one, with its history, issues and plans. No separate clean copy. |
 | Coding agents | Claude Code and Codex, both in the first public release (issue 33). On 29 December 2026 the owner put this first in line and added ChatGPT, the normal Claude app and other AI tools. |
 | Browser apps | claude.ai and chatgpt.com wait. The desktop apps and Codex come first, because they can start a local server and the strategy stays on the computer. The browser apps reach only servers on the internet (29 December 2026). |
 | Predictions | Kept light: the handover says what the founder expects to see and by when, and the next review compares it. The owner said "maybe", so this can still change (issues 14 and 16). |
