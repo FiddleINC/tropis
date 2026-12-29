@@ -16,6 +16,7 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/page/index.html dist/page/",
+    "desktop": "npm run build && node desktop/pack.ts",
     "check": "tsc -p tsconfig.json",
     "test": "node --test test/*.test.ts",
     "demo": "node src/cli.ts demo",

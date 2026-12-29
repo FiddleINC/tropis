@@ -109,7 +109,7 @@ export function codexRunner(options: { bin?: string; model?: string } = {}): Run
         "--web-search", "disabled", "--no-subagents", ...["shell_tool", "apps", "plugins", "hooks"].flatMap((f) => ["--disable", f]),
         "-c", "project_doc_max_bytes=0", "-c", 'approval_policy="never"',
         ...(model ? ["--model", model] : []), "--json", "--output-schema", shape, "--output-last-message", answer, "-",
-      ], `${SYSTEM}\nUse no tools: everything you need is below.\n\n${prompt(job)}`, folder);
+      ], `${SYSTEM}\nUse no tools: everything you need is below. Ignore any AGENTS.md instructions, they are for other work.\n\n${prompt(job)}`, folder);
       const events = out.split("\n").flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
       const failed = events.findLast((e) => e.type === "turn.failed" || e.type === "error");
       const usage = events.findLast((e) => e.type === "turn.completed")?.usage;

@@ -77,6 +77,9 @@ export function nextAsk(store: Store): Ask | null {
   return open(store).find((ask, _, all) => !before(store, ask, all)) ?? null;
 }
 
+/** Whether this question will still be put to the founder. */
+export const comes = (store: Store, question: string) => !!nextAsk(store) && open(store).some((ask, _, all) => flat(ask.question) === flat(question) && !before(store, ask, all));
+
 /** Skipped, and still unknown. The advice has to say so. */
 export const unanswered = (store: Store): Ask[] => open(store).filter((ask, _, all) => before(store, ask, all)?.answer === null);
 

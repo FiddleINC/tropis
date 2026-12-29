@@ -1,0 +1,61 @@
+{
+  "manifest_version": "0.3",
+  "name": "tropis",
+  "display_name": "Tropis",
+  "version": "0.1.0",
+  "description": "Says what your business needs next, from your own strategy and the work you ship.",
+  "long_description": "Tropis reads a project on your computer, drafts its strategy, checks the recent work against it and gives one recommendation. Everything is saved in the project's own folder. It needs Claude Code, installed and signed in, because separate runs of it judge the work.",
+  "author": {
+    "name": "FiddleINC",
+    "url": "https://github.com/FiddleINC"
+  },
+  "license": "AGPL-3.0-only",
+  "server": {
+    "type": "node",
+    "entry_point": "dist/cli.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/cli.js",
+        "mcp"
+      ],
+      "env": {}
+    }
+  },
+  "tools": [
+    {
+      "name": "read_strategy",
+      "description": "Reads what is saved about a project, and its documents"
+    },
+    {
+      "name": "save_context",
+      "description": "Saves what is known about the business"
+    },
+    {
+      "name": "save_strategy",
+      "description": "Saves a draft of the strategy for you to confirm"
+    },
+    {
+      "name": "check_changes",
+      "description": "Has the recent work judged against the strategy"
+    },
+    {
+      "name": "answer_question",
+      "description": "Passes on your answer to an open question"
+    },
+    {
+      "name": "open_page",
+      "description": "Opens the page with the result"
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=20"
+    }
+  }
+}

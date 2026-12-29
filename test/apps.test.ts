@@ -138,3 +138,9 @@ for (const [app, variable] of [["claude-ai", "TROPIS_CLAUDE"], ["codex-mcp-clien
     assert.equal(JSON.parse((await call("read_strategy", { folder: other })).text).strategy, null);
   });
 }
+
+test("the Claude desktop app is told about the same tools as the server has", async () => {
+  const { tools } = JSON.parse(readFileSync(new URL("../desktop/manifest.json", import.meta.url), "utf8"));
+  const server = readFileSync(new URL("../src/mcp.ts", import.meta.url), "utf8");
+  assert.deepEqual(tools.map((t: { name: string }) => t.name).sort(), [...server.matchAll(/registerTool\(\s*"(\w+)"/g)].map((m) => m[1]).sort());
+});

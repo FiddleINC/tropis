@@ -27,7 +27,7 @@
 | Missing values or big goal | Tropis never invents them, and they don't hold up a review. It asks about them after the first result, unless the recommendation depends on them (issue 8). |
 | Interview | Before a recommendation, Tropis asks about a gap only if the answer could change it, one question at a time. The founder may skip. This replaces "only after the first result". |
 | Usage counts | The maker needs to see how people use it. They are in the first public release (issue 34). |
-| Coding agents | Claude Code and Codex, both in the first public release (issue 33). |
+| Coding agents | Claude Code and Codex, both in the first public release (issue 33). On 29 December 2026 the owner put this first in line and added ChatGPT, the normal Claude app and other AI tools. |
 | Predictions | Kept light: the handover says what the founder expects to see and by when, and the next review compares it. The owner said "maybe", so this can still change (issues 14 and 16). |
 | Name | Tropis, Greek for a ship's keel. Trademarks still need checking before it is used in public. tropis.com and tropis.ai are taken, tropis.dev and tropis.io were free on 25 December 2026. |
 | Licence | AGPL, version 3, with a contributor agreement. The paid version can share the code. The agreement still has to be written. |
@@ -61,6 +61,10 @@
 | At most 30 changes a review, 60 before. The agent is asked for 20 | Three months would otherwise cost far more of the user's plan than two weeks did. |
 | A release counts as covered by one of its commits | Code can't tell which commit mattered most, so a small change can stand for a big release. The page shows how many commits are in no change. |
 | Work without a commit needs a date and the place it was seen, and is judged by the same rules as a feature. The judge is told it is outside the code | Otherwise a campaign for the wrong customer stays invisible. The judging rules themselves didn't change, so saved answers hold. |
+| The desktop apps come first, the web apps wait | The Claude and ChatGPT desktop apps can start a local server, so the strategy stays on the computer. claude.ai and chatgpt.com reach only servers on the internet, which would need a Tropis server or a tunnel. |
+| An app from Anthropic or OpenAI has the work judged only by its own maker's program | A strategy shouldn't reach a company the founder isn't already talking to. |
+| In an app that gives up on slow tools, a check answers after 45 seconds that it is still busy, and the agent asks again | The Claude desktop app stops a tool after four minutes and Codex after one, and a check takes longer. |
+| An app that can't open files gets the project's documents and commit titles from Tropis, never other files | A chat app would otherwise have nothing to base a review on. |
 | Two changes with the same title are refused, so a commit and a document about the same work become one | Counting it twice would tilt the result. Code can only see the same words, not the same meaning. |
 | A strategy may have no choices, main challenge or main number. Until someone has chosen a direction and named what they turn down, nothing is called fitting or not | A made-up strategy looks finished and makes past work prove itself right. The review still shows what the work was and who it was for. |
 | Work that matches a guessed line is "Not chosen yet". Confirming the strategy makes it count, without judging again | Only the founder can turn a habit into a choice. |
@@ -74,6 +78,7 @@
 | "Couldn't be checked" and "Not tested yet" are kept apart by whether the place that could show it was read | Missing access is a gap in what Tropis knows, not in the business. |
 | At most three assumptions, in one run, and only ones a strategy line or finished work rests on | More would be a list of worries. Whether one run is steady enough is tested in step 18. |
 | The interview comes before the advice, one question at a time and at most five in a review. Code picks the next one: the customer, then the open choice, then what the plan rests on, then other gaps | The order follows what an answer can turn around. More than five is a form. The five is a guess to check on real founders. |
+| If the advice would be to test something Tropis couldn't look up, it asks the founder first and holds the advice back | On three real companies it told founders to find out who pays, which they may know. "I don't know" makes finding out the advice after all. |
 | After each answer the open choice and the assumptions are worked out again, and the work isn't | That is what makes it adapt. It costs two short runs an answer. |
 | A question counts as asked if it rests on mostly the same things as an earlier one, whatever its words. It comes back only with something nobody knew then | The AI words the same question differently each time, and being asked twice is the fastest way to lose a founder. |
 | An answer never changes the strategy. If it settles a choice, Tropis drafts the line, and a yes puts it first in the list | Only the founder changes the strategy. |

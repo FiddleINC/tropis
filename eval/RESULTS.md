@@ -154,4 +154,10 @@ It showed two more faults, both fixed since: a first review now goes back from t
 
 **Still open.** Payments and usage couldn't be read for any of the three companies, and each time the recommendation was to find out who pays or switches. A founder may know that by heart, and one of these companies says in public that thousands of customers pay. The critics said so themselves and still let it stand. In the third try the open question asked for the same thing as the first step.
 
+**Asking first, tried at 6b88be9.** Tropis now asks the founder before it advises them to test something it couldn't look up.
+
+- Made-up companies: 30 of 30 recommendations were sensible. One expected answer changed for this, from "test" to "ask first", for the company whose payments couldn't be read. It asked first in 3 of 3 rounds and used the answer in all of them.
+- One real company: it asked, and after "I don't know" finding out became the advice.
+- Another real company: **it still advised to count who pays,** because its website holds words that speak for the plan. And Claude saved the founder's answer as a finding instead of passing it on, so no new advice came. Both are fixed since.
+
 **Read this with care.** Single runs are a small test, Claude may have known how these companies did, and no founder was there to answer.
