@@ -12,9 +12,7 @@ Replace names and anything private with made-up ones. Issues are public.
 
 ## Send a change
 
-Please open an issue before you write a lot of code. The first time you send a change, read the short [contributor agreement](CLA.md) and add this comment to your pull request:
-
-> I have read the contributor agreement and I agree to it.
+Please open an issue before you write a lot of code. What you send is shared under the same licence as Tropis, the [AGPL](LICENSE), and you stay the owner of it. Send only what you wrote or may pass on.
 
 You keep the rights to your work. The agreement also lets the maintainer offer Tropis under another licence than the AGPL.
 

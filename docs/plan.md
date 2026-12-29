@@ -373,5 +373,5 @@ Two things were not found in any of them: linking work through the strategy to t
 | Testing the idea | Decided on 25 December 2026: release it and learn from the reaction, without interviews first | Done |
 | What goes out first | Decided on 26 December 2026: the strategic review in [issue 30](https://github.com/FiddleINC/tropis/issues/30). Measured results follow | Done |
 | Name | Decided on 25 December 2026: Tropis. The trademark check is still open | Step 19, the first public release |
-| Licence | Decided: AGPL with a contributor agreement, which still has to be written | Step 19 |
+| Licence | Decided: AGPL, without a contributor agreement | Done |
 | Usage counts | Decided on 26 December 2026: in the first release, only after a yes. PostHog’s EU hosting is proposed | Step 18b |

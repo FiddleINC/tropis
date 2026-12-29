@@ -32,7 +32,7 @@
 | Browser apps | claude.ai and chatgpt.com wait. The desktop apps and Codex come first, because they can start a local server and the strategy stays on the computer. The browser apps reach only servers on the internet (29 December 2026). |
 | Predictions | Kept light: the handover says what the founder expects to see and by when, and the next review compares it. The owner said "maybe", so this can still change (issues 14 and 16). |
 | Name | Tropis, Greek for a ship's keel. Trademarks still need checking before it is used in public. tropis.com and tropis.ai are taken, tropis.dev and tropis.io were free on 25 December 2026. |
-| Licence | AGPL, version 3, with a contributor agreement. The paid version can share the code. The agreement still has to be written. |
+| Licence | AGPL, version 3, for contributions too. The contributor agreement was dropped on 29 December 2026: it was meant for a paid version, and Tropis is a research project. Code from others can therefore be used only under the AGPL. |
 | Design | It is key, with work on Dribbble as the reference. |
 
 ## Proposed, not approved yet
