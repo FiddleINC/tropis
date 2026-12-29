@@ -47,7 +47,7 @@ export const draft = (): Draft => ({
 });
 
 /** A judge whose verdict depends on the run number, so tests can stage agreement and disagreement. */
-export function fakeRunner(verdicts: (run: number, title: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }, words: (run: number, text: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "meets" }), question: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "nothing" }), choice: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" })): Runner & { jobs: Job[] } {
+export function fakeRunner(verdicts: (run: number, title: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }, words: (run: number, text: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "meets" }), question: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "nothing" }), choice: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" }), bets: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" })): Runner & { jobs: Job[] } {
   const jobs: Job[] = [];
   const run = (async (job: Job) => {
     jobs.push(job);
@@ -55,6 +55,7 @@ export function fakeRunner(verdicts: (run: number, title: string) => Partial<Raw
       if (job.task === "words") return { item: item.id, ...words(job.run, item.title) };
       if (job.task === "gap") return { item: item.id, ...question(job) };
       if (job.task === "choice") return { item: item.id, ...choice(job) };
+      if (job.task === "bets") return { item: item.id, ...bets(job) };
       const answer = verdicts(job.run, item.title);
       const line = answer.verdict === "fits" ? job.lines.find((l) => l.id === "c1")! : answer.verdict === "serves" ? job.lines.find((l) => l.kind === "mission")! : answer.verdict === "doesnt_fit" ? job.lines.find((l) => l.kind === "wont")! : undefined;
       return { item: item.id, line: line?.id ?? null, quote: line?.text ?? "", why: "It does something for someone.", against: "It could be read the other way.", ...answer };

@@ -1,7 +1,7 @@
 import { decide } from "./confidence.ts";
 import { AREAS, AREA_IDS, isOld, sourceName } from "./context.ts";
 import { TERMS } from "./definitions.ts";
-import { answerKey, flat, gap, inWords, isChosen, markKey, missionKey, openChoice, wordsContext, wordsKey } from "./judge.ts";
+import { answerKey, bets, flat, gap, inWords, isChosen, markKey, missionKey, openChoice, wordsContext, wordsKey } from "./judge.ts";
 import { linesOf, ownerSays, today, type Store } from "./store.ts";
 import type { ChoiceState, Confidence, Context, Fact, Finding, FitVerdict, Line, Review, RunVerdict, Strategy } from "./types.ts";
 
@@ -109,7 +109,7 @@ export const kindOf = (c: { verdict: FitVerdict | null; uncovered?: boolean; ope
 export function view(store: Store) {
   const strategy = store.current();
   const context = business(store.contexts(), today());
-  if (!strategy) return { context, terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, openChoice: null, reviews: [], unreadable: 0, scope: null, spent: null, thin: false };
+  if (!strategy) return { context, terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, openChoice: null, bets: [], reviews: [], unreadable: 0, scope: null, spent: null, thin: false };
   const answers = store.answers();
   const wording = wordsContext(strategy);
   // Words the strategy already has, in this line or another, are not a better draft.
@@ -208,6 +208,7 @@ export function view(store: Store) {
     yours,
     question,
     openChoice: openChoice(store),
+    bets: bets(store),
     waiting: changes.filter((c) => !c.verdict).length,
     thin: isThin(strategy),
     reviews,
@@ -221,7 +222,7 @@ export function view(store: Store) {
 export function keep(store: Store, on?: string) {
   const now = view(store);
   if (!now.strategy || !now.changes.length || now.waiting) return;
-  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, kind: _kind, ...finding }) => finding), questions: now.question ? [now.question.text] : [], context: store.context(), scope: store.scope(), spent: store.spent(), choice: now.openChoice }, on);
+  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, kind: _kind, ...finding }) => finding), questions: now.question ? [now.question.text] : [], context: store.context(), scope: store.scope(), spent: store.spent(), choice: now.openChoice, bets: now.bets }, on);
 }
 
 /** A kept review in the shape the page already knows. Nothing is judged or worked out again. */
@@ -240,7 +241,7 @@ export function pastView(review: Review & { id: string }) {
       history: [], visionHistory: [],
     },
     changes: findings.map((f) => ({ ...f, key: f.id, kind: kindOf(f) })),
-    needsWontDo: false, score: null, earlier, yours, question: null, openChoice: review.choice ?? null, waiting: 0, thin: isThin(s), reviews: [], unreadable: 0, scope: review.scope ?? null, spent: review.spent ?? null, checking: false, problem: "",
+    needsWontDo: false, score: null, earlier, yours, question: null, openChoice: review.choice ?? null, bets: review.bets ?? [], waiting: 0, thin: isThin(s), reviews: [], unreadable: 0, scope: review.scope ?? null, spent: review.spent ?? null, checking: false, problem: "",
   };
 }
 

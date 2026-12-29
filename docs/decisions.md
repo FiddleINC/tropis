@@ -70,6 +70,10 @@
 | It is worked out in one run, not three | It is a question with its evidence next to it, not a verdict, and it never changes an answer about the work. |
 | It is worked out again when the evidence changes, also when the founder corrects a finding or confirms the strategy. The work isn't judged again | A question about facts that have changed would mislead. It costs one short run. |
 | It can't be answered on the page before step 11 | The interview there takes the answer, dates it and asks what follows from it. |
+| The AI finds the assumptions and their evidence, and code says how well each is backed | The AI could otherwise call a hope proven. The same evidence always gives the same answer. |
+| Only something people did can back an assumption. What they said, what the founder is sure of and what was shipped can't | Interest is cheap. Paying, using and coming back are not. |
+| "Couldn't be checked" and "Not tested yet" are kept apart by whether the place that could show it was read | Missing access is a gap in what Tropis knows, not in the business. |
+| At most three assumptions, in one run, and only ones a strategy line or finished work rests on | More would be a list of worries. Whether one run is steady enough is tested in step 18. |
 | A line is pointed out only when two of three runs say so and give a reason | One run alone would nag. |
 | A draft the owner uses isn't criticised again, and "Keep mine" holds until the words change | Otherwise it never ends. |
 | The old free vision sentence of a saved strategy becomes the big goal | Nothing is lost, and the wording check says so if it isn't one. |

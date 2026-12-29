@@ -39,7 +39,7 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{border-top:1px solid var(--line)}
 .sq{display:inline-block;width:14px;height:14px;border-radius:5px;background:var(--ink);flex:none}
 .sq.upkeep{background:var(--mut);opacity:.55}.sq.doesnt_fit{background:none;border:1.5px dashed var(--ink)}.sq.cant_tell{background:linear-gradient(135deg,var(--ink) 50%,transparent 50%);border:1.5px solid var(--ink)}.sq.wait{background:var(--field)}
 .item{display:flex;flex-wrap:wrap;gap:2px 18px;padding:14px 0;align-items:center}.item .name{flex-basis:100%}.item>button{margin-left:auto}
-@media(min-width:860px){.item{display:grid;grid-template-columns:minmax(0,1fr) 11em 12em 6em;gap:6px 24px;padding:16px 0}.item>button{margin-left:0}}
+@media(min-width:860px){.item{display:grid;grid-template-columns:minmax(0,1fr) 11em 12em 6em;gap:6px 24px;padding:16px 0}.item>button{margin-left:0}.bet{grid-template-columns:minmax(0,1fr) 15em 6em}}
 .verdict,.conf{display:flex;align-items:center;gap:9px;font-size:15px}
 .bars{display:flex;gap:3px;align-items:flex-end}.bars i{width:5px;border-radius:2px;background:var(--line)}.bars i:nth-child(1){height:8px}.bars i:nth-child(2){height:11px}.bars i:nth-child(3){height:14px}.bars i.f{background:var(--ink)}
 .why{background:var(--field);border-radius:18px;padding:18px 20px;margin:0 0 18px}.why button{background:var(--card)}.why button.go{background:var(--ink)}.why button.txt{background:none}
@@ -196,6 +196,27 @@ function choiceCard() {
     h("div", { class: "sides" }, c.options.map((o) => h("div", { class: "side" }, h("p", { class: "name" }, o.text), h("p", null, o.means),
       h("p", { class: "mut" }, "What speaks for it"), h("ul", null, o.evidence.map((e) => h("li", null, h("p", null, e.text), h("p", { class: "src" }, e.from))))))),
     c.against ? h("p", null, h("span", { class: "mut" }, "Why it may be able to wait: "), c.against) : null);
+}
+
+const BET = { supported: ["fits", "Backed by evidence"], mixed: ["cant_tell", "Evidence on both sides"], contradicted: ["doesnt_fit", "Evidence against it"], untested: ["cant_tell", "Not tested yet"], unknown: ["wait", "Couldn’t be checked"] };
+/** What has to be true for the plan to work. The state comes from the evidence, so a gap never looks like a no. */
+function betsCard() {
+  if (!S.bets.length || S.checking) return null;
+  const found = (title, list) => list.length ? [h("dt", null, title), h("dd", null, list.map((e) => h("div", { class: "found" }, e.text, h("div", { class: "src" }, e.from))))] : null;
+  return h("div", { class: "card" }, h("h3", null, "What has to be true"), h("p", { class: "mut" }, "Your plan rests on these. If one is wrong, good work won’t save it."), h("ul", null, S.bets.map((b, i) => {
+    const id = "bet-" + i, shown = open.has(id), [look, word] = BET[b.state] ?? BET.unknown;
+    return h("li", null, h("div", { class: "item bet" }, h("div", { class: "name", style: "font-size:17px" }, b.text),
+      h("div", { class: "verdict" }, h("i", { class: "sq " + look, "aria-hidden": "true" }), word),
+      button(shown ? "Close" : "Why", "why-" + id, () => { shown ? open.delete(id) : open.add(id); render(); }, "txt", { "aria-expanded": String(shown), "aria-label": (shown ? "Close: " : "Why: ") + b.text })),
+      shown ? h("div", { class: "why" }, h("dl", null,
+        h("dt", null, "What is known"), h("dd", null, b.why),
+        found("Speaks for it", b.for), found("Speaks against it", b.against),
+        b.limits ? [h("dt", null, "Weak point"), h("dd", null, b.limits)] : null,
+        h("dt", null, "Why it matters"), h("dd", null, b.matters),
+        h("dt", null, "Rests on it"), h("dd", null, b.rests.map((t) => `“${t}”`).join(", ")),
+        b.settle ? [h("dt", null, "Would settle it"), h("dd", null, b.settle)] : null,
+        b.accepted ? found("Risk you accept", [b.accepted]) : null)) : null);
+  })));
 }
 
 /** What changed, when and why, with the words it replaced. */
@@ -370,6 +391,7 @@ function workView() {
       S.problem ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "The check stopped"), h("p", null, S.problem), h("div", { class: "row foot" }, button("Try again", "retry", () => send("/api/check"), "go"))) : null,
       questionCard(true),
       choiceCard(),
+      betsCard(),
       S.waiting && !S.checking && !S.problem ? h("div", { class: "row" }, button("Check them now", "rest", () => send("/api/check"), "go")) : null,
       S.needsWontDo && !S.past ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "Name what you won’t do, even if it’s a good idea"), h("p", null, "Without this almost everything fits, so Tropis can’t say what does."), wontField,
         h("div", { class: "row foot" }, button("Save", "savewont", async () => {
