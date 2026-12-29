@@ -51,7 +51,7 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
   const log = (...releases: string[]) => writeFileSync(join(root, "CHANGELOG.md"), releases.map((r) => `## ${r}\n`).join("\n"));
   log("2.6.0 - 2026-11-20", "2.5.0 - 2026-11-08");
   const store = new Store(root);
-  const written = (quote: string) => ({ kind: "written" as const, file: "README.md", quote });
+  const written = (quote: string) => ({ kind: "written" as const, file: "README.md", quote, since: "2026-08-15" });
   const guessed = (note: string) => ({ kind: "guessed" as const, note });
   store.saveDraft({
     company: "Ledgerly",
