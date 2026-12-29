@@ -140,4 +140,14 @@ Three public open source companies that Tropis had never been tried on. A good a
 
 **What changed since.** Tropis now says where it looked and asks. A number has to be in the words quoted for it. Claude gets only the one question to ask. A wrong quote without a number can still get through.
 
+**Second try, at f35e8dc.** The company that missed, and two that Tropis had never seen.
+
+| Company | Result |
+|---|---|
+| The one that missed | Fixed: it found the written choice for larger organisations and no longer says that nobody chose |
+| A new one without a written direction | As expected: it says where it looked and asks what was decided |
+| A new one with no public work since August | **No answer**, because the last three months were empty |
+
+It showed two more faults, both fixed since: a first review now goes back from the last commit after a pause, and a missing number no longer turns something on the page into a guess. One is still open. Twice the advice was to count who pays, which a founder may already know. The ten made-up companies gave 27 of 30 sensible recommendations, against 29 before. What the advisers are told is the same for those companies, so that is the spread between runs.
+
 **Read this with care.** Three single runs are a small test, Claude may have known how these companies did, and no founder was there to answer.
