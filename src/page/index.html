@@ -161,7 +161,18 @@ function card(term, line, empty) {
   const title = S.terms[term].name;
   return h("div", { class: "card" }, h("h3", null, title), meaning(term), editing === (line || empty).id ? editor(line || { ...empty, text: "" }, title) :
     line ? [h("p", { class: "say" }, line.text), hint(line), h("div", { class: "foot" }, source(line), edit(line, title))] :
-    [h("p", { class: "say mut" }, "Not written yet"), h("div", { class: "foot" }, edit(empty, title, "Add it"))]);
+    [h("p", { class: "say mut" }, "Not written yet"), term === "goal" ? goalDrafts() : null, h("div", { class: "foot" }, edit(empty, title, term === "goal" && S.strategy.goalDrafts.length ? "Write your own" : "Add it"))]);
+}
+/** Only the founder can hold a big goal, so these stay drafts until they take one. */
+function goalDrafts() {
+  const list = S.strategy.goalDrafts;
+  if (!list.length) return null;
+  return h("div", { class: "why hint" }, h("p", { class: "name" }, list.length > 1 ? "Drafts to choose from" : "A draft"),
+    h("p", { class: "mut" }, "From what Tropis knows about your business. Only you can say what you aim for, so a draft counts for nothing until you take it."),
+    h("ul", null, list.map((g, i) => h("li", { class: "past" }, h("p", null, `“${g.text}”`),
+      h("p", { class: "mut" }, "Drawn from: " + g.evidence.map((e) => `“${e.text.replace(/\.$/, "")}”`).join(", ") + "."),
+      h("div", { class: "row", style: "margin-top:14px" }, button("Use this", "goal-" + i, () => send("/api/goal", { text: g.text }, "Saved.", undoStrategy), "", { "aria-label": "Use this: " + g.text }),
+        button("Change it first", "goal-edit-" + i, () => { editing = "g"; render(); const f = document.querySelector("[data-key=field]"); f.value = g.text; f.focus(); }, "txt", { "aria-label": "Change it first: " + g.text }))))));
 }
 /** Side by side, unless one is much longer than the other and would leave a hole. */
 const pair = (...cards) => h("div", { class: cards.every(([, line]) => line && !line.weak) ? "grid two" : "grid" }, cards.map((c) => card(...c)));

@@ -125,6 +125,13 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
     return job.items.map((item) => {
       if (job.task === "words") return { item: item.id, verdict: "meets" };
       if (job.task === "mission") return { item: item.id, verdict: "serves", line: "m", quote: job.lines[0].text, against: "" };
+      if (job.task === "goal") {
+        const from = (...texts: string[]) => job.evidence!.filter((e) => texts.includes(e.text)).map((e) => e.id);
+        return { item: item.id, verdict: "goals", goals: [
+          { text: "Everyone in Europe who works alone is paid within a week.", evidence: [job.evidence![0].id, ...from("Get invoices paid faster")] },
+          { text: "No one who works alone ever has to ask a client for their money twice.", evidence: [job.evidence![0].id, ...from("Not having to ask a client for money twice")] },
+        ] };
+      }
       if (job.task === "gap") {
         const about = job.work!.filter((w) => w.title === "A dashboard of income by month").map((w) => w.id);
         return { item: item.id, verdict: about.length ? "ask" : "nothing", why: "You built a dashboard of income by month. Should Ledgerly also help people understand their income, not only get paid?", against: "A yes takes time from getting invoices paid faster.", better: EARNINGS, changes: about };
