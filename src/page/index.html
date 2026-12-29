@@ -502,8 +502,28 @@ function workView() {
         S.advice && !open.has("list-" + i) ? h("div", null, button(`See ${count(list.length, "change", "changes")}`, "list-" + i, () => { open.add("list-" + i); render(); }, "txt", { "aria-label": `${title}: see ${count(list.length, "change", "changes")}` })) : h("ul", null, list.map(item)))) : null,
       S.changes.length ? scopeCard() : null,
       !S.changes.length ? h("div", { class: "card" }, h("h2", null, "Ask your coding agent to check your recent work")) : null,
-      reviewsCard()),
+      reviewsCard(), usageCard()),
   ];
+}
+
+const COUNTED = [
+  ["Review finished", "Which review it is, whether you confirmed the strategy, how many answers of each kind and confidence, and whether Claude or Codex judged."],
+  ["Strategy confirmed", "Only that it happened."],
+  ["Answer marked", "What Tropis said, how sure it was, and whether you found it right."],
+  ["Error", "Its kind, such as “not signed in”. Never its text."],
+];
+/** Asked once, after the first result. Both answers weigh the same, so neither button is the main one. */
+function usageCard() {
+  const u = S.usage;
+  if (!u || S.past || S.checking || S.waiting || !S.changes.length || !(u.asks || u.on)) return null;
+  const shown = open.has("usage"), set = (on, said) => send("/api/usage", { on }, said);
+  const look = button(shown ? "Close" : "Show what is sent", "usage", () => { shown ? open.delete("usage") : open.add("usage"); render(); }, "txt", { "aria-expanded": String(shown) });
+  return h("div", { class: "card" }, u.asks ?
+    [h("h3", null, "May Tropis count how it is used?"), h("p", null, "Tropis is a research project. The counts show whether its answers hold up and whether people come back. Your strategy, code, file names and anything you typed are never sent.")] :
+    [h("h3", null, "Tropis counts how it is used"), h("p", null, "You said yes to this. Thank you.")],
+    h("div", { class: "row foot" }, u.asks ? [button("Yes, count it", "usage-yes", () => set(true, "Thank you. You can stop it here at any time.")), button("No, don’t", "usage-no", () => set(false, "Nothing will be sent."))] : button("Stop it", "usage-stop", () => set(false, "Stopped, and your number is deleted.")), look),
+    shown ? h("div", { class: "why", style: "margin:18px 0 0" }, h("dl", null, COUNTED.map(([name, what]) => [h("dt", null, name), h("dd", null, what)]), h("dt", null, "With each"), h("dd", null, "The version of Tropis, the app you use, and a random number that isn’t linked to your name."), h("dt", null, "Where to"), h("dd", null, "PostHog, a counting service, on its servers in the EU. Totals may be published.")),
+      u.sent.length ? [h("p", { class: "name" }, "Sent so far"), h("ul", { class: "checks" }, u.sent.slice().reverse().map((m) => h("li", null, h("p", { class: "src" }, new Date(m.at).toLocaleString("en-GB")), h("p", { class: "src" }, JSON.stringify(m.message)))))] : h("p", null, "Nothing has been sent.")) : null);
 }
 
 function render() {

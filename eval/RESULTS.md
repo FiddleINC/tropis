@@ -1,5 +1,7 @@
 # Test results, 25 December 2026
 
+The newest results are at the end. Short names such as `d0cb59c` are commits from before Tropis was public, so you can't look them up.
+
 **Older than the current judges.** The judging rules changed on 26 December 2026. The newer results are in the next section.
 
 Sonnet judged `companies.ts` in three runs, then the wrong-strategy set in three more.

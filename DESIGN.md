@@ -1,6 +1,6 @@
 # Design rules
 
-Design is key to this product. `design/prototype.html` is the starting point, and `design/screens/` shows it. The look comes from rules the owner approved for an earlier product, built on three Dribbble shots they chose. The prototype itself isn't approved yet.
+Design is key to this product. `design/screens/built/` shows the real page. The look comes from three Dribbble shots.
 
 ## References
 
@@ -8,7 +8,7 @@ Design is key to this product. `design/prototype.html` is the starting point, an
 - [Haulix](https://dribbble.com/shots/27229691): the overall look, "just as a design".
 - [Agentflow](https://dribbble.com/shots/27615140): how steps and their order are shown.
 
-Take the feeling and make something original. Don't copy a shot. Dribbble blocks automated reading, so ask the owner for a screenshot when you need to see one.
+Take the feeling and make something original. Don't copy a shot. Dribbble blocks automated reading, so ask the maintainer for a screenshot when you need to see one.
 
 ## What it should feel like
 
@@ -57,4 +57,4 @@ Plain and short. Say what happened ("Sign-up takes two steps instead of five"), 
 1. Look at it at 1360 and 390 wide, light and dark. Nothing scrolls sideways.
 2. Try every button, and Undo.
 3. Buttons at least 44 high, contrast at least 4.5:1, everything works with the keyboard.
-4. Compare it with `design/screens/`, and update the pictures when the design changes.
+4. Compare it with `design/screens/built/`, and update the pictures when the design changes.

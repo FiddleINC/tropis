@@ -2,7 +2,7 @@
 
 ## Documents for the maker
 
-The README and `CONTRIBUTING.md` are written for the public. These are not:
+The README and `CONTRIBUTING.md` are written for people who use Tropis. These are for whoever builds it, and anyone can read them:
 
 | Path | What it is |
 |---|---|
@@ -53,13 +53,15 @@ The owner follows this project in their [workspace](https://claude.ai/artifact/7
 ## Ask the owner first
 
 - Changing the strategy of this product, or anything marked decided in `docs/decisions.md`
-- Making the repository public, publishing a package, posting anywhere, or buying a domain
+- Publishing a package, posting anywhere, or buying a domain
 - Spending money or adding a paid service
 
 Everything else: choose, do it, and say what you chose.
 
-## Before the repository becomes public
+## This repository is public
 
-`docs/` holds the launch plan, the paid plan and competitor notes, and this file links to the private workspace. Publish from a fresh repository without `docs/`, the workspace and maker documents sections of this file, and this history.
+It has been since it was created on 25 December 2026, and it stays the only one. So everything pushed here is readable by anyone at once: files, history, issues, pull requests and comments, and `docs/` with its plans.
 
-Then, in the README, replace "build it from source" and the clone steps with the npm command once the package is out, and update "Your data" when usage counts are added.
+- Never write a key, the owner's personal details, anything from an employer or the names of the owner's other projects here.
+- The README on the branch of [PR 55](https://github.com/FiddleINC/tropis/pull/55) uses the npm command, so merge it, publish the package and make the release with `tropis.mcpb` at the same moment.
+- Nothing is counted until `RECEIVER` in `src/usage.ts` has a key.

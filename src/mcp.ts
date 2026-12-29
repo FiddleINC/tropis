@@ -13,6 +13,8 @@ import { reply, type Ask } from "./interview.ts";
 import { LeftOut } from "./period.ts";
 import { servePage, type Page } from "./page/server.ts";
 import { Store } from "./store.ts";
+import { Usage } from "./usage.ts";
+import { VERSION } from "./version.ts";
 import type { Advice, Critique, FactSource } from "./types.ts";
 import { answerOf, keep, summary, view } from "./view.ts";
 
@@ -155,7 +157,7 @@ class Session {
 
   /** The page has an address from the start, but only a finished review is worth interrupting someone for. */
   serve(): Promise<Page> {
-    return (this.page ??= servePage(this.store, (job) => runnerFor(this.app)(job)));
+    return (this.page ??= servePage(this.store, (job) => runnerFor(this.app)(job), 0, new Usage(() => this.app)));
   }
 
   /** Opens the page in the browser, once. */
@@ -190,7 +192,7 @@ export function serve(root?: string) {
   const text = (value: unknown) => ({ content: [{ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value) }] });
 
   void serveStdio(() => {
-    const server = new McpServer({ name: "tropis", version: "0.1.0" }, { instructions: HOW });
+    const server = new McpServer({ name: "tropis", version: VERSION }, { instructions: HOW });
     // Since the protocol of 2026-07-28 an app says its name with every call, and before that only once.
     const app = (ctx: ServerContext) => ((ctx.mcpReq.envelope as Record<string, unknown> | undefined)?.[CLIENT_INFO_META_KEY] as { name?: string } | undefined)?.name ?? server.server.getClientVersion()?.name;
     const at = (given: string | undefined, ctx: ServerContext) => {
