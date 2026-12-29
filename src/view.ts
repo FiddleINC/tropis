@@ -76,7 +76,7 @@ function tally(choices: Line[], findings: Finding[]) {
 export function view(store: Store) {
   const strategy = store.current();
   const context = business(store.contexts(), today());
-  if (!strategy) return { context, terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, reviews: [], unreadable: 0 };
+  if (!strategy) return { context, terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, reviews: [], unreadable: 0, scope: null, spent: null };
   const answers = store.answers();
   const wording = wordsContext(strategy);
   // Words the strategy already has, in this line or another, are not a better draft.
@@ -118,6 +118,7 @@ export function view(store: Store) {
       agree: decision?.agree ?? 0,
       runs: runs.map((r) => ({ verdict: r.verdict as RunVerdict, why: r.why ?? "", who: r.who ?? "", line: lineOf(s, r.line)?.text ?? null, against: r.against })),
       mark: decision ? mark : null,
+      ...(change.release !== undefined && { release: change.release }),
     };
   });
 
@@ -164,6 +165,8 @@ export function view(store: Store) {
     waiting: strategy.wontDo.length ? changes.filter((c) => !c.verdict).length : 0,
     reviews,
     unreadable: kept.unreadable,
+    scope: store.scope(),
+    spent: store.spent(),
   };
 }
 
@@ -171,7 +174,7 @@ export function view(store: Store) {
 export function keep(store: Store, on?: string) {
   const now = view(store);
   if (!now.strategy || !now.changes.length || now.needsWontDo || now.waiting) return;
-  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, ...finding }) => finding), questions: now.question ? [now.question.text] : [], context: store.context() }, on);
+  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, ...finding }) => finding), questions: now.question ? [now.question.text] : [], context: store.context(), scope: store.scope(), spent: store.spent() }, on);
 }
 
 /** A kept review in the shape the page already knows. Nothing is judged or worked out again. */
@@ -190,7 +193,7 @@ export function pastView(review: Review & { id: string }) {
       history: [], visionHistory: [],
     },
     changes: findings.map((f) => ({ ...f, key: f.id })),
-    needsWontDo: false, score: null, earlier, yours, question: null, waiting: 0, reviews: [], unreadable: 0, checking: false, problem: "",
+    needsWontDo: false, score: null, earlier, yours, question: null, waiting: 0, reviews: [], unreadable: 0, scope: review.scope ?? null, spent: review.spent ?? null, checking: false, problem: "",
   };
 }
 

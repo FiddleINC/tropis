@@ -64,7 +64,7 @@ function h(tag, props, ...kids) {
     if (k === "on") el.addEventListener("click", v);
     else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
   }
-  el.append(...kids.flat().filter((k) => k !== null && k !== false && k !== undefined));
+  el.append(...kids.flat(Infinity).filter((k) => k !== null && k !== false && k !== undefined));
   return el;
 }
 const button = (label, key, on, cls, extra) => h("button", { type: "button", class: cls, "data-key": key, on, ...extra }, label);
@@ -268,6 +268,25 @@ function reviewsCard() {
     S.unreadable ? h("p", { class: "mut" }, `${S.unreadable === 1 ? "One saved review" : S.unreadable + " saved reviews"} can’t be read. Nothing was deleted: look in .tropis/reviews.`) : null);
 }
 
+/** A list in a sentence. */
+const and = (words) => words.length < 2 ? words.join("") : words.slice(0, -1).join(", ") + " and " + words.at(-1);
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/** Which time and which releases this is about, and what it can't show. */
+function scopeCard() {
+  const s = S.scope;
+  if (!s) return null;
+  const late = S.changes.filter((c) => c.release === null).length;
+  const names = s.releases.map((r) => r.name).filter((n) => !s.leftOut.some((l) => l.release === n));
+  const rows = [
+    ["Period", [`${day(s.from)} to ${day(s.to)}. `, s.first ? "A first review goes back three months, or to the start of the project." : "It starts where the last review stopped."]],
+    ["Releases", [names.length ? and(names.length > 8 ? [...names.slice(0, 7), `${names.length - 7} more`] : names) + "." : s.marks ? "None in this time." : "This project doesn’t mark its releases, so some of this may not have reached customers.",
+      s.leftOut.map((l) => h("div", null, `${l.release} is left out: ${l.why}`)), late ? h("div", null, `${count(late, "change isn’t", "changes aren’t")} in a release yet.`) : null]],
+    ["Commits", s.history === "none" ? "There is no Git history here, so this rests on what your coding agent found." : [`Your coding agent grouped ${count(s.commits - s.ungrouped, "commit", "commits")} into these changes.`, s.ungrouped ? ` ${count(s.ungrouped, "other is", "others are")} in none of them.` : "", s.history === "cut" ? " This copy of the project holds only the latest part of its history, so older work may be missing." : ""]],
+    S.spent ? ["What it took", `${count(S.spent.runs, "short Claude run", "short Claude runs")} and ${S.spent.seconds < 90 ? count(S.spent.seconds, "second", "seconds") : Math.round(S.spent.seconds / 60) + " minutes"}${S.spent.tokens ? `, about ${(Math.round(S.spent.tokens / 1000) * 1000).toLocaleString("en-GB")} tokens` : ""}.`] : null,
+  ].filter(Boolean);
+  return h("div", { class: "card" }, h("h3", null, "What this review covers"), h("dl", { style: "margin:16px 0 0" }, rows.map(([name, text]) => [h("dt", null, name), h("dd", null, text)])));
+}
+
 function answer(c) {
   if (S.past) return c.mark ? h("p", null, c.mark !== "right" && c.mark !== c.toolVerdict ? `You changed this. Tropis said “${WORDS[c.toolVerdict]}”.` : "You agreed.") : null;
   if (c.mark) {
@@ -298,12 +317,12 @@ function item(c) {
         h("div", null, button(all ? "Hide the checks" : "Read each check", "checks-" + c.id, () => { all ? checks.delete(c.id) : checks.add(c.id); render(); }, "txt", { "aria-expanded": String(all) })),
         all ? h("ol", { class: "checks" }, c.runs.map((r) => h("li", null, h("span", { class: "name" }, RUN[r.verdict]), h("p", null, r.why || "It gave no reason that counts."), r.line ? h("p", { class: "src" }, `It relied on “${r.line}”`) : null))) : null),
       c.against ? [h("dt", null, "Case against"), h("dd", null, c.against)] : null,
-      h("dt", null, "Shipped"), h("dd", null, new Date(c.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" }))), answer(c)) : null);
+      h("dt", null, "Shipped"), h("dd", null, new Date(c.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" }) + (c.release ? `, in ${c.release}` : c.release === null ? ", not in a release yet" : ""))), answer(c)) : null);
 }
 
 function workView() {
   const s = S.strategy;
-  const count = (v) => S.changes.filter((c) => c.verdict === v && !(v === "cant_tell" && c.uncovered)).length;
+  const having = (v) => S.changes.filter((c) => c.verdict === v && !(v === "cant_tell" && c.uncovered)).length;
   const missing = S.changes.filter((c) => c.verdict === "cant_tell" && c.uncovered).length;
   const complete = S.changes.length && S.changes.every((c) => c.verdict);
   const least = [...s.choices].sort((a, b) => a.count - b.count)[0];
@@ -328,11 +347,12 @@ function workView() {
         s.choices.map((c) => h("li", { class: "ln has" }, h("p", { class: "name" }, c.text), pips(c.count), h("span"))),
         S.earlier ? h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, "Fit an earlier direction"), pips(S.earlier), h("span")) : null,
         S.yours ? h("li", { class: "ln has" }, h("p", { class: "name" }, "Fits, by your answer"), pips(S.yours), h("span")) : null,
-        [["Fixes and upkeep", "upkeep"], ["Outside the strategy", "doesnt_fit"], ["Not mentioned in your strategy", "uncovered"], ["Can’t tell", "cant_tell"]].filter(([, v]) => v !== "uncovered" || missing).map(([name, v]) => h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, name), pips(v === "uncovered" ? missing : count(v), v === "uncovered" ? "cant_tell" : v), h("span")))),
+        [["Fixes and upkeep", "upkeep"], ["Outside the strategy", "doesnt_fit"], ["Not mentioned in your strategy", "uncovered"], ["Can’t tell", "cant_tell"]].filter(([, v]) => v !== "uncovered" || missing).map(([name, v]) => h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, name), pips(v === "uncovered" ? missing : having(v), v === "uncovered" ? "cant_tell" : v), h("span")))),
         complete && least && least.count <= 1 ? h("p", null, `“${least.text}” ${least.count ? "had only one change" : "had no work"}.`) : null) : null,
-      S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h3", null, "Every change"),
-        S.score ? h("p", null, `You agreed with ${S.score.agreed} of ${S.score.of} answers.`) : null,
-        h("ul", null, sorted.map(item))) : null,
+      S.changes.length && !S.needsWontDo ? [["What changed for people", sorted.filter((c) => c.verdict !== "upkeep")], ["Fixes and upkeep", sorted.filter((c) => c.verdict === "upkeep")]].filter(([, list]) => list.length).map(([title, list], i) => h("div", { class: "card" }, h("h3", null, title),
+        S.score && !i ? h("p", null, `You agreed with ${S.score.agreed} of ${S.score.of} answers.`) : null,
+        h("ul", null, list.map(item)))) : null,
+      S.changes.length && !S.needsWontDo ? scopeCard() : null,
       !S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h2", null, "Ask your coding agent to check your recent work")) : null,
       reviewsCard()),
   ];

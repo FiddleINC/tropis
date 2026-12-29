@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { fileURLToPath } from "node:url";
+import { threeMonthsBefore } from "../src/period.ts";
+import { today } from "../src/store.ts";
 import { project } from "./helpers.ts";
 
 test("the server offers at most six tools and none that confirms the strategy", async (t) => {
@@ -20,7 +22,7 @@ test("what the agent saves about the business comes back with the strategy", asy
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp"], cwd: project() }));
   t.after(() => client.close());
   const read = async () => JSON.parse(((await client.callTool({ name: "read_strategy", arguments: {} })).content as { text: string }[])[0].text);
-  assert.deepEqual(await read(), { strategy: null, business: null });
+  assert.deepEqual(await read(), { strategy: null, business: null, period: { from: threeMonthsBefore(today()), to: today(), first: true, history: "none", releases: [], commits: 0 } });
   const how = { kind: "inferred", because: "The README only speaks to them.", from: "README.md" };
   const saved = await client.callTool({ name: "save_context", arguments: { payer: "unknown", areas: [{ about: "customer", facts: [{ text: "People who work alone", how }] }], sources: [{ type: "crm", where: "", read: false, note: "Not connected" }] } });
   assert.match((saved.content as { text: string }[])[0].text, /Not known: Who pays/);
