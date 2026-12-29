@@ -89,7 +89,7 @@ const DATES = /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2} (?:January|February|March|April|M
 function backed(name: string, text: string, quote: string, date: string) {
   const there = new Set([date.slice(0, 4), ...numbers(quote).map((n) => n.worth)]);
   const missing = numbers(text.replace(DATES, "")).filter((n) => !there.has(n.worth)).map((n) => n.said);
-  if (missing.length) throw new Error(`${name}: ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not in the words you quoted. Quote the words that say it. You can join short pieces of the same page with “…”. If no words say it, save it as inferred.`);
+  if (missing.length) throw new Error(`${name}: ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not in the words you quoted. Go back to the page or file and quote the words with ${missing.length > 1 ? "those numbers" : "that number"}. You can join short pieces of it with “…”, such as “Small € 18 … Large € 29”. If you can’t find it there, leave the number out and quote words that say the rest.`);
 }
 
 /** Checks and tidies what the agent found. `verify` makes sure words quoted from a file are in it. */

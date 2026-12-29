@@ -215,7 +215,8 @@ test("a number in a finding has to be in the words that are quoted for it", () =
   const store = open();
   const site = (text: string, quote: string): NewFact => ({ text, how: { kind: "observed", from: "website", where: "https://ledgerly.example/pricing", date: DAY, quote } });
   const save = (fact: NewFact) => store.saveContext(input([{ about: "buyer", facts: [fact] }]), DAY);
-  assert.throws(() => save(site("Teams pay 1,250 euros a year", "Free forever")), /1,250[^]*not in the words you quoted[^]*inferred/);
+  assert.throws(() => save(site("Teams pay 1,250 euros a year", "Free forever")), /1,250[^]*not in the words you quoted[^]*leave the number out/);
+  assert.throws(() => save(site("Teams pay 1,250 euros a year", "Free forever")), (e: Error) => !/inferred/.test(e.message), "what is on the page is no guess");
   assert.throws(() => save(site("Teams have paid since 2019", "Teams pay")), /2019/);
   assert.throws(() => save(site("Teams pay 12 euros", "Teams: 125 euros")), /12/);
   for (const [text, quote] of [["Teams pay 150 euros", "€1.50"], ["Teams pay 1829 euros", "Small 18 29 large"], ["Teams pay 10 euros", "€10,000"], ["Version 201 is out", "2.0.1"]]) assert.throws(() => save(site(text, quote)), /not in the words you quoted/, `${text}: ${quote}`);
