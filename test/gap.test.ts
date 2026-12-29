@@ -137,14 +137,15 @@ test("after a no, the next direction gets its question, and undo brings the firs
   await answer(first.changes.map((c) => c.key), "doesnt_fit");
   const second = view(store).question!;
   assert.notEqual(second.changes[0].title, first.changes[0].title);
-  assert.deepEqual(runner.jobs.map((j) => j.task), ["gap"]);
+  // The first detour also changes what an open choice can rest on.
+  assert.deepEqual(runner.jobs.map((j) => j.task), ["gap", "choice"]);
   await answer(first.changes.map((c) => c.key), null);
   assert.equal(view(store).question!.text, first.text);
   await answer(first.changes.map((c) => c.key), "doesnt_fit");
   await answer(second.changes.map((c) => c.key), "doesnt_fit");
   assert.equal(view(store).question, null);
   // Both questions were kept, and nothing is left to ask about.
-  assert.equal(runner.jobs.length, 1);
+  assert.equal(runner.jobs.length, 2);
 });
 
 test("a remark about other work leaves the open question alone", async () => {
