@@ -220,6 +220,8 @@ test("a number in a finding has to be in the words that are quoted for it", () =
   assert.throws(() => save(site("Teams have paid since 2019", "Teams pay")), /2019/);
   assert.throws(() => save(site("Teams pay 12 euros", "Teams: 125 euros")), /12/);
   for (const [text, quote] of [["Teams pay 150 euros", "€1.50"], ["Teams pay 1829 euros", "Small 18 29 large"], ["Teams pay 10 euros", "€10,000"], ["Version 201 is out", "2.0.1"]]) assert.throws(() => save(site(text, quote)), /not in the words you quoted/, `${text}: ${quote}`);
+  for (const text of ["Teams pay 2026 euros a year", "Used in 2026 cities", "In 2026 cities teams pay", "Teams pay in 2026.50 euros", "It had 40 teams in 2025"]) assert.throws(() => save(site(text, "Free forever")), /not in the words you quoted/, text);
+  for (const text of ["In 2026, teams pay", "Teams pay since 2026, not before", "Teams pay as of December 2026"]) save(site(text, "Pay per team"));
   for (const [text, quote] of [["Teams pay 10 euros", "€10.00"], ["Teams pay 1250.5 euros", "1.250,50 €"], ["Teams pay 1,000,000 euros", "1 000 000 €"], ["Teams pay 1,250 euros a year", "Teams: € 1250 / year"], ["Teams pay 9.50 euros", "9,50 € per team"], ["Teams pay, seen on 20 December 2026", "Teams pay"], ["Teams pay", "Pay per team"], ["Teams pay in 2026", "Pay per team"], ["Small teams pay 18 euros, large ones 29", "Small € 18 … Large € 29"]]) save(site(text, quote));
   const file = (text: string): NewFact => ({ text, how: { kind: "observed", from: "file", where: "README.md", date: DAY, quote: "People who work alone" } });
   assert.throws(() => save(file("40 people who work alone")), /40/);

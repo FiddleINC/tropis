@@ -83,12 +83,16 @@ const numbers = (text: string) => [...text.matchAll(/(\d{1,3}(?:[.,’' \u00a0\u
   const plain = thousands ? `${thousands.replace(/\D/g, "")}.${rest ?? 0}` : said.replace(",", ".");
   return { said, worth: String(Number.isNaN(Number(plain)) ? said : Number(plain)) };
 });
+const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December";
 /** The day it was seen says itself where it comes from. */
-const DATES = /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December)(?: \d{4})?\b/g;
+const DATES = new RegExp(`\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2} (?:${MONTHS})(?: \\d{4})?\\b`, "g");
 /** A quote that exists can still be about something else. A number in the finding has to be in the words quoted for it. */
 function backed(name: string, text: string, quote: string, date: string) {
-  const there = new Set([date.slice(0, 4), ...numbers(quote).map((n) => n.worth)]);
-  const missing = numbers(text.replace(DATES, "")).filter((n) => !there.has(n.worth)).map((n) => n.said);
+  const there = new Set(numbers(quote).map((n) => n.worth));
+  const year = date.slice(0, 4);
+  // Only where it can be nothing but a year: "in 2026." is one, "2026 euros" and "in 2026 cities" are amounts.
+  const asYear = new RegExp(`\\b(?:(?:[Ii]n|[Ss]ince|until|during) |(?:${MONTHS}) )${year}(?=$|[.,;:)](?!\\d))`, "g");
+  const missing = numbers(text.replace(DATES, "").replace(asYear, "")).filter((n) => !there.has(n.worth)).map((n) => n.said);
   if (missing.length) throw new Error(`${name}: ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not in the words you quoted. Go back to the page or file and quote the words with ${missing.length > 1 ? "those numbers" : "that number"}. You can join short pieces of it with “…”, such as “Small € 18 … Large € 29”. If you can’t find it there, leave the number out and quote words that say the rest.`);
 }
 
