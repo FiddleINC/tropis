@@ -165,6 +165,46 @@ test("a release from a branch that was never merged is seen", () => {
   store.startReview([{ title: "Main", commits: [main] }, { title: "Side", commits: [side] }], [], TODAY);
 });
 
+test("work of a release that is in no change is counted, also when it is older than the period", () => {
+  const { store, ship, tag } = repo();
+  ship("2026-05-01");
+  tag("v1.0.0", "2026-05-01");
+  const old = ship("2026-08-10", "Pay by card");
+  ship("2026-08-11", "Send reminders");
+  tag("v2.0.0", "2026-11-10");
+  const recent = ship("2026-12-10", "Fix");
+  store.startReview([{ title: "Clients can pay by card", commits: [old] }, { title: "Fix", commits: [recent] }], [], TODAY);
+  assert.deepEqual([store.scope()!.commits, store.scope()!.ungrouped], [3, 1]);
+});
+
+test("the first release a project marks doesn't bring in its whole past", () => {
+  const { store, ship, tag } = repo();
+  ship("2025-01-05", "Years of work");
+  const recent = ship("2026-11-01");
+  tag("v1.0.0", "2026-11-01");
+  assert.deepEqual(store.period(TODAY).releases.map((r) => r.commits), [[recent]]);
+});
+
+test("work reviewed on a branch isn't asked for again when it gets another release", async () => {
+  const { store, ship, tag, git } = repo();
+  const main = ship("2026-11-01");
+  git("", "switch", "-q", "-c", "old-version");
+  const side = ship("2026-11-10", "For the old version");
+  tag("v1.8.0", "2026-11-10");
+  git("", "switch", "-q", "main");
+  store.startReview([{ title: "Main", commits: [main] }, { title: "Side", commits: [side] }], [], "2026-11-20");
+  await review(store, "2026-11-20");
+  const next = ship("2026-12-01");
+  store.startReview([{ title: "Next", commits: [next] }], [], "2026-12-02");
+  await review(store, "2026-12-02");
+  // Two reviews later it is still known.
+  git("2026-12-10T10:00:00Z", "tag", "-a", "v1.9.0", "-m", "v1.9.0", side);
+  const last = ship("2026-12-11");
+  const period = store.period(TODAY);
+  assert.deepEqual(period.releases.map((r) => [r.name, r.small]), [["v1.9.0", true]]);
+  assert.deepEqual(period.commits, [last]);
+});
+
 test("the review says what it covers, which release each change is in, and what is in none", async () => {
   const { store, ship, tag } = repo();
   const a = ship("2026-11-01");

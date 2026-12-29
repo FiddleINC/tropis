@@ -11,6 +11,8 @@ export interface Period {
   first: boolean;
   /** The newest commit, so the next review knows exactly where to go on. */
   head: string | null;
+  /** Where releases from other branches ended, in this review and the ones before it. */
+  tips: string[];
   history: Scope["history"];
   marks: boolean;
   releases: (Release & { small: boolean; commits: string[] })[];
@@ -80,25 +82,31 @@ export function periodOf(root: string, git: Git, to: string, last: { to: string;
   const before = last?.scope?.head;
   let exact = false;
   if (before && head) try { git("merge-base", "--is-ancestor", before, head); exact = true; } catch { /* Go by date. */ }
+  // Work released from another branch isn't in the history of that commit.
+  const tips = (last?.scope?.tips ?? []).filter((c) => run("cat-file", "-t", c) === "commit");
   // Without a time Git would read the date as "that day, at this hour".
-  const since = exact ? [`^${before}`] : [`--since=${from}T00:00:00`];
+  const since = [exact ? `^${before}` : `--since=${from}T00:00:00`, ...tips.map((c) => `^${c}`)];
   const list = (what: string[], ...more: string[]) => (head ? lines(run("rev-list", ...more, ...what, ...since, "--")) : []);
   const ends = [head!, ...inPeriod.filter((r) => r.tag).map((r) => `refs/tags/${r.name}`)];
   const all = new Set(list(ends));
   // Work can be older than its release. In a first review nothing of it was looked at before, so it counts as well.
   const earlier = real.filter((r) => r.tag && r.date < from).map((r) => `^refs/tags/${r.name}`);
-  const older = (tag: string) => (last ? [] : lines(run("rev-list", tag, ...earlier, "--")).filter((c) => !all.has(c)));
+  // Without an earlier release nothing says where this one began, so its older work counts only if it has no other.
+  const older = (tag: string, ...more: string[]) => (last || (!earlier.length && list([tag]).length) ? [] : lines(run("rev-list", ...more, tag, ...earlier, "--")).filter((c) => !all.has(c)));
   const late = new Set<string>();
+  const lateWork = new Set<string>();
   const taken = new Set<string>();
   const releases = inPeriod.map(({ name, date, tag }) => {
     const old = tag ? older(`refs/tags/${name}`) : [];
     const commits = tag ? [...list([`refs/tags/${name}`]), ...old].filter((c) => !taken.has(c)) : [];
     for (const c of commits) taken.add(c);
     for (const c of old) late.add(c);
+    if (old.length) for (const c of older(`refs/tags/${name}`, "--no-merges")) lateWork.add(c);
     // A release of work that was already reviewed needs no second look.
     return { name, date, commits, small: isSmall(name) || (tag && !commits.length) };
   });
-  return { from, to, first: !last, head, history, marks: named.length > 0, releases, commits: list(ends, "--no-merges"), all, late };
+  const apart = inPeriod.filter((r) => r.tag).map((r) => run("rev-parse", "--verify", "-q", `refs/tags/${r.name}^{commit}`)).filter((c) => c && run("rev-list", "-n", "1", c, `^${head}`, "--"));
+  return { from, to, first: !last, tips: [...new Set([...tips, ...apart])], head, history, marks: named.length > 0, releases, commits: [...list(ends, "--no-merges"), ...lateWork], all, late };
 }
 
 /** Checks that the work belongs to the period and that no release is missing, then says what the review covers. */
@@ -129,13 +137,11 @@ export function cover(period: Period, changes: NewChange[], leftOut: Scope["left
   if (missing.length) {
     throw new Error(`Nothing was judged, because these releases have no change: ${missing.slice(0, 20).map((r) => `${r.name} (${r.date})`).join(", ")}. Read what each one brought and add its main change. If one holds nothing a customer would notice, list it under leftOut and say why.`);
   }
-  const single = (c: string) => git("rev-list", "--parents", "-n", "1", c).trim().split(" ").length <= 2;
-  const late = [...grouped].filter((c) => period.late.has(c) && single(c)).length;
   return {
     scope: {
-      from: period.from, to: period.to, first: period.first, head: period.head, history: period.history, marks: period.marks,
+      from: period.from, to: period.to, first: period.first, head: period.head, tips: period.tips, history: period.history, marks: period.marks,
       releases: period.releases.map(({ name, date }) => ({ name, date })), leftOut: reasons,
-      commits: period.commits.length + late, ungrouped: period.commits.filter((c) => !grouped.has(c)).length,
+      commits: period.commits.length, ungrouped: period.commits.filter((c) => !grouped.has(c)).length,
     },
     releases: releases.map((r) => (r ? r.name : period.marks ? null : undefined)),
   };
