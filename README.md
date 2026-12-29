@@ -54,7 +54,7 @@ Then open Claude Code in your project and ask:
 
 1. **It gets to know your business.** Who uses it, who pays, what they value and where you are now. Claude reads your project, your public website and whatever business tools it can already use. Tropis connects to nothing itself.
 2. **It drafts your strategy.** Claude reads your README, planning documents and Git history. Every line shows where it came from: words quoted from a file, or a guess from past work.
-3. **It checks your last 20 changes,** and the wording of the strategy itself. Claude groups related commits, and Tropis has each change judged three times. This takes a few minutes.
+3. **It checks the work of the last three months,** and the wording of the strategy itself. Claude groups related commits into changes, release by release, and Tropis has each change judged three times. This takes a few minutes. The next check starts where this one stopped.
 4. **You confirm or correct it.** The page opens in your browser. Once you confirm, Tropis checks again whatever your edits affect.
 
 If nothing says what you turn down, the page asks you first. Without that list almost any change would seem to fit, so Tropis judges nothing until it has one.
@@ -114,6 +114,14 @@ Every answer shows its reason, who the change is for, the strategy line it relie
 
 **Every finished review is kept.** The page lists your earlier reviews, and you can open one to read the findings and the strategy as they were on that day. A correction you make on a later day is saved as a new review, so the old one never changes.
 
+### What a review covers
+
+The first review goes back three months, or to the first commit of a younger project. It also takes in older work that was released in that time. Later ones start at the commit where the last one stopped.
+
+**No release is missed.** Tropis finds the releases itself, from your Git tags and changelog. If a release has no change in the review, nothing is judged until Claude adds one or says why it can be left out. Trial versions are ignored, and small fix releases such as 2.0.1 are optional.
+
+**The page says what it can't show:** commits that are in none of the changes, work that is in no release yet, a project that doesn't mark its releases, or a copy with a cut-off history. It also counts the Claude runs, time and tokens the check took. It never says how long something took to build, because commits don't show that.
+
 ### How sure it is
 
 The AI is never asked how sure it is. Each change is judged in three separate runs that can't see each other, and plain code counts the answers:
@@ -129,7 +137,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 - **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers.
 - **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. [Results and how they were made](eval/RESULTS.md).
-- **It uses your Claude plan.** A first check of 20 changes usually starts twelve or thirteen short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
+- **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts twelve or thirteen short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
 - **It can't tell you whether the strategy is good.** It only checks the work against it.
 
 ## Your data
@@ -154,10 +162,10 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 | Tool | What it does |
 |---|---|
-| `read_strategy` | Reads the saved strategy, whether you confirmed it, and what is known about the business |
+| `read_strategy` | Reads the saved strategy, whether you confirmed it, what is known about the business, and the period the next review covers |
 | `save_context` | Saves what is known about the business, with where each finding came from |
 | `save_strategy` | Saves a draft. It can't replace a strategy you confirmed or edited |
-| `check_changes` | Has up to 60 changes judged against the strategy |
+| `check_changes` | Has the work of the period judged against the strategy, up to 30 changes |
 | `open_page` | Opens the page |
 
 No tool can confirm a strategy. Only you can, on the page.

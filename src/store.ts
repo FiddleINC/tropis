@@ -5,7 +5,8 @@ import { join, resolve, sep } from "node:path";
 import * as z from "zod/v4";
 import { AREA_IDS, clean, merge } from "./context.ts";
 import { TERMS } from "./definitions.ts";
-import type { Answer, AreaId, Change, Context, Draft, FitVerdict, Line, NewChange, NewContext, Plan, Review, Saved, Source, Strategy, Vision } from "./types.ts";
+import { cover, periodOf, type Period } from "./period.ts";
+import type { Answer, AreaId, Change, Context, Draft, FitVerdict, Line, NewChange, NewContext, Plan, Review, Saved, Scope, Source, Spent, Strategy, Vision } from "./types.ts";
 
 export type Mark = "right" | FitVerdict;
 
@@ -40,6 +41,11 @@ const context = z.looseObject({
 /** Everything the page reads from a kept review. One damaged file must not stop the page. */
 const READABLE = z.looseObject({
   format: z.literal(1), date: z.iso.date(), run: z.string(), questions: z.array(z.string()), context: context.nullish(),
+  scope: z.looseObject({
+    from: z.iso.date(), to: z.iso.date(), first: z.boolean(), history: z.string(), marks: z.boolean(), commits: z.number(), ungrouped: z.number(), tips: z.array(z.string()).optional(),
+    releases: z.array(z.looseObject({ name: z.string(), date: z.string() })), leftOut: z.array(z.looseObject({ release: z.string(), why: z.string() })),
+  }).nullish(),
+  spent: z.looseObject({ runs: z.number(), seconds: z.number(), tokens: z.number() }).nullish(),
   strategy: z.looseObject({
     company: z.string(), confirmed: z.boolean(), version: z.number(), date: z.string(),
     values: z.array(line), mission: line, goal: line.nullable(), challenge: line, choices: z.array(line), wontDo: z.array(line), number: line,
@@ -359,9 +365,24 @@ export class Store {
     return execFileSync("git", ["-C", this.root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 10_000_000 });
   }
 
+  /** The time the next review covers. */
+  period(on = today()): Period {
+    const { all } = this.reviews();
+    // Checking again on the same day belongs to the same review, and so does a correction made later.
+    const began = (run: string) => all.find((r) => r.run === run)!.date;
+    const last = all.findLast((r) => began(r.run) < on);
+    return periodOf(this.root, (...args) => this.git(...args), on, last ? { to: last.scope?.to ?? began(last.run), scope: last.scope } : null);
+  }
+
+  /** Saves the work to judge, once it covers every release of the period. */
+  startReview(changes: NewChange[], leftOut: Scope["leftOut"] = [], on = today()) {
+    const { scope, releases } = cover(this.period(on), changes, leftOut, (...args) => this.git(...args));
+    this.saveChanges(changes, scope, releases);
+  }
+
   /** The judge reads what Git recorded, not only the agent's summary of it. */
-  saveChanges(changes: NewChange[]) {
-    const saved = changes.map((change): Change => {
+  saveChanges(changes: NewChange[], scope: Scope | null = null, releases: (string | null | undefined)[] = []) {
+    const saved = changes.map((change, i): Change => {
       const commits = change.commits.map((sha) => {
         if (!/^[0-9a-f]{4,40}$/i.test(sha)) throw new Error(`There is no commit ${sha}.`);
         try {
@@ -378,15 +399,23 @@ export class Store {
       const date = commits.map((c) => c.date).sort().at(-1) ?? change.date ?? today();
       const title = change.title.trim().slice(0, 160);
       // Everything that tells two changes apart is in the id, so one never receives the other's answers.
-      return { id: hash([change.commits, title, date, facts]), title, date, facts };
+      return { id: hash([change.commits, title, date, facts]), title, date, facts, ...(releases[i] !== undefined && { release: releases[i] }) };
     });
     const unique = [...new Map(saved.map((c) => [c.id, c])).values()];
     this.write("changes.json", unique.sort((a, b) => b.date.localeCompare(a.date)));
-    this.write("check.json", { started: new Date().toISOString() });
+    this.write("check.json", { started: new Date().toISOString(), scope });
   }
 
   /** The check the changes belong to. Empty if they were saved before reviews were kept. */
   run(): string { return this.read("check.json", { started: "" }).started; }
+
+  scope(): Scope | null { return this.read<{ scope?: Scope | null }>("check.json", {}).scope ?? null; }
+  spent(): Spent | null { return this.read<{ spent?: Spent }>("check.json", {}).spent ?? null; }
+  addSpent(more: Spent) {
+    const now = this.read<{ started?: string; spent?: Spent }>("check.json", {});
+    const { runs, seconds, tokens } = now.spent ?? { runs: 0, seconds: 0, tokens: 0 };
+    this.write("check.json", { started: "", ...now, spent: { runs: runs + more.runs, seconds: seconds + more.seconds, tokens: tokens + more.tokens } });
+  }
 
   /** Every review that was kept, oldest first. A file that can't be read is counted and left alone. */
   reviews(): { all: (Review & { id: string })[]; unreadable: number } {
@@ -409,7 +438,7 @@ export class Store {
    * Keeps a finished review. On its own day a review still follows the owner's corrections.
    * After that its file is never written again: a different outcome of the same work becomes a new, dated review.
    */
-  keepReview(found: Pick<Review, "strategy" | "findings" | "questions" | "context">, on?: string) {
+  keepReview(found: Pick<Review, "strategy" | "findings" | "questions" | "context" | "scope" | "spent">, on?: string) {
     const run = this.run();
     const last = this.reviews().all.findLast((r) => r.run === run);
     const days = found.findings.map((f) => f.date).sort();

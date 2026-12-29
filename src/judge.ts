@@ -17,7 +17,8 @@ export interface Job {
   work?: { id: string; title: string; facts: string; older?: boolean }[];
 }
 export interface RawAnswer { item: string; verdict: Verdict; line?: string | null; quote?: string; against?: string; why?: string; who?: string; better?: string; changes?: string[] }
-export type Runner = (job: Job) => Promise<RawAnswer[]>;
+/** Answers, and how many tokens they took if that is known. */
+export type Runner = (job: Job) => Promise<RawAnswer[] & { tokens?: number }>;
 
 const RUNS = [1, 2, 3];
 // The strategy's lines are few and short, so all of them fit in one run.
@@ -272,6 +273,22 @@ export function pendingJobs(store: Store): { job: Job; keys: Map<string, string>
 }
 
 export async function check(store: Store, runner: Runner, atOnce = 3): Promise<void> {
+  const spent = { runs: 0, seconds: 0, tokens: 0 };
+  const start = Date.now();
+  try {
+    await judge(store, async (job) => {
+      const answers = await runner(job);
+      // The demo's answers are written by hand and take nothing.
+      if (answers.tokens !== undefined) spent.runs++, (spent.tokens += answers.tokens);
+      return answers;
+    }, atOnce);
+  } finally {
+    // What was used before an error counts too.
+    if (spent.runs) store.addSpent({ ...spent, seconds: Math.round((Date.now() - start) / 1000) });
+  }
+}
+
+async function judge(store: Store, runner: Runner, atOnce: number): Promise<void> {
   const queue = pendingJobs(store);
   const strategy = store.current();
   const context = strategy ? wordsContext(strategy) : "";
@@ -330,7 +347,8 @@ export function claudeRunner(options: { bin?: string; model?: string } = {}): Ru
         try {
           const result = JSON.parse(out);
           if (result.is_error || !Array.isArray(result.structured_output?.answers)) throw new Error(result.result || "Claude Code gave no answer.");
-          resolve(result.structured_output.answers);
+          const { input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = result.usage ?? {};
+          resolve(Object.assign(result.structured_output.answers, { tokens: input_tokens + cache_creation_input_tokens + cache_read_input_tokens + output_tokens }));
         } catch (error) {
           reject(error instanceof SyntaxError ? new Error(err.trim().slice(0, 300) || "Claude Code gave no answer.") : error);
         }

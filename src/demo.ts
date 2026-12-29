@@ -45,6 +45,9 @@ We don't build design tools.
 export async function demo(): Promise<{ store: Store; runner: Runner }> {
   const root = mkdtempSync(join(tmpdir(), "tropis-demo-"));
   writeFileSync(join(root, "README.md"), README);
+  // No Git here, so the changelog says what was released.
+  const log = (...releases: string[]) => writeFileSync(join(root, "CHANGELOG.md"), releases.map((r) => `## ${r}\n`).join("\n"));
+  log("2.6.0 - 2026-11-20", "2.5.0 - 2026-11-08");
   const store = new Store(root);
   const written = (quote: string) => ({ kind: "written" as const, file: "README.md", quote });
   const guessed = (note: string) => ({ kind: "guessed" as const, note });
@@ -122,12 +125,15 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
       return { item: item.id, verdict, line: needs ? line!.id : null, quote: needs ? line!.text : "", why: said, against, who };
     });
   };
-  store.saveChanges(earlier.map(([title], i) => ({ title, commits: [], date: `2026-11-${String(20 - i * 3).padStart(2, "0")}` })));
+  const released = (date: string) => (date <= "2026-11-08" ? "2.5.0" : date <= "2026-11-20" ? "2.6.0" : date <= "2026-12-14" ? "2.7.0" : date <= "2026-12-20" ? "2.8.0" : undefined);
+  const dated = (list: Row[], day: (i: number) => string) => list.map(([title], i) => ({ title, commits: [], date: day(i), release: released(day(i)) }));
+  store.startReview(dated(earlier, (i) => `2026-11-${String(20 - i * 3).padStart(2, "0")}`), [], "2026-11-24");
   await check(store, runner);
   keep(store, "2026-11-24");
   first = false;
   store.saveContext(december, "2026-12-23");
-  store.saveChanges(rows.map(([title], i) => ({ title, commits: [], date: `2026-12-${String(22 - i).padStart(2, "0")}` })));
+  log("2.8.0 - 2026-12-20", "2.7.0 - 2026-12-14", "2.6.0 - 2026-11-20", "2.5.0 - 2026-11-08");
+  store.startReview(dated(rows, (i) => `2026-12-${String(22 - i).padStart(2, "0")}`), [], "2026-12-23");
   await check(store, runner);
   keep(store);
   return { store, runner };

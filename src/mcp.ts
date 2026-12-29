@@ -11,7 +11,7 @@ import type { FactSource } from "./types.ts";
 import { keep, view } from "./view.ts";
 
 export const HOW = `Tropis checks a product's recent work against its own strategy. When the person asks whether they are building the right things:
-1. Call read_strategy. It returns the strategy and what is known about the business, either of them null if there is none.
+1. Call read_strategy. It returns the strategy and what is known about the business, either of them null if there is none, and the period this review covers with the releases in it.
 2. Understand the business before anything is judged, then call save_context. Read the project's documents, its public website if a document names it, and any CRM, analytics, payments, meeting notes or business documents you can already use here. Never ask the person to connect something. If something is out of reach, list it as not read: that says nothing about what is in it. Ask for a website address only if no document names one and it would help.
    - Say how you know each thing. "observed" is something you saw in a source, with its date. "stated" is the founder's own answer to you. Everything you conclude yourself is "inferred", also when you are sure. What the team built shows what it did, not why, and not that anyone wants it.
    - Leave a subject empty when nothing says it. If a missing answer could change what you would advise, add the one question that would settle it. Don't ask it yet.
@@ -19,7 +19,12 @@ export const HOW = `Tropis checks a product's recent work against its own strate
    - Save short findings only. Never save names of people, contact details, or passages from calls, messages and private documents.
    - If the business was described before, look for what changed since that date and send only those subjects. The rest is kept. Never send again what is listed under "corrected".
 3. If there is no strategy, read the README, website text, planning documents and Git history, and call save_strategy. Read each planning document to the end. If save_strategy names sections you have not used, read them and save again. Every line needs a source. Use "written" only with words copied exactly from a file, otherwise "guessed". Never invent a core value or a big goal, and never guess one from past work: leave them empty if nothing says them, and the page shows them as not written yet. If the project's own words are not what a definition below asks for, save them as they are: the tool points it out and drafts a better line. Never invent a "won't do" list: leave it empty if nothing says it, and the page will ask. If the project says nothing at all, ask five short questions (who is it for and why does it matter to them, what stands in the way, what are you betting on, what will you turn down) and use source "answered".
-4. Call check_changes with the last 20 changes. Group related commits into one change and give each a plain title that says what a user would notice. When one commit holds unrelated work, make a change for each part and say in its note which part it is. Do not judge them yourself and do not say how sure anything is: the tool does both.
+4. Collect the work of the whole period, not only the latest commits. The first review covers about three months, and a later one starts where the last one stopped. Go through every release in "period", its notes or changelog and its commits, and find what a customer could notice and what decided a direction. Then call check_changes:
+   - One change is one thing that became different for someone, often many commits. Give it a plain title that says what a user would notice. When one commit holds unrelated work, make a change for each part and say in its note which part it is.
+   - Aim for at most 20 changes, with the ones that matter most to customers or to the direction first in line. Put routine fixes and tidying together in one or two changes that name what they kept working. Anything about safety, security, law or a problem customers felt gets a change of its own.
+   - Every release needs at least one change. List one under leftOut only if it holds nothing a customer would notice, and say why.
+   - Say in the note what you don't know, such as whether it reached customers. Never say how long something took: commits don't show it.
+   - Do not judge the changes yourself and do not say how sure anything is: the tool does both.
 5. Tell the person the result in two or three sentences and give them the page address. They confirm and correct the strategy there. If a line under "wording" isn't what it is called, name the most important one and why. If there is a "question", it is about work their strategy doesn't mention. Pass it on in its own words and say they can answer it on the page. Never answer it for them, and don't call that work wrong: "not in the strategy" may mean the strategy is incomplete.
 
 What the words mean, and nothing else:
@@ -67,7 +72,10 @@ export function serve(root: string) {
 
   void serveStdio(() => {
     const server = new McpServer({ name: "tropis", version: "0.1.0" }, { instructions: HOW });
-    server.registerTool("read_strategy", { description: "Read what is saved: the strategy and whether its owner confirmed it, and what is known about the business." }, async () => text({ strategy: view(store).strategy, business: store.context() }));
+    server.registerTool("read_strategy", { description: "Read what is saved: the strategy and whether its owner confirmed it, what is known about the business, and the period the next review covers." }, async () => {
+      const { from, to, first, history, releases, commits } = store.period();
+      return text({ strategy: view(store).strategy, business: store.context(), period: { from, to, first, history, releases: releases.map((r) => ({ name: r.name, date: r.date, commits: r.commits.length, ...(r.small && { small: true }) })), commits: commits.length } });
+    });
     server.registerTool(
       "save_context",
       {
@@ -114,20 +122,23 @@ export function serve(root: string) {
     server.registerTool(
       "check_changes",
       {
-        description: "Judge recent changes against the strategy in three separate runs. Takes a few minutes. The confidence is set by code.",
-        inputSchema: z.object({ changes: z.array(z.object({ title: z.string(), commits: z.array(z.string()).describe("Commit ids from git log; empty for work outside the code"), note: z.string().optional(), date: z.iso.date().optional() })).min(1).max(60) }),
+        description: "Judge the work of the period against the strategy in three separate runs. Takes a few minutes. The confidence is set by code.",
+        inputSchema: z.object({
+          changes: z.array(z.object({ title: z.string(), commits: z.array(z.string()).describe("Commit ids from git log; empty for work outside the code"), note: z.string().optional(), date: z.iso.date().optional().describe("Needed for work without commits"), release: z.string().optional().describe("Only for work that a changelog names and no commit shows") })).min(1).max(30),
+          leftOut: z.array(z.object({ release: z.string(), why: z.string().max(200) })).max(50).optional().describe("Releases with nothing a customer would notice"),
+        }),
       },
-      async ({ changes }) => {
+      async ({ changes, leftOut }) => {
         // Work checked before reviews were kept would otherwise be lost here.
         if (!store.run()) keep(store);
-        store.saveChanges(changes);
+        store.startReview(changes, leftOut);
         const running = await show();
         await running.check();
         const result = view(store);
         if (result.needsWontDo) return text(`Nothing was judged: the strategy has no "won't do" list. Ask the owner for one, or they can add it at ${running.url}`);
         const s = result.strategy!;
         const wording = [...s.values, s.mission, s.goal, s.challenge, ...s.choices, ...s.wontDo, s.number].flatMap((l) => (l?.weak ? [{ line: l.text, why: l.weak.why, better: l.weak.better }] : []));
-        return text({ page: running.url, confirmed: s.confirmed, wording, question: result.question?.text ?? null, changes: result.changes.map((c) => ({ title: c.title, verdict: c.verdict === "cant_tell" && c.uncovered ? "not in the strategy" : c.verdict, confidence: c.confidence, why: c.why })) });
+        return text({ page: running.url, confirmed: s.confirmed, covers: result.scope, took: result.spent, wording, question: result.question?.text ?? null, changes: result.changes.map((c) => ({ title: c.title, verdict: c.verdict === "cant_tell" && c.uncovered ? "not in the strategy" : c.verdict, confidence: c.confidence, why: c.why })) });
       },
     );
     server.registerTool("open_page", { description: "Open the page with the strategy and the results." }, async () => {

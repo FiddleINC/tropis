@@ -92,8 +92,30 @@ export interface NewContext {
   sources: SourceTried[];
 }
 
-export interface NewChange { title: string; commits: string[]; note?: string; date?: string }
-export interface Change { id: string; title: string; date: string; facts: string }
+export interface NewChange { title: string; commits: string[]; note?: string; date?: string; /** For work that only a changelog names. */ release?: string }
+export interface Change { id: string; title: string; date: string; facts: string; /** Null if it is in no release yet, missing if that isn't known. */ release?: string | null }
+
+export interface Release { name: string; date: string }
+/** What a review covers and what it can't show. */
+export interface Scope {
+  from: string;
+  to: string;
+  first: boolean;
+  head: string | null;
+  /** Where releases from other branches ended, so their work isn't reviewed twice. */
+  tips?: string[];
+  /** "cut" is a copy that holds only the latest part. */
+  history: "git" | "cut" | "none";
+  /** Whether the project marks its releases at all. */
+  marks: boolean;
+  releases: Release[];
+  leftOut: { release: string; why: string }[];
+  commits: number;
+  /** Commits that are in none of the changes. */
+  ungrouped: number;
+}
+/** What the checks really took. */
+export interface Spent { runs: number; seconds: number; tokens: number }
 
 export type FitVerdict = "fits" | "doesnt_fit" | "upkeep" | "cant_tell";
 /** What one run may say. "uncovered" is new work that no line mentions, and code decides what that means. */
@@ -125,6 +147,7 @@ export interface Finding {
   agree: number;
   runs: { verdict: RunVerdict; why: string; who: string; line: string | null; against: string }[];
   mark: "right" | FitVerdict | null;
+  release?: string | null;
 }
 
 /**
@@ -145,4 +168,7 @@ export interface Review {
   questions: string[];
   /** What was known about the business that day. Missing in reviews from before this was kept. */
   context?: Context | null;
+  /** Missing in reviews from before the period was chosen. */
+  scope?: Scope | null;
+  spent?: Spent | null;
 }
