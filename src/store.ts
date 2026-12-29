@@ -17,6 +17,8 @@ export const ownerSays = (s: Said | undefined, now: FitVerdict | null): Mark | n
 export const today = () => new Date().toLocaleDateString("sv-SE");
 export const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
 const TURNS_DOWN = /\b(out of scope|outside|won['’]?t|will not|do not|does not|don['’]t|not in scope|deferred|not (yet|doing|building|included)|non-?goals?|excluded|later)\b/i;
+/** The same names as in period.ts, without an ending. */
+const RELEASE_NOTES = /^(changelog|changes|history|releases?|release[-_]notes)$/i;
 const HOUSE_RULES = /(^|[\\/])(contributing|code[-_]of[-_]conduct|support|security|pull_request_template)\.(md|mdx|txt)$/i;
 /** Reviews are named after their day, and a second one on that day gets a number. */
 const REVIEW = /^(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.json$/;
@@ -203,7 +205,7 @@ export class Store {
       for (const f of readdirSync(join(this.root, folder), { withFileTypes: true })) {
         if (f.name.startsWith(".") || /^(node_modules|vendor|dist|build|target|coverage)$/.test(f.name)) continue;
         if (f.isDirectory() && depth < 4) look(join(folder, f.name), depth + 1);
-        else if (f.isFile() && /\.(md|mdx|txt)$/i.test(f.name) && !HOUSE_RULES.test(f.name)) files.push(join(folder, f.name));
+        else if (f.isFile() && (/\.(md|mdx|txt)$/i.test(f.name) || RELEASE_NOTES.test(f.name)) && !HOUSE_RULES.test(f.name)) files.push(join(folder, f.name));
       }
     };
     look(".", 0);
@@ -216,7 +218,10 @@ export class Store {
     let text;
     if (name === "commits") {
       const { commits } = this.period();
-      text = commits.length ? this.git("log", "--no-walk=sorted", "--date=short", "--format=%h %ad %s", ...commits.slice(0, 1000)).trim() : "No commits in this period.";
+      const lines: string[] = [];
+      // A command line has a limited length.
+      for (let i = 0; i < commits.length; i += 500) lines.push(this.git("log", "--no-walk=unsorted", "--date=short", "--format=%h %ad %s", ...commits.slice(i, i + 500)).trim());
+      text = lines.join("\n") || "No commits in this period.";
     } else {
       const file = this.documents().find((f) => f === name);
       if (!file) throw new Error(`${name} is not one of the project's documents.`);
