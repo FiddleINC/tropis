@@ -49,7 +49,7 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{border-top:1px solid var(--line)}
 dl{display:grid;gap:4px 16px;margin:0 0 14px;font-size:15px}dt{color:var(--mut)}dd{margin:0 0 8px}@media(min-width:620px){dl{grid-template-columns:9em minmax(0,1fr)}dd{margin:0 0 4px}}
 .subject{padding:18px 0;display:grid;gap:6px 24px}.subject>.mut{margin:0}.subject ul{margin:0}.fact{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:flex-start;justify-content:space-between}.fact>div{flex:1 1 260px}.fact .src{margin-top:4px}.fact button{padding-top:3px;min-height:44px;margin-top:-8px}li.fact{padding:14px 0}li.fact:first-child{padding-top:0}li.fact:last-child{padding-bottom:0}.clash{background:var(--field);border-radius:18px;padding:14px 18px;margin-top:14px}.clash .name{font-size:16px}
 @media(min-width:760px){.subject{grid-template-columns:13em minmax(0,1fr)}}
-.partial{margin:0 0 clamp(20px,3vw,34px);max-width:42em}.need{margin:clamp(28px,4.5vw,52px) 0 0}h1.ask{margin-top:6px;margin-bottom:20px}
+.lead{font-size:18px;line-height:1.45;margin-top:0;max-width:52em}dl.plan{margin:20px 0 0;font-size:16px}.found+.found{margin-top:10px}.partial{margin:0 0 clamp(20px,3vw,34px);max-width:42em}.need{margin:clamp(28px,4.5vw,52px) 0 0}h1.ask{margin-top:6px;margin-bottom:20px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--on);border-radius:26px;padding:4px 10px 4px 22px;display:flex;gap:14px;align-items:center}#toast button{background:none;color:inherit;text-decoration:underline}
 @media(max-width:480px){nav{width:100%}nav button{flex:1}}
 </style></head><body><div class="wrap">
@@ -345,6 +345,27 @@ function businessView() {
   ];
 }
 
+/** The one thing Tropis recommends. It is the title of the page, and this card says why. */
+function adviceCard() {
+  const a = S.advice;
+  if (!a) return null;
+  const shown = open.has("advice"), all = checks.has("advisers");
+  const parts = [a.open.draft ? "your strategy is still a draft" : null, a.open.questions.length ? count(a.open.questions.length, "question is", "questions are") + " still open" : null].filter(Boolean);
+  const level = a.strength && STRONG[a.strength.level];
+  return h("div", { class: "card" }, h("p", { class: "lead" }, a.why),
+    h("dl", { class: "plan" }, [["First step", a.next], ["What it costs", a.means], ["Comes second", a.second ? [a.second.text + ".", h("div", { class: "src" }, a.second.why)] : ""]].filter(([, text]) => text).map(([name, text]) => [h("dt", null, name), h("dd", null, text)]),
+      S.scope ? [h("dt", null, "Looks at"), h("dd", null, `Work from ${day(S.scope.from)} to ${day(S.scope.to)}`)] : null,
+      a.evidence.length ? [h("dt", null, "It rests on"), h("dd", null, a.evidence.map((e) => h("div", { class: "found" }, e.text, h("div", { class: "src" }, e.from))))] : null),
+    parts.length && !S.past ? h("p", { class: "mut" }, `This can still change: ${and(parts)}.`) : null,
+    h("div", { class: "row foot" }, level ? h("div", { class: "conf" }, bars(level)) : null,
+      button(shown ? "Close" : "How sure is this?", "why-advice", () => { shown ? open.delete("advice") : open.add("advice"); render(); }, "txt", { "aria-expanded": String(shown) }),
+      a.open.draft && !S.past ? button("Look at your strategy", "to-strategy", () => { tab = "strategy"; render(); scrollTo(0, 0); }, "txt") : null),
+    shown ? h("div", { class: "why" }, h("dl", null, trust(a, "advice"),
+      h("dt", null, "Three advisers"), h("dd", null, a.kind === "unsure" ? "None of their recommendations stood up." : a.runs.every((r) => r.same) ? "All three put this first." : `${a.runs.filter((r) => r.same).length} of three put this first.`,
+        h("div", null, button(all ? "Hide what they said" : "Read each one", "advisers", () => { all ? checks.delete("advisers") : checks.add("advisers"); render(); }, "txt", { "aria-expanded": String(all) })),
+        all ? h("ol", { class: "checks" }, a.runs.map((r) => h("li", null, h("span", { class: "name" }, r.text), r.why ? h("p", null, r.why) : null))) : null))) : null);
+}
+
 function headline() {
   const done = S.changes.filter((c) => c.verdict);
   if (!S.changes.length) return "No changes checked yet.";
@@ -448,9 +469,10 @@ function workView() {
   wontField.addEventListener("blur", () => { if (!wontField.value) editing = null; });
   return [
     S.past ? pastBar() : null,
-    h("h1", null, headline()),
+    h("h1", null, S.advice ? S.advice.text + "." : headline()),
     S.partial ? h("p", { class: "partial" }, S.partial) : null,
     h("div", { class: "grid" },
+      adviceCard(),
       S.past && S.past.asked.length ? h("div", { class: "card" }, h("h3", null, "What Tropis asked"), S.past.asked.map((q) => h("div", { class: "past" }, h("p", { class: "name" }, q.question), q.answer ? h("p", { class: "mut" }, `You said: ${q.answer}`) : null))) : null,
       S.problem ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "The check stopped"), h("p", null, S.problem), h("div", { class: "row foot" }, button("Try again", "retry", () => send("/api/check"), "go"))) : null,
       // One thing at a time: what could turn the direction around comes first.
@@ -464,7 +486,7 @@ function workView() {
           for (const text of wontField.value.split("\n").map((t) => t.trim()).filter(Boolean).slice(0, 10)) await send("/api/line", { id: "w+", text, fromToday: false });
           await send("/api/check");
         }, "go"))) : null,
-      S.changes.length && !S.thin ? h("div", { class: "card" }, h("h3", null, complete ? "Where the work went" : "Where the work went so far"), h("ul", null,
+      S.changes.length && !S.thin ? h("div", { class: "card" }, h("h3", null, complete ? "Where the work went" : "Where the work went so far"), S.advice ? h("p", null, headline()) : null, h("ul", null,
         s.choices.filter((c) => !c.state || c.state.kind !== "unchosen").map((c) => h("li", { class: "ln has" }, h("p", { class: "name" }, c.text), pips(c.count), h("span"))),
         S.earlier ? h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, "Fit an earlier direction"), pips(S.earlier), h("span")) : null,
         S.yours ? h("li", { class: "ln has" }, h("p", { class: "name" }, "Fits, by your answer"), pips(S.yours), h("span")) : null,
@@ -474,7 +496,7 @@ function workView() {
       S.thin && complete ? thinCard() : null,
       S.changes.length ? [["What changed for people", sorted.filter((c) => c.verdict !== "upkeep")], ["Fixes and upkeep", sorted.filter((c) => c.verdict === "upkeep")]].filter(([, list]) => list.length).map(([title, list], i) => h("div", { class: "card" }, h("h3", null, title),
         S.score && !i ? h("p", null, `You agreed with ${S.score.agreed} of ${S.score.of} answers.`) : null,
-        h("ul", null, list.map(item)))) : null,
+        S.advice && !open.has("list-" + i) ? h("div", null, button(`See ${count(list.length, "change", "changes")}`, "list-" + i, () => { open.add("list-" + i); render(); }, "txt", { "aria-label": `${title}: see ${count(list.length, "change", "changes")}` })) : h("ul", null, list.map(item)))) : null,
       S.changes.length ? scopeCard() : null,
       !S.changes.length ? h("div", { class: "card" }, h("h2", null, "Ask your coding agent to check your recent work")) : null,
       reviewsCard()),
@@ -491,7 +513,7 @@ function render() {
     return;
   }
   const pages = [["work", "The work", S.strategy], ["strategy", "Strategy", S.strategy], ["business", "Business", S.context]].filter(([, , there]) => there);
-  const view = pages.some(([id]) => id === tab) ? tab : !S.strategy ? "business" : S.strategy.confirmed || S.needsWontDo || S.thin ? "work" : "strategy";
+  const view = pages.some(([id]) => id === tab) ? tab : !S.strategy ? "business" : S.advice || S.strategy.confirmed || S.needsWontDo || S.thin ? "work" : "strategy";
   nav.hidden = false;
   nav.replaceChildren(...pages.map(([id, label]) => button(label, "nav-" + id, () => { tab = id; editing = null; render(); scrollTo(0, 0); }, "", { "aria-current": view === id ? "page" : null })));
   main.replaceChildren(...({ work: workView, strategy: strategyView, business: businessView })[view]().flat().filter(Boolean));

@@ -8,7 +8,7 @@ Tropis is an [MCP](https://modelcontextprotocol.io/docs/getting-started/intro) s
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="design/readme/result-dark.png">
-  <img src="design/readme/result-light.png" alt="The Tropis page for a made-up invoicing company. The title says: 5 of your last 14 changes serve your strategy, 1 doesn't. Below it is a question about who comes first, people who work alone or bookkeepers, with the evidence for each side.">
+  <img src="design/readme/result-light.png" alt="The Tropis page for a made-up invoicing company. The title is the recommendation: decide who comes first, people who work alone or bookkeepers. Below it are the reason, the first step, what it costs, what comes second and the evidence.">
 </picture>
 
 *A made-up company, from the demo below.*
@@ -55,7 +55,8 @@ Then open Claude Code in your project and ask:
 1. **It gets to know your business.** Who uses it, who pays, what they value and where you are now. Claude reads your project, your public website and whatever business tools it can already use. Tropis connects to nothing itself.
 2. **It drafts your strategy.** Claude reads your README, planning documents and Git history. Every line shows where it came from: words quoted from a file, or a guess from past work.
 3. **It checks the work of the last three months,** and the wording of the strategy itself. Claude groups related commits into changes, release by release, and Tropis has each change judged three times. This takes a few minutes. The next check starts where this one stopped.
-4. **You confirm or correct it.** The page opens in your browser. Once you confirm, Tropis checks again whatever your edits affect.
+4. **You get one recommendation.** The page opens in your browser and starts with what your business needs next.
+5. **You confirm or correct the strategy.** Once you confirm, Tropis checks again whatever your edits affect.
 
 If nothing says what you turn down, the page asks you first. Without that list almost any change would seem to fit, so Tropis doesn't say what does. It still shows what the work was, who it was for and what you seem to be betting on.
 
@@ -125,6 +126,17 @@ Every answer shows its reason, who the change is for, the strategy line it relie
 
 **If your work goes somewhere your strategy doesn't mention, Tropis asks you about it.** That is either a direction nobody wrote down or a detour nobody noticed, and only you know which. You get one question at a time, for the direction that seems to matter most. A yes adds it to your choices, and a no marks the work as a detour.
 
+**It recommends one thing.** That is the title of the page, and the rest is there to back it up. Three separate advisers each pick from what the review found, and most votes win. If all three differ, the most far-reaching pick comes first and the page says so.
+
+- **It can be one of eight things:** make an open choice, choose a direction, act on evidence against your plan, return to a choice the work left behind, follow up an unexpected success, test an assumption, wait, or carry on as planned. Carrying on is a full answer. Tropis doesn't look for a fault to have something to say.
+- **You see the reason, the first step, what it takes time from and what comes second.** Also what it rests on with sources and dates, the best case against it and what would change it.
+- **Three critics argue against it first.** If two of them reject it, the next pick gets its turn. If none stands, the page says that nothing stands out.
+- **A number that isn't in the findings is refused.** So is a direction nobody found evidence for.
+- **It says when it can still turn round,** because your strategy is a draft or a question is open.
+- **It needs to know something about your business.** Without that you see only where the work went.
+
+It changes nothing itself. Your strategy stays as it is until you change it.
+
 **It shows the choice you haven't made.** If two or three directions pull against each other, such as two kinds of customer, the page puts them side by side. You see what speaks for each, with its source and date, what choosing it would cost you, and why it may be able to wait. Tropis doesn't pick one. A direction without evidence of its own is left out, work you called a detour speaks for nothing, and a trial you started on purpose isn't an open choice.
 
 **It asks you only what could change the advice.** One question at a time, at most five in a review, and none if enough is known. It starts with who the product is for if nothing says so, then the choice you haven't made, then what your plan rests on. Each question says why it matters. You can answer on the page or in Claude Code, say you don't know, or stop and go on later.
@@ -184,8 +196,8 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 - **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers. For work outside the code they see only Claude's note.
 - **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. For the assumptions, it gave a label we allow in 27 of 30 runs on made-up companies. The other three said "Not tested yet" where we expected "Backed by evidence". [Results and how they were made](eval/RESULTS.md).
-- **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts about twenty short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
-- **It can't tell you whether the strategy is good.** It only checks the work against it.
+- **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts about thirty short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
+- **It can't tell you whether the strategy is good.** It checks the work against it, and shows what is known for and against what it rests on.
 
 ## Your data
 

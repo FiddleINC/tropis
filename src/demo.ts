@@ -34,11 +34,19 @@ const earlier: Row[] = [
   ["Fixed rounding on invoices with tax", f("upkeep"), null, "It makes a feature people already have correct.", "Nobody had reported it.", "People who charge tax"],
   ["Several people can edit one invoice", f("doesnt_fit"), "w2", "It is made for teams that share an account.", "A bookkeeper could check an invoice before it goes out.", "Teams"],
 ];
+const WHO = "Decide who comes first: people who work alone or bookkeepers";
+/** What the three advisers would say about each kind of candidate. */
+const ADVICE: [kind: string, about: string, text: string, why: string, next: string, means: string, second: string, secondWhy: string, evidence: string[]][] = [
+  ["choose", "", WHO, "Bookkeepers already pay for 12 of 41 accounts, although nothing was built for them. Everything else you build next depends on which of the two it is for.", "Read what the bookkeepers you wrote to answered, then choose.", "Work on the first invoice waits a few days.", "Test this before building more on it: Getting paid sooner", "What to test depends on whom you choose.", ["12 are paid by a bookkeeper for a client", "Bookkeepers sign up for several clients at once. Nothing was built for them", "29 of 41 paying accounts belong to the person who sends the invoices"]],
+  ["test", "Getting paid sooner", "Find out whether reminders make people stay before building more of them", "Two finished features rest on people paying to be paid sooner. So far that comes from six calls, not from what anyone does.", "Compare how long accounts with and without reminders stay.", "New work on payments waits until you know.", "Carry on as planned", "The first invoice can go on, because it doesn’t depend on this.", ["Not having to ask a client for money twice", "A polite reminder goes out when an invoice is late", "Clients can pay by card from the invoice"]],
+  ["proceed", "", "Carry on with the first invoice", "People who send one invoice come back, and nothing found speaks against the plan.", "Look at where new users stop before they send it.", "Nothing new is started meanwhile.", "", "", ["7 of 10 people who send a first invoice send a second one", "Make the first invoice effortless"]],
+];
 /** The best case against each assessment. */
 const CRITICS: Record<string, { whys: string[]; change: string; weak: string[] }> = {
   "Getting paid sooner is worth money to people who work alone": { whys: ["Everyone wants to be paid sooner, but nobody in those six calls said it is why they pay for Ledgerly.", "Six calls say little about the other paying accounts.", "People may ask twice less often because clients changed, not because of reminders."], change: "People who switch reminders on stay longer than people who don’t.", weak: ["few"] },
   "Bookkeepers want one tool for all their clients": { whys: ["They already sign up for several clients at once, so the tool may be good enough for them as it is.", "Bookkeepers often work in the program their client chose.", "Nothing finished depends on it yet except one round of letters."], change: "Bookkeepers who replied ask for something Ledgerly can’t do yet.", weak: [] },
   "People who send one invoice keep using Ledgerly": { whys: ["A second invoice can follow within days, so it doesn’t show that anyone stays for months.", "The number leaves out everyone who never sent a first invoice.", "Three of ten still stop after one invoice."], change: "Most of those people send nothing in the month after their second invoice.", weak: [] },
+  [WHO]: { whys: ["Most accounts are still people who work alone, so nothing breaks if this waits a month.", "Twelve accounts may be a few bookkeepers with many clients.", "Fixing the first invoice helps both groups."], change: "The bookkeepers who signed up leave again within two months.", weak: ["early"] },
   "": { whys: ["Both groups send the same invoices, so one product may serve them both for a while.", "A bookkeeper’s client may well be someone who works alone.", "One month of sign-ups can be chance."], change: "Bookkeepers stop signing up when nobody writes to them.", weak: ["early"] },
 };
 const OUTSIDE = "Wrote to 40 bookkeepers";
@@ -125,6 +133,12 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
       if (job.task === "challenge") {
         const { whys, ...rest } = CRITICS[item.title] ?? CRITICS[""];
         return { item: item.id, verdict: job.run === 3 && item.title.startsWith("Bookkeepers want") ? "falls" : "stands", why: whys[job.run - 1], ...rest };
+      }
+      if (job.task === "advice") {
+        const [kind, about] = ADVICE.find(([k, title]) => job.candidates!.some((c) => c.kind === k && c.title.includes(title))) ?? [];
+        const [, , text, why, next, means, second, secondWhy, texts] = ADVICE.find(([k]) => k === kind)!;
+        const id = (title: string) => job.candidates!.find((c) => title && c.title.includes(title))?.id ?? null;
+        return { item: item.id, verdict: "one", about: job.candidates!.find((c) => c.kind === kind && c.title.includes(about!))!.id, text, why, next, means, second: id(second), secondWhy, evidence: job.evidence!.filter((e) => texts.includes(e.text)).map((e) => e.id) };
       }
       if (job.task === "bets") {
         const ids = (...texts: string[]) => job.evidence!.filter((e) => texts.includes(e.text)).map((e) => e.id);

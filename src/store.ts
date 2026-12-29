@@ -51,6 +51,10 @@ const READABLE = z.looseObject({
     outside: z.looseObject({ changes: z.number(), read: z.array(z.string()), unread: z.array(z.string()) }).optional(),
   }).nullish(),
   choice: z.looseObject({ strength, critique, question: z.string(), against: z.string(), options: z.array(z.looseObject({ text: z.string(), means: z.string(), evidence: z.array(z.looseObject({ text: z.string(), from: z.string() })) })) }).nullish(),
+  advice: z.looseObject({
+    kind: z.string(), text: z.string(), why: z.string(), next: z.string(), means: z.string(), evidence: weighed, second: z.looseObject({ text: z.string(), why: z.string() }).nullable(), strength, critique,
+    runs: z.array(z.looseObject({ text: z.string(), why: z.string(), same: z.boolean() })), open: z.looseObject({ draft: z.boolean(), questions: z.array(z.string()) }),
+  }).nullish(),
   bets: z.array(z.looseObject({ strength, critique, text: z.string(), state: z.string(), why: z.string(), matters: z.string(), limits: z.string(), settle: z.string(), rests: z.array(z.string()), for: weighed, against: weighed, accepted: z.looseObject({ text: z.string(), from: z.string() }).nullable() })).optional(),
   interview: z.array(z.looseObject({ question: z.string(), answer: z.string().nullable() })).optional(),
   spent: z.looseObject({ runs: z.number(), seconds: z.number(), tokens: z.number() }).nullish(),
@@ -545,7 +549,7 @@ export class Store {
    * Keeps a finished review. On its own day a review still follows the owner's corrections.
    * After that its file is never written again: a different outcome of the same work becomes a new, dated review.
    */
-  keepReview(found: Pick<Review, "strategy" | "findings" | "questions" | "context" | "scope" | "spent" | "choice" | "bets" | "interview">, on?: string) {
+  keepReview(found: Pick<Review, "strategy" | "findings" | "questions" | "context" | "scope" | "spent" | "choice" | "bets" | "advice" | "interview">, on?: string) {
     const run = this.run();
     const last = this.reviews().all.findLast((r) => r.run === run);
     const days = found.findings.map((f) => f.date).sort();
@@ -556,8 +560,9 @@ export class Store {
     const date = last && last.date > now ? last.date : now;
     const review: Review = { format: 1, date, run, period: { from: days[0], to: days.at(-1)! }, ...found, questions: [...new Set([...(last?.questions ?? []), ...found.questions])] };
     // What is learned about the business on a later day belongs to the next review, not to this work.
-    const said = ({ strategy, findings, questions, context, choice, bets, interview }: typeof found) => JSON.stringify([strategy, findings, questions, choice ?? null, bets ?? [], interview ?? [], last?.date === date ? context : null]);
-    if (last && said(last) === said(review)) return;
+    const said = ({ strategy, findings, questions, context, choice, bets, advice, interview }: typeof found) => JSON.stringify([strategy, findings, questions, choice ?? null, bets ?? [], advice ?? null, interview ?? [], last?.date === date ? context : null]);
+    // Until there is a new recommendation, a missing one is no different outcome.
+    if (last && said({ ...last, advice: review.advice ? last.advice : null }) === said(review)) return;
     mkdirSync(join(this.dir, "reviews"), { recursive: true });
     let id = last?.date === date ? last.id : date;
     for (let n = 2; id !== last?.id && existsSync(join(this.dir, "reviews", `${id}.json`)); n++) id = `${date}-${n}`;

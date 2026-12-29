@@ -58,19 +58,21 @@ export interface Grounds {
   doubted: boolean;
 }
 
+const WORDS = { unsettled: "nothing found settles it", split: "the checks don’t all read it the same way" };
+
 /** Plain code says how strong the evidence is. Three checks that agree about weak evidence don't make it strong. */
-export function strength(g: Grounds): Strength {
+export function strength(g: Grounds, words = WORDS): Strength {
   if (!g.settling && !g.other) return { level: "none", limits: [] };
   const limits = [
     g.doubted && "most checks don’t agree with it",
-    !g.settling && "nothing found settles it",
+    !g.settling && words.unsettled,
     g.few && "it is about few people",
     g.early && "it is too early to tell",
     g.settling === 1 && "it is a single finding",
     g.bothSides && "the findings point both ways",
     g.conflict && "two sources don’t agree",
     g.old && "it is more than half a year old",
-    g.split && "the checks don’t all read it the same way",
+    g.split && words.split,
     g.unread && `${g.unread} couldn’t be read`,
   ].filter((l): l is string => !!l);
   // These alone are reason enough not to lean on it.
