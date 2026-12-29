@@ -135,7 +135,7 @@ export type GapVerdict = "ask" | "nothing";
 export type ChoiceVerdict = "open" | "none";
 export type BetsVerdict = "bets" | "none";
 /** What one finding shows about one assumption. */
-export type ProofVerdict = "proves" | "hints" | "disproves" | "doubts" | "silent";
+export type ProofVerdict = "shows" | "hints" | "contradicts" | "doubts" | "silent";
 export type Verdict = ProofVerdict | RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict | BetsVerdict;
 export type Confidence = "high" | "medium" | "low" | "none";
 

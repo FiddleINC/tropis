@@ -160,19 +160,19 @@ test("a finding that only points somewhere doesn't settle it", async () => {
   assert.match(up.bet.why, /doesn’t show it/);
   const down = await setup(facts, say({ against: ["d:2 of 40"] }), () => "doubts");
   assert.deepEqual([down.bet.state, down.bet.against.length], ["untested", 1]);
-  const both = await setup(facts, say({ for: ["d:11 ferry"], against: ["d:2 of 40"] }), (side) => (side === "for" ? "proves" : "doubts"));
+  const both = await setup(facts, say({ for: ["d:11 ferry"], against: ["d:2 of 40"] }), (side) => (side === "for" ? "shows" : "doubts"));
   assert.equal(both.bet.state, "supported");
 });
 
 test("evidence needs two of three separate checks, which aren't told what it was named for", async () => {
   const facts = context([seen("3 people pay for reminders")]);
-  const one = await setup(facts, say({ for: ["d:3 people pay"] }), (_side, _text, run) => (run === 1 ? "proves" : "silent"));
+  const one = await setup(facts, say({ for: ["d:3 people pay"] }), (_side, _text, run) => (run === 1 ? "shows" : "silent"));
   assert.deepEqual([one.bet.state, one.bet.for], ["untested", []]);
-  const two = await setup(facts, say({ for: ["d:3 people pay"] }), (_side, _text, run) => (run < 3 ? "proves" : "silent"));
+  const two = await setup(facts, say({ for: ["d:3 people pay"] }), (_side, _text, run) => (run < 3 ? "shows" : "silent"));
   assert.equal(two.bet.state, "supported");
-  const split = await setup(facts, say({ for: ["d:3 people pay"] }), (_side, _text, run) => (run === 1 ? "proves" : run === 2 ? "hints" : "silent"));
+  const split = await setup(facts, say({ for: ["d:3 people pay"] }), (_side, _text, run) => (run === 1 ? "shows" : run === 2 ? "hints" : "silent"));
   assert.equal(split.bet.state, "untested");
-  const turned = await setup(facts, say({ for: ["d:3 people pay"] }), () => "disproves");
+  const turned = await setup(facts, say({ for: ["d:3 people pay"] }), () => "contradicts");
   assert.deepEqual([turned.bet.for, turned.bet.against], [[], []], "the checks contradict the first reading, so it counts for neither");
   const jobs = two.runner.jobs.filter((j) => j.task === "proof");
   assert.deepEqual(jobs.map((j) => j.run), [1, 2, 3]);

@@ -92,16 +92,17 @@ How to read the evidence:
 - No evidence is not evidence against. A result can also simply be too early to know after a recent release, and some investments take years.
 - Judge the assumption, never the founder. Don't suggest that they change direction.
 - Never invent evidence, a number or a customer, and don't ask for numbers that a company this size can't have.`,
-  proof: `You check evidence. Every item is an assumption a company makes, with one finding about that company under "facts". Say what this finding alone shows about the assumption exactly as it is worded. Read it like a sceptical investor who believes only what is in front of them.
+  proof: `You check evidence. Every item is an assumption a company makes, with one finding about that company under "facts". Say what this finding alone shows about the assumption.
+First ask what the assumption is about: which people, doing what. Then ask whether the finding is about those same people doing that same thing.
 Give one verdict for every item:
-- "proves": it reports what people did or what happened, and that is the very thing the assumption claims. Someone who doubted it would now have to give in.
-- "hints": it makes the assumption a bit more likely, but leaves a real part of it open. Words, wishes and promises are never more than this. Neither is a finding about fewer people, another group, another product or a shorter time than the assumption speaks of.
-- "disproves": it reports what people did or what happened, and the assumption can't be true as it is worded.
-- "doubts": it makes the assumption a bit less likely, but leaves open whether it is wrong.
+- "shows": it reports what those people did or what happened, and it went the way the assumption says.
+- "contradicts": it reports what those people did or what happened, and it went against what the assumption says.
+- "hints": it speaks for the assumption, but only from the side: it is about other people, another product or another act, or it is only what someone said, wished or promised.
+- "doubts": it speaks against the assumption, but only from the side in the same way.
 - "silent": it says nothing about whether the assumption is true.
+A small number of people or a short time doesn't turn "shows" into "hints", and neither does an unknown future: that people go on doing something is shown by them having gone on so far. How weak a sample is gets said elsewhere. But a finding about the people a company already has says nothing sure about how many more there are, and that they do something doesn't show why.
 A finding is "silent" when it only says that something isn't known, measured, checked, asked, published or written down. The lack of a number is not a bad number. It is also "silent" when it only tells what the company built, plans, started or believes.
-Examples: "9 of 12 bakeries renewed" proves "Bakeries renew", hints at "Bakeries are a large enough market" and is silent on "Bakeries want a phone app". "No sales figures were found" is silent on everything.
-When you hesitate between two verdicts, take the weaker one.`,
+Examples: "9 of 12 bakeries renewed" shows "Bakeries keep paying", hints at "There are enough bakeries to live on" and at "Bakeries stay because it saves them time", and is silent on "Bakeries want a phone app". "Most pupils stopped after a week" contradicts "Pupils keep at it". "No sales figures were found" is silent on everything.`,
 };
 
 const ASK = {
@@ -124,7 +125,7 @@ Use "" and [] when the verdict is "nothing".`,
 - "options": the two or three directions. For each: "text", the direction in at most 8 words, such as "Freelancers first"; "means", what choosing it makes them give up or turn down, in one plain sentence; "line", the direction as it would stand among the choices of their strategy, in at most 12 words; "wont", what they would then turn down, in at most 10 words, or "" if the evidence doesn't show it; "evidence", the ids of what speaks for it. No two directions rest on the same evidence.
 Use "" and [] when the verdict is "none".`,
   bets: `"item" is the item's id. For "bets" also write "bets", the assumptions. For each:
-- "text": the assumption as a plain statement that can turn out wrong, in at most 18 words.
+- "text": the assumption as a plain statement that can turn out wrong, in at most 14 words. One claim only, about what certain people do or what is true, so that one good finding could settle it. Leave out reasons and results: two claims joined by "and", "so" or "because" are two assumptions, and you name the one that matters most.
 - "rests": the ids of the strategy lines and finished work that depend on it.
 - "matters": why it matters now, in one plain sentence.
 - "for" and "against": the business findings that speak for it and against it. "id" is the finding's id, "shows" is "does" or "says". Leave them empty when nothing does.
@@ -142,7 +143,7 @@ Use [] when the verdict is "none".`,
 Use "" for both when the verdict is not "breaks".`,
 };
 
-const PROOF: ProofVerdict[] = ["proves", "hints", "disproves", "doubts", "silent"];
+const PROOF: ProofVerdict[] = ["shows", "hints", "contradicts", "doubts", "silent"];
 
 export function prompt(job: Job): string {
   return `${INSTRUCTIONS[job.task]}
@@ -460,7 +461,7 @@ export function bets(store: Store): Bet[] {
     return [{ ...f, whole: runs.filter((r) => r.verdict === strong).length > 1, leaves: same.find((r) => r.verdict === weak && r.why)?.why ?? "" }];
   });
   return now.list.map((named) => {
-    const b = { ...named, for: weigh(named.text, named.for, "proves", "hints"), against: weigh(named.text, named.against, "disproves", "doubts") };
+    const b = { ...named, for: weigh(named.text, named.for, "shows", "hints"), against: weigh(named.text, named.against, "contradicts", "doubts") };
     const seen = (e: Shown) => at.get(e.id)!.known === "seen";
     const settles = (e: Shown & { whole: boolean }) => e.shows === "does" && e.whole && seen(e);
     // Something people did that leaves the assumption open is neither proof nor mere words.
