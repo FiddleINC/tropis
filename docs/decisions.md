@@ -74,6 +74,7 @@
 | "Couldn't be checked" and "Not tested yet" are kept apart by whether the place that could show it was read | Missing access is a gap in what Tropis knows, not in the business. |
 | At most three assumptions, in one run, and only ones a strategy line or finished work rests on | More would be a list of worries. Whether one run is steady enough is tested in step 18. |
 | The interview comes before the advice, one question at a time and at most five in a review. Code picks the next one: the customer, then the open choice, then what the plan rests on, then other gaps | The order follows what an answer can turn around. More than five is a form. The five is a guess to check on real founders. |
+| If the advice would be to test something Tropis couldn't look up, it asks the founder first and holds the advice back | On three real companies it told founders to find out who pays, which they may know. "I don't know" makes finding out the advice after all. |
 | After each answer the open choice and the assumptions are worked out again, and the work isn't | That is what makes it adapt. It costs two short runs an answer. |
 | A question counts as asked if it rests on mostly the same things as an earlier one, whatever its words. It comes back only with something nobody knew then | The AI words the same question differently each time, and being asked twice is the fastest way to lose a founder. |
 | An answer never changes the strategy. If it settles a choice, Tropis drafts the line, and a yes puts it first in the list | Only the founder changes the strategy. |
