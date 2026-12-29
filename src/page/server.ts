@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import { createRequire } from "node:module";
-import { check, gapWaiting, takeUp, type Runner } from "../judge.ts";
+import { check, questionWaiting, takeUp, type Runner } from "../judge.ts";
 import type { Mark, Store } from "../store.ts";
 import type { AreaId } from "../types.ts";
 import { keep, pastView, view } from "../view.ts";
@@ -101,13 +101,14 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         const answers = view(store).changes.filter((c) => c.toolVerdict && keys.includes(c.key));
         if (!keys.length || answers.length !== keys.length) return json(409, { error: "This answer has changed. Reload the page." });
         for (const answer of answers) store.judgeAnswer(answer.key, mark as Mark | null, answer.toolVerdict!);
-        if (gapWaiting(store)) inBackground();
+        if (questionWaiting(store)) inBackground();
       } else if (path === "/api/fact") {
         // A finding is numbered again when the agent saves, so its words must still be the ones on the page.
         const shown = store.context()?.areas.find((a) => a.about === input.about)?.facts.find((f) => f.id === input.id);
         if (input.undo !== true && input.id !== null && shown?.text !== input.was) return json(409, { error: "This has changed. Reload the page." });
         if (input.undo === true) store.undoFact();
         else store.editFact(String(input.about) as AreaId, input.id === null ? null : String(input.id), String(input.text ?? ""));
+        if (questionWaiting(store)) inBackground();
       } else if (path === "/api/better") {
         const s = view(store).strategy;
         const line = s && [...s.values, s.mission, s.goal, s.challenge, ...s.choices, ...s.wontDo, s.number].find((l) => l?.id === input.id);

@@ -125,6 +125,8 @@ Every answer shows its reason, who the change is for, the strategy line it relie
 
 **If your work goes somewhere your strategy doesn't mention, Tropis asks you about it.** That is either a direction nobody wrote down or a detour nobody noticed, and only you know which. You get one question at a time, for the direction that seems to matter most. A yes adds it to your choices, and a no marks the work as a detour.
 
+**It shows the choice you haven't made.** If two or three directions pull against each other, such as two kinds of customer, the page puts them side by side. You see what speaks for each, with its source and date, what choosing it would cost you, and why it may be able to wait. Tropis doesn't pick one. A direction without evidence of its own is left out, and a trial you started on purpose isn't an open choice. You can't answer it on the page yet.
+
 **Every finished review is kept.** The page lists your earlier reviews, and you can open one to read the findings and the strategy as they were on that day. A correction you make on a later day is saved as a new review, so the old one never changes.
 
 ### What a review covers
@@ -152,7 +154,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 - **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers. For work outside the code they see only Claude's note.
 - **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. [Results and how they were made](eval/RESULTS.md).
-- **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts twelve or thirteen short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
+- **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts thirteen or fourteen short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
 - **It can't tell you whether the strategy is good.** It only checks the work against it.
 
 ## Your data

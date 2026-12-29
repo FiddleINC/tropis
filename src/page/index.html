@@ -45,6 +45,7 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{border-top:1px solid var(--line)}
 .why{background:var(--field);border-radius:18px;padding:18px 20px;margin:0 0 18px}.why button{background:var(--card)}.why button.go{background:var(--ink)}.why button.txt{background:none}
 .hint{margin:16px 0 0}li .hint{margin:0 0 18px}.hint .name{font-size:16px}.part{margin-top:clamp(18px,3vw,34px)}.part:first-child{margin-top:0}.part p{margin-top:8px}.card>h3+.mut{margin-top:6px}
 .past-bar{margin-top:clamp(28px,4.5vw,52px)}.past-bar p{margin:0}.past-bar+h1{margin-top:20px}.past{padding:16px 0}.past p{margin-top:4px}.src{color:var(--mut);font-size:14px}.checks{margin:4px 0 8px;padding:0;list-style:none}.checks li{padding:12px 0}.checks li:first-child{border:0}.checks .name{font-size:16px}.checks p{margin-top:2px}
+.sides{display:grid;gap:12px;margin:22px 0 4px}@media(min-width:760px){.sides{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}.side{background:var(--field);border-radius:18px;padding:18px 20px}.side p{margin-top:6px}.side>.name{margin:0}.side>.mut{margin-top:16px}.side ul{margin:0}.side li{padding:10px 0}.side li p{margin:0}.side li:first-child{border:0}
 dl{display:grid;gap:4px 16px;margin:0 0 14px;font-size:15px}dt{color:var(--mut)}dd{margin:0 0 8px}@media(min-width:620px){dl{grid-template-columns:9em minmax(0,1fr)}dd{margin:0 0 4px}}
 .subject{padding:18px 0;display:grid;gap:6px 24px}.subject>.mut{margin:0}.subject ul{margin:0}.fact{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:flex-start;justify-content:space-between}.fact>div{flex:1 1 260px}.fact .src{margin-top:4px}.fact button{padding-top:3px;min-height:44px;margin-top:-8px}li.fact{padding:14px 0}li.fact:first-child{padding-top:0}li.fact:last-child{padding-bottom:0}.clash{background:var(--field);border-radius:18px;padding:14px 18px;margin-top:14px}.clash .name{font-size:16px}
 @media(min-width:760px){.subject{grid-template-columns:13em minmax(0,1fr)}}
@@ -185,6 +186,16 @@ function questionCard(tagged) {
     q.full ? h("p", null, "You already have five choices. If this matters more, change one of them.") : h("p", null, h("span", { class: "mut" }, "A yes adds this choice: "), `“${q.choice}”`),
     h("div", { class: "row foot" }, q.full ? button("See your choices", "full", () => { tab = "strategy"; render(); }, "go") : button("Yes, that’s a choice", "choose", () => send("/api/choose", { choice: q.choice }, "Added to your choices.", undoStrategy), "go"),
       button("No, it was a detour", "detour", no)));
+}
+
+/** Two directions that can't both come first. Each side shows what really speaks for it, and Tropis doesn't pick one. */
+function choiceCard() {
+  const c = S.openChoice;
+  if (!c || S.checking) return null;
+  return h("div", { class: "card" }, h("h3", null, "A choice you haven’t made"), h("h2", { style: "margin-top:12px" }, c.question),
+    h("div", { class: "sides" }, c.options.map((o) => h("div", { class: "side" }, h("p", { class: "name" }, o.text), h("p", null, o.means),
+      h("p", { class: "mut" }, "What speaks for it"), h("ul", null, o.evidence.map((e) => h("li", null, h("p", null, e.text), h("p", { class: "src" }, e.from))))))),
+    c.against ? h("p", null, h("span", { class: "mut" }, "Why it may be able to wait: "), c.against) : null);
 }
 
 /** What changed, when and why, with the words it replaced. */
@@ -358,6 +369,7 @@ function workView() {
       S.past && S.past.asked.length ? h("div", { class: "card" }, h("h3", null, "What Tropis asked"), S.past.asked.map((q) => h("p", null, q))) : null,
       S.problem ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "The check stopped"), h("p", null, S.problem), h("div", { class: "row foot" }, button("Try again", "retry", () => send("/api/check"), "go"))) : null,
       questionCard(true),
+      choiceCard(),
       S.waiting && !S.checking && !S.problem ? h("div", { class: "row" }, button("Check them now", "rest", () => send("/api/check"), "go")) : null,
       S.needsWontDo && !S.past ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "Name what you won’t do, even if it’s a good idea"), h("p", null, "Without this almost everything fits, so Tropis can’t say what does."), wontField,
         h("div", { class: "row foot" }, button("Save", "savewont", async () => {

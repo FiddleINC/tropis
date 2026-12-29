@@ -31,7 +31,8 @@ test("work that only fits a guess doesn't make a strategy, until the founder con
   const after = view(s);
   assert.deepEqual(after.changes.map((c) => c.verdict), ["fits", "fits", "fits"]);
   assert.equal(after.strategy!.choices[0].state.kind, "chosen");
-  assert.equal(runner.jobs.length, 0);
+  // The work isn't judged again. Only the open choice is, because a guess has become something chosen.
+  assert.deepEqual(runner.jobs.map((j) => j.task), ["choice"]);
 });
 
 test("a founder who agreed that nobody could tell isn't taken to agree with the answer that follows", async () => {
