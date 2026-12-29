@@ -158,7 +158,7 @@ export function view(store: Store) {
   const fresh = changes.filter((c) => kindOf(c) === "new");
   const state = (line: Line) => {
     const cites = (kind: string) => changes.filter((c) => c.verdict === kind && c.toolVerdict === kind && c.line === line.text).length;
-    return choiceState(line, strategy, store.versions(), from, { serves: changes.filter((c) => (c.verdict === "fits" || c.open === "thin") && c.lineId?.startsWith("c") && c.line === line.text).length, breaks: cites("doesnt_fit"), all: fresh.length });
+    return choiceState(line, strategy, store.versions(), from, { serves: changes.filter((c) => (c.verdict === "fits" || (c.open === "thin" && c.verdict === "cant_tell")) && c.lineId?.startsWith("c") && c.line === line.text).length, breaks: cites("doesnt_fit"), all: fresh.length });
   };
   const choices = strategy.choices.map((choice, i) => {
     const mission = decide(Object.values(answers[missionKey(choice.text, strategy)] ?? {}), () => strategy.confirmed);

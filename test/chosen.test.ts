@@ -61,6 +61,16 @@ test("a strategy can have no choices, no challenge and no number", async () => {
   assert.throws(() => store({ ...draft(), choices: Array(6).fill(said("One more")) }), /five/);
 });
 
+test("work the founder says is something else doesn't serve the choice", async () => {
+  const s = store({ ...draft(), wontDo: [] });
+  s.startReview(work(2), [], "2099-03-02");
+  await check(s, fits());
+  const why = () => view(s).strategy!.choices[0].state.why;
+  assert.match(why(), /2 .*serve it/);
+  s.judgeAnswer(view(s).changes[0].key, "upkeep", "cant_tell");
+  assert.match(why(), /1 .*serves it/);
+});
+
 test("work the checks can't place isn't called new", async () => {
   const s = store({ ...draft(), wontDo: [] });
   s.startReview(work(3), [], "2099-03-02");
