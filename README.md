@@ -120,6 +120,8 @@ The first review goes back three months, or to the first commit of a younger pro
 
 **No release is missed.** Tropis finds the releases itself, from your Git tags and changelog. If a release has no change in the review, nothing is judged until Claude adds one or says why it can be left out. Trial versions are ignored, and small fix releases such as 2.0.1 are optional.
 
+**Work outside the code counts too.** A price change or a sales campaign is judged like a feature if Claude can already see it in your business tools or documents, or if you mention it. Work that shows up in both a commit and a document is one change. If a tool couldn't be read, the page says so instead of claiming nothing happened.
+
 **The page says what it can't show:** commits that are in none of the changes, work that is in no release yet, a project that doesn't mark its releases, or a copy with a cut-off history. It also counts the Claude runs, time and tokens the check took. It never says how long something took to build, because commits don't show that.
 
 ### How sure it is
@@ -135,7 +137,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 ## Limits
 
-- **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers.
+- **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers. For work outside the code they see only Claude's note.
 - **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. [Results and how they were made](eval/RESULTS.md).
 - **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts twelve or thirteen short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
 - **It can't tell you whether the strategy is good.** It only checks the work against it.

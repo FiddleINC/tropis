@@ -23,7 +23,7 @@ const rows: Row[] = [
   ["Dark mode", f("uncovered"), null, "It changes how the app looks, and no choice asks for that.", "People who invoice late at night may find it easier.", ""],
   ["Fewer fields on the invoice form", f("fits"), "c3", "People fill in less to send the same invoice.", "A removed field may be one a tax office requires.", "People who send invoices"],
   ["Refactored the export code", ["upkeep", "upkeep", "cant_tell"], null, "It tidies the export people already use.", "The commit does not say whether exports behave the same.", ""],
-  ["New landing page", ["cant_tell", "fits", "cant_tell"], null, "The facts do not say what the page now promises.", "A clearer page could bring in more new users.", ""],
+  ["Wrote to 40 bookkeepers", ["cant_tell", "uncovered", "cant_tell"], null, "The plan does not say what they were offered.", "Bookkeepers already pay for 12 accounts, so it could be a new direction.", "Bookkeepers"],
 ];
 // What the same company shipped before its review in November.
 const earlier: Row[] = [
@@ -34,6 +34,7 @@ const earlier: Row[] = [
   ["Fixed rounding on invoices with tax", f("upkeep"), null, "It makes a feature people already have correct.", "Nobody had reported it.", "People who charge tax"],
   ["Several people can edit one invoice", f("doesnt_fit"), "w2", "It is made for teams that share an account.", "A bookkeeper could check an invoice before it goes out.", "Teams"],
 ];
+const OUTSIDE = "Wrote to 40 bookkeepers";
 const EARNINGS = "Help people see what they earn";
 
 const README = `Ledgerly exists so people who work alone get paid for their work without fear or chasing.
@@ -99,7 +100,7 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
       about("tension", guess("The work reaches people after their first invoice, but the main challenge is before it", "New users leave before the first invoice, and the reminders and the dashboard only help later.", "the last 14 changes")),
       about("surprise", seen("Bookkeepers sign up for several clients at once. Nothing was built for them", "payments", "Subscriptions", "2026-12-21")),
     ],
-    sources: [...november.sources, { type: "analytics", where: "Returning users", read: true }, { type: "documents", where: "Monthly report", read: true }, { type: "crm", where: "", read: false, note: "Your coding agent has no access to it" }],
+    sources: [...november.sources, { type: "analytics", where: "Returning users", read: true }, { type: "documents", where: "Monthly report", read: true }, { type: "documents", where: "December plan", read: true }, { type: "crm", where: "", read: false, note: "Your coding agent has no access to it" }],
   };
   store.saveContext(november, "2026-11-24");
   let first = true;
@@ -125,14 +126,14 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
       return { item: item.id, verdict, line: needs ? line!.id : null, quote: needs ? line!.text : "", why: said, against, who };
     });
   };
-  const released = (date: string) => (date <= "2026-11-08" ? "2.5.0" : date <= "2026-11-20" ? "2.6.0" : date <= "2026-12-14" ? "2.7.0" : date <= "2026-12-20" ? "2.8.0" : undefined);
-  const dated = (list: Row[], day: (i: number) => string) => list.map(([title], i) => ({ title, commits: [], date: day(i), release: released(day(i)) }));
+  const released = (date: string) => (date <= "2026-11-08" ? "2.5.0" : date <= "2026-11-20" ? "2.6.0" : date <= "2026-12-14" ? "2.7.0" : date <= "2026-12-20" ? "2.8.0" : "2.9.0");
+  const dated = (list: Row[], day: (i: number) => string) => list.map(([title], i) => ({ title, commits: [], date: day(i), ...(title === OUTSIDE ? { evidence: { type: "documents" as const, where: "December plan" } } : { release: released(day(i)) }) }));
   store.startReview(dated(earlier, (i) => `2026-11-${String(20 - i * 3).padStart(2, "0")}`), [], "2026-11-24");
   await check(store, runner);
   keep(store, "2026-11-24");
   first = false;
   store.saveContext(december, "2026-12-23");
-  log("2.8.0 - 2026-12-20", "2.7.0 - 2026-12-14", "2.6.0 - 2026-11-20", "2.5.0 - 2026-11-08");
+  log("2.9.0 - 2026-12-22", "2.8.0 - 2026-12-20", "2.7.0 - 2026-12-14", "2.6.0 - 2026-11-20", "2.5.0 - 2026-11-08");
   store.startReview(dated(rows, (i) => `2026-12-${String(22 - i).padStart(2, "0")}`), [], "2026-12-23");
   await check(store, runner);
   keep(store);

@@ -119,6 +119,7 @@ export function view(store: Store) {
       runs: runs.map((r) => ({ verdict: r.verdict as RunVerdict, why: r.why ?? "", who: r.who ?? "", line: lineOf(s, r.line)?.text ?? null, against: r.against })),
       mark: decision ? mark : null,
       ...(change.release !== undefined && { release: change.release }),
+      outside: change.outside ?? "",
     };
   });
 

@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { refuseContact } from "./context.ts";
 import type { NewChange, Release, Scope } from "./types.ts";
 
 type Git = (...args: string[]) => string;
@@ -99,11 +100,17 @@ export function cover(period: Period, changes: NewChange[], leftOut: Scope["left
     if (!/^[0-9a-f]{4,40}$/i.test(sha)) throw new Error(`There is no commit ${sha}.`);
     try { return git("rev-parse", "--verify", "-q", `${sha}^{commit}`).trim(); } catch { throw new Error(`There is no commit ${sha}.`); }
   };
+  const titles = changes.map((c) => c.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim());
+  const twice = changes.find((_, i) => titles.indexOf(titles[i]) !== i);
+  if (twice) throw new Error(`“${twice.title}” is there twice. If a commit and a business tool show the same work, make it one change with both.`);
   const grouped = new Set<string>();
   const releases = changes.map((change) => {
     const named = change.release && period.releases.find((r) => sameRelease(r.name, change.release!));
     if (change.release && !named) throw new Error(`${change.title}: there is no release ${change.release} between ${period.from} and ${period.to}.`);
     const commits = change.commits.map(full);
+    if (!commits.length && !named && !change.evidence) throw new Error(`“${change.title}” has no commit. Say where you saw it under evidence.`);
+    if (!commits.length && !change.date) throw new Error(`“${change.title}” needs the date it happened.`);
+    if (change.evidence) for (const text of [change.title, change.note ?? "", change.evidence.where]) refuseContact(`“${change.title.slice(0, 40)}”`, text);
     const older = commits.length ? !commits.some((c) => period.all.has(c)) : !!change.date && change.date < period.from;
     if (older) throw new Error(`“${change.title}” is from before ${period.from}, or was already reviewed. Leave it out. If it explains the business, use save_context.`);
     for (const c of commits) {

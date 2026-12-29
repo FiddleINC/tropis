@@ -60,6 +60,8 @@
 | Code finds the releases, from tags and the changelog, and judges nothing while one has no change and no reason to be left out | An agent that only reads the newest commits would miss them without noticing. Fix releases (a third number above zero) are optional and trial versions are ignored. |
 | At most 30 changes a review, 60 before. The agent is asked for 20 | Three months would otherwise cost far more of the user's plan than two weeks did. |
 | A release counts as covered by one of its commits | Code can't tell which commit mattered most, so a small change can stand for a big release. The page shows how many commits are in no change. |
+| Work without a commit needs a date and the place it was seen, and is judged by the same rules as a feature. The judge is told it is outside the code | Otherwise a campaign for the wrong customer stays invisible. The judging rules themselves didn't change, so saved answers hold. |
+| Two changes with the same title are refused, so a commit and a document about the same work become one | Counting it twice would tilt the result. Code can only see the same words, not the same meaning. |
 | A line is pointed out only when two of three runs say so and give a reason | One run alone would nag. |
 | A draft the owner uses isn't criticised again, and "Keep mine" holds until the words change | Otherwise it never ends. |
 | The old free vision sentence of a saved strategy becomes the big goal | Nothing is lost, and the wording check says so if it isn't one. |
