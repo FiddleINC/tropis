@@ -4,6 +4,7 @@ import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 import { AREAS, AREA_IDS, SOURCES } from "./context.ts";
 import { define, TERMS } from "./definitions.ts";
+import { reply, type Ask } from "./interview.ts";
 import { claudeRunner } from "./judge.ts";
 import { servePage, type Page } from "./page/server.ts";
 import { Store } from "./store.ts";
@@ -28,6 +29,7 @@ export const HOW = `Tropis checks a product's recent work against its own strate
    - Say in the note what you don't know, such as whether it reached customers. Never say how long something took: commits don't show it.
    - Do not judge the changes yourself and do not say how sure anything is: the tool does both.
 5. Tell the person the result in two or three sentences and give them the page address. They confirm and correct the strategy there. If a line under "wording" isn't what it is called, name the most important one and why. If there is a "question", it is about work their strategy doesn't mention. Pass it on in its own words and say they can answer it on the page. Never answer it for them, and don't call that work wrong: "not in the strategy" may mean the strategy is incomplete. If "noClearStrategy" is true, say so plainly, and say what the work was and who it was for without calling it right or wrong. If a choice is "forgotten", name it and say why.
+6. If there is an "ask", it is the one question whose answer could change the advice most. Say why it is asked, in its own words, and that they can answer here or on the page. Give the options if it has any, and never recommend one. When they answer, call answer_question with their own words. It returns the next question, or none when enough is known. Ask one at a time, and stop when they want to: what they leave open stays marked as open. Never answer for them, never put words in their mouth, and never ask a question of your own on top.
 
 What the words mean, and nothing else:
 ${define("vision", "values", "mission", "goal", "strategy", "challenge", "choice", "wontDo", "number")}
@@ -53,6 +55,9 @@ const finding = z.object({
     z.object({ kind: z.literal("inferred"), because: z.string().describe("What makes you think so, as a full sentence"), from: z.string().describe("Where you saw that") }),
   ]),
 });
+
+/** A question as the agent passes it on. */
+const asked = (ask: Ask | null) => ask && { id: ask.id, question: ask.question, why: ask.why, options: ask.options.map(({ text, means }) => ({ text, means })) };
 
 function open(url: string) {
   if (process.env.TROPIS_NO_OPEN) return;
@@ -139,7 +144,24 @@ export function serve(root: string) {
         const result = view(store);
         const s = result.strategy!;
         const wording = [...s.values, s.mission, s.goal, s.challenge, ...s.choices, ...s.wontDo, s.number].flatMap((l) => (l?.weak ? [{ line: l.text, why: l.weak.why, better: l.weak.better }] : []));
-        return text({ page: running.url, confirmed: s.confirmed, covers: result.scope, took: result.spent, wording, question: result.question?.text ?? null, openChoice: result.openChoice, bets: result.bets, noClearStrategy: result.thin, choices: [...s.choices, ...s.wontDo].map((c) => ({ line: c.text, state: c.state.kind, why: c.state.why })), changes: result.changes.map((c) => ({ title: c.title, verdict: c.open === "unchosen" ? "serves only a guess, not a choice" : c.open === "thin" ? "nothing to check against" : c.verdict === "cant_tell" && c.uncovered ? "not in the strategy" : c.verdict, confidence: c.confidence, why: c.why })) });
+        return text({ page: running.url, confirmed: s.confirmed, covers: result.scope, took: result.spent, wording, ask: asked(result.ask), question: result.question?.text ?? null, openChoice: result.openChoice, bets: result.bets, noClearStrategy: result.thin, choices: [...s.choices, ...s.wontDo].map((c) => ({ line: c.text, state: c.state.kind, why: c.state.why })), changes: result.changes.map((c) => ({ title: c.title, verdict: c.open === "unchosen" ? "serves only a guess, not a choice" : c.open === "thin" ? "nothing to check against" : c.verdict === "cant_tell" && c.uncovered ? "not in the strategy" : c.verdict, confidence: c.confidence, why: c.why })) });
+      },
+    );
+    server.registerTool(
+      "answer_question",
+      {
+        description: "Pass on what the person answered to the open question, in their own words. Never answer it for them. It cannot change their strategy. Returns the next question, or null when enough is known.",
+        inputSchema: z.object({
+          id: z.string().describe("The id of the question"),
+          answer: z.string().max(300).nullable().describe("Their own words, or the text of the option they picked. Null if they don't know or want to skip it"),
+        }),
+      },
+      async ({ id, answer }) => {
+        reply(store, id, answer, false);
+        const running = await show();
+        await running.check();
+        const now = view(store);
+        return text({ ask: asked(now.ask), stillOpen: now.unanswered.map((a) => a.question), strategyDraft: now.strategyDraft && `Their answer would add “${now.strategyDraft.choice}” to their choices${now.strategyDraft.wont ? ` and “${now.strategyDraft.wont}” to what they won't do` : ""}. Only they can accept that, at ${running.url}` });
       },
     );
     server.registerTool("open_page", { description: "Open the page with the strategy and the results." }, async () => {

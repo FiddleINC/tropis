@@ -101,7 +101,7 @@ export function merge(before: Context | null, now: Omit<Context, "corrected">): 
     const old = before?.areas.find((a) => a.about === about);
     const sent = now.areas.find((a) => a.about === about);
     if (!sent) return old ? [old] : [];
-    const own = (old?.facts ?? []).filter((f) => f.how.kind === "stated" && f.how.own);
+    const own = (old?.facts ?? []).filter((f) => f.how.kind === "stated" && (f.how.own || f.how.asked));
     const facts = sent.facts.filter((f) => !corrected.some((c) => c.about === about && same(c.text, f.text)) && !own.some((o) => same(o.text, f.text)));
     const stay = (old?.facts ?? []).filter((f) => own.includes(f) || (lost(f) && !facts.some((n) => same(n.text, f.text))));
     const all = [...facts, ...stay].map((f, i) => ({ ...f, id: `f${i + 1}` }));

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import { createRequire } from "node:module";
 import { check, questionWaiting, takeUp, type Runner } from "../judge.ts";
+import { reply as answerAsk } from "../interview.ts";
 import type { Mark, Store } from "../store.ts";
 import type { AreaId } from "../types.ts";
 import { keep, pastView, view } from "../view.ts";
@@ -109,6 +110,15 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         if (input.undo === true) store.undoFact();
         else store.editFact(String(input.about) as AreaId, input.id === null ? null : String(input.id), String(input.text ?? ""));
         if (questionWaiting(store)) inBackground();
+      } else if (path === "/api/ask") {
+        if (input.undo === true) store.undoAsk();
+        else answerAsk(store, String(input.id), input.answer === null ? null : String(input.answer ?? ""), true);
+        if (questionWaiting(store)) inBackground();
+      } else if (path === "/api/adopt") {
+        store.adopt(String(input.id), input.use === true);
+        if (input.use === true) inBackground();
+      } else if (path === "/api/move") {
+        store.moveChoice(String(input.id));
       } else if (path === "/api/better") {
         const s = view(store).strategy;
         const line = s && [...s.values, s.mission, s.goal, s.challenge, ...s.choices, ...s.wontDo, s.number].find((l) => l?.id === input.id);

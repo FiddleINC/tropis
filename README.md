@@ -8,7 +8,7 @@ Tropis is an [MCP](https://modelcontextprotocol.io/docs/getting-started/intro) s
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="design/readme/result-dark.png">
-  <img src="design/readme/result-light.png" alt="The Tropis page for a made-up invoicing company. The title says: 5 of your last 14 changes serve your strategy, 1 doesn't. Below it is a question about a dashboard the strategy doesn't mention, and the number of changes per strategy choice.">
+  <img src="design/readme/result-light.png" alt="The Tropis page for a made-up invoicing company. The title says: 5 of your last 14 changes serve your strategy, 1 doesn't. Below it is a question about who comes first, people who work alone or bookkeepers, with the evidence for each side.">
 </picture>
 
 *A made-up company, from the demo below.*
@@ -125,7 +125,13 @@ Every answer shows its reason, who the change is for, the strategy line it relie
 
 **If your work goes somewhere your strategy doesn't mention, Tropis asks you about it.** That is either a direction nobody wrote down or a detour nobody noticed, and only you know which. You get one question at a time, for the direction that seems to matter most. A yes adds it to your choices, and a no marks the work as a detour.
 
-**It shows the choice you haven't made.** If two or three directions pull against each other, such as two kinds of customer, the page puts them side by side. You see what speaks for each, with its source and date, what choosing it would cost you, and why it may be able to wait. Tropis doesn't pick one. A direction without evidence of its own is left out, and a trial you started on purpose isn't an open choice. You can't answer it on the page yet.
+**It shows the choice you haven't made.** If two or three directions pull against each other, such as two kinds of customer, the page puts them side by side. You see what speaks for each, with its source and date, what choosing it would cost you, and why it may be able to wait. Tropis doesn't pick one. A direction without evidence of its own is left out, and a trial you started on purpose isn't an open choice.
+
+**It asks you only what could change the advice.** One question at a time, at most five in a review, and none if enough is known. It starts with who the product is for if nothing says so, then the choice you haven't made, then what your plan rests on. Each question says why it matters. You can answer on the page or in Claude Code, say you don't know, or stop and go on later.
+
+- What you leave open stays on the page under "Still open", because the advice has a gap there.
+- A question comes back only when it rests on something new, not because it is worded differently.
+- Your answer is saved with its date and used right away. If it changes your direction, Tropis drafts the change, and it enters your strategy only when you say yes.
 
 **It shows what has to be true for your plan to work.** Tropis names up to three assumptions that your strategy or your work rests on, and what is known about each:
 
@@ -195,6 +201,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 | `save_context` | Saves what is known about the business, with where each finding came from |
 | `save_strategy` | Saves a draft. It can't replace a strategy you confirmed or edited |
 | `check_changes` | Has the work of the period judged against the strategy, up to 30 changes |
+| `answer_question` | Passes on what you answered to the open question. It can't change your strategy |
 | `open_page` | Opens the page |
 
 No tool can confirm a strategy. Only you can, on the page.

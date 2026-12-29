@@ -42,10 +42,10 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{border-top:1px solid var(--line)}
 @media(min-width:860px){.item{display:grid;grid-template-columns:minmax(0,1fr) 11em 12em 6em;gap:6px 24px;padding:16px 0}.item>button{margin-left:0}.bet{grid-template-columns:minmax(0,1fr) 15em 6em}}
 .verdict,.conf{display:flex;align-items:center;gap:9px;font-size:15px}
 .bars{display:flex;gap:3px;align-items:flex-end}.bars i{width:5px;border-radius:2px;background:var(--line)}.bars i:nth-child(1){height:8px}.bars i:nth-child(2){height:11px}.bars i:nth-child(3){height:14px}.bars i.f{background:var(--ink)}
-.why{background:var(--field);border-radius:18px;padding:18px 20px;margin:0 0 18px}.why button{background:var(--card)}.why button.go{background:var(--ink)}.why button.txt{background:none}
+.why{background:var(--field);border-radius:18px;padding:18px 20px;margin:0 0 18px}.why button,.side button{background:var(--card)}.why button.go{background:var(--ink)}.why button.txt{background:none}
 .hint{margin:16px 0 0}li .hint{margin:0 0 18px}.hint .name{font-size:16px}.part{margin-top:clamp(18px,3vw,34px)}.part:first-child{margin-top:0}.part p{margin-top:8px}.card>h3+.mut{margin-top:6px}
 .past-bar{margin-top:clamp(28px,4.5vw,52px)}.past-bar p{margin:0}.past-bar+h1{margin-top:20px}.past{padding:16px 0}.past p{margin-top:4px}.src{color:var(--mut);font-size:14px}.checks{margin:4px 0 8px;padding:0;list-style:none}.checks li{padding:12px 0}.checks li:first-child{border:0}.checks .name{font-size:16px}.checks p{margin-top:2px}
-.sides{display:grid;gap:12px;margin:22px 0 4px}@media(min-width:760px){.sides{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}.side{background:var(--field);border-radius:18px;padding:18px 20px}.side p{margin-top:6px}.side>.name{margin:0}.side>.mut{margin-top:16px}.side ul{margin:0}.side li{padding:10px 0}.side li p{margin:0}.side li:first-child{border:0}
+.sides{display:grid;gap:12px;margin:22px 0 4px}@media(min-width:760px){.sides{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}.side{display:flex;flex-direction:column;background:var(--field);border-radius:18px;padding:18px 20px}.side p{margin-top:6px}.side>.name{margin:0}.side>.mut{margin-top:16px}.side ul{margin:0}.side li{padding:10px 0}.side li p{margin:0}.side li:first-child{border:0}
 dl{display:grid;gap:4px 16px;margin:0 0 14px;font-size:15px}dt{color:var(--mut)}dd{margin:0 0 8px}@media(min-width:620px){dl{grid-template-columns:9em minmax(0,1fr)}dd{margin:0 0 4px}}
 .subject{padding:18px 0;display:grid;gap:6px 24px}.subject>.mut{margin:0}.subject ul{margin:0}.fact{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:flex-start;justify-content:space-between}.fact>div{flex:1 1 260px}.fact .src{margin-top:4px}.fact button{padding-top:3px;min-height:44px;margin-top:-8px}li.fact{padding:14px 0}li.fact:first-child{padding-top:0}li.fact:last-child{padding-bottom:0}.clash{background:var(--field);border-radius:18px;padding:14px 18px;margin-top:14px}.clash .name{font-size:16px}
 @media(min-width:760px){.subject{grid-template-columns:13em minmax(0,1fr)}}
@@ -137,7 +137,7 @@ function editor(line, label) {
     !confirmed || (lasting && adding) ? button("Save", "save", () => save(false), "go") :
       adding ? [button("From today", "today", () => save(true), "go"), button("It was already so", "save", () => save(false))] :
       [button("Fix the wording", "save", () => save(false), "go"), button(lasting ? "Change my vision" : "Change from today", "today", () => save(true))],
-    /^([vw]\d|g)/.test(line.id) && line.text ? button("Remove", "remove", () => save(confirmed, ""), "txt") : null,
+    /^([cvw]\d|g)/.test(line.id) && line.text ? button("Remove", "remove", () => save(confirmed, ""), "txt") : null,
     button("Cancel", "cancel", () => { editing = null; load(true); }, "txt")));
 }
 const edit = (line, label, word) => S.past ? null : button(word || "Change", "edit-" + line.id, () => { editing = line.id; render(); document.querySelector('[data-key=field]').focus(); }, "txt", { "aria-label": (word || "Change") + ": " + label });
@@ -192,10 +192,14 @@ function questionCard(tagged) {
 function choiceCard() {
   const c = S.openChoice;
   if (!c || S.checking) return null;
-  return h("div", { class: "card" }, h("h3", null, "A choice you haven’t made"), h("h2", { style: "margin-top:12px" }, c.question),
+  const now = S.ask && S.ask.options.length ? S.ask : null;
+  const ask = now || S.unanswered.find((a) => a.options.length);
+  return h("div", { class: "card" }, now ? h("div", { class: "tag" }, "Needs you") : h("h3", { style: "margin-bottom:12px" }, "A choice you haven’t made"), h("h2", null, c.question),
     h("div", { class: "sides" }, c.options.map((o) => h("div", { class: "side" }, h("p", { class: "name" }, o.text), h("p", null, o.means),
-      h("p", { class: "mut" }, "What speaks for it"), h("ul", null, o.evidence.map((e) => h("li", null, h("p", null, e.text), h("p", { class: "src" }, e.from))))))),
-    c.against ? h("p", null, h("span", { class: "mut" }, "Why it may be able to wait: "), c.against) : null);
+      h("p", { class: "mut" }, "What speaks for it"), h("ul", null, o.evidence.map((e) => h("li", null, h("p", null, e.text), h("p", { class: "src" }, e.from)))),
+      ask ? h("div", { class: "foot" }, button("Choose this", "pick-" + o.text, () => reply(ask.id, o.text), "", { "aria-label": "Choose: " + o.text })) : null))),
+    c.against ? h("p", null, h("span", { class: "mut" }, "Why it may be able to wait: "), c.against) : null,
+    !ask ? null : editing === "ask-" + ask.id ? ownWords(ask) : h("div", { class: "row foot" }, writeOwn(ask), now ? button("Leave it open", "skip", () => reply(ask.id, null), "txt") : null));
 }
 
 const BET = { supported: ["fits", "Backed by evidence"], mixed: ["cant_tell", "Evidence on both sides"], contradicted: ["doesnt_fit", "Evidence against it"], untested: ["cant_tell", "Not tested yet"], unknown: ["wait", "Couldn’t be checked"] };
@@ -219,6 +223,43 @@ function betsCard() {
   })));
 }
 
+const undoAsk = () => send("/api/ask", { undo: true });
+const reply = (id, answer) => send("/api/ask", { id, answer }, answer === null ? "Left open." : "Saved.", undoAsk);
+/** The founder's own words for a question. */
+function ownWords(ask, label) {
+  const field = h("textarea", { "aria-label": "Your answer", maxlength: 300, "data-key": "field" });
+  return [field, h("div", { class: "row", style: "margin-top:12px" }, button("Save", "save-ask", () => field.value.trim() ? reply(ask.id, field.value) : field.focus(), "go"),
+    label ? button(label, "skip", () => reply(ask.id, null)) : button("Cancel", "cancel", () => { editing = null; load(true); }, "txt"))];
+}
+const writeOwn = (ask) => button("Something else", "own-" + ask.id, () => { editing = "ask-" + ask.id; render(); document.querySelector("[data-key=field]").focus(); }, "txt");
+/** The one question that could change the advice most. */
+function askCard() {
+  const a = S.ask;
+  if (!a || S.checking || a.options.length) return null;
+  const field = ownWords(a, "I don’t know");
+  field[0].addEventListener("focus", () => (editing = "ask"));
+  field[0].addEventListener("blur", () => { if (!field[0].value) editing = null; });
+  return h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, a.question), h("p", null, a.why), field);
+}
+/** What the founder's answer means for the strategy. Only a yes puts it there. */
+function draftCard() {
+  const d = S.strategyDraft;
+  if (!d || S.checking) return null;
+  const adopt = (use) => send("/api/adopt", { id: d.id, use }, use ? "Added to your strategy." : "Left out.", use ? undoStrategy : null);
+  return h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "Put your answer in your strategy?"),
+    h("p", null, h("span", { class: "mut" }, "New choice: "), `“${d.choice}”`), d.wont ? h("p", null, h("span", { class: "mut" }, "You won’t do: "), `“${d.wont}”`) : null,
+    h("p", { class: "mut" }, S.strategy.confirmed ? "From today, new work is checked against it. Work you already shipped is still judged by the old strategy." : "Your strategy is still a draft, so all the work is checked against it."),
+    d.full ? h("p", null, "You already have five choices. Remove one first.") : null,
+    h("div", { class: "row foot" }, d.full ? button("See your choices", "full-draft", () => { tab = "strategy"; render(); }, "go") : button("Yes, add it", "adopt", () => adopt(true), "go"), button("Leave it out", "drop", () => adopt(false))));
+}
+/** Left open by the founder, so the advice has a hole there. */
+function openCard() {
+  const list = S.unanswered.filter((a) => !a.options.length);
+  if (!list.length || S.checking) return null;
+  return h("div", { class: "card" }, h("h3", null, "Still open"), h("p", { class: "mut" }, "Tropis can’t be sure about anything that depends on these."), h("ul", null, list.map((a) => h("li", { class: "past" }, h("p", { class: "name" }, a.question), h("p", { class: "mut" }, a.why),
+    editing === "ask-" + a.id ? ownWords(a) : button("Answer it", "own-" + a.id, () => { editing = "ask-" + a.id; render(); document.querySelector("[data-key=field]").focus(); }, "txt", { "aria-label": "Answer: " + a.question })))));
+}
+
 /** What changed, when and why, with the words it replaced. */
 const changes = (title, history) => history.length ? h("div", { class: "sheet" }, h("h3", null, title), h("ul", null, history.map((v) => h("li", { class: "past" },
   h("p", { class: "name" }, v.reason), h("p", { class: "mut" }, day(v.date)), v.was.map((w) => h("p", null, h("span", { class: "mut" }, `${w.name}, before: `), `“${w.text}”`)))))) : null;
@@ -237,8 +278,8 @@ function strategyView() {
       listCard("values", s.values, "v+", h("p", { class: "say mut" }, "Not written yet"), "a core value", s.values.length >= 5),
       changes("Changes to your vision", s.visionHistory),
       h("div", { class: "part" }, h("h2", null, S.terms.strategy.name), meaning("strategy"), s.history.length ? h("p", { class: "mut" }, `This one holds since ${day(s.date)}.`) : null),
-      h("div", { class: "card" }, h("h3", null, S.terms.choice.name), meaning("choice"), h("ul", null, s.choices.map((c) =>
-        row("choice", c, state(c), c.offMission ? h("p", { class: "mut" }, "It isn’t clear how this serves your mission.") : null)))),
+      h("div", { class: "card" }, h("h3", null, S.terms.choice.name), meaning("choice"), s.choices.length ? null : h("p", null, "Nobody has chosen a direction yet."), h("ul", null, s.choices.map((c, i) =>
+        row("choice", c, state(c), i && !S.past ? button("Move up", "move-" + c.id, () => send("/api/move", { id: c.id }, "Moved.", undoStrategy), "txt", { "aria-label": "Move up: " + c.text }) : null, c.offMission ? h("p", { class: "mut" }, "It isn’t clear how this serves your mission.") : null))), editing === "c+" ? editor({ id: "c+", text: "" }, "a choice") : s.choices.length < 5 ? h("div", null, edit({ id: "c+" }, "a choice", "Add one")) : null),
       listCard("wontDo", s.wontDo, "w+", h("p", null, "Nothing yet. Add something so the work can be checked."), "something you won’t do"),
       pair(["challenge", s.challenge, { id: "h" }], ["number", s.number, { id: "n" }]),
       changes("Changes of direction", s.history)),
@@ -387,13 +428,15 @@ function workView() {
     S.past ? pastBar() : null,
     h("h1", null, headline()),
     h("div", { class: "grid" },
-      S.past && S.past.asked.length ? h("div", { class: "card" }, h("h3", null, "What Tropis asked"), S.past.asked.map((q) => h("p", null, q))) : null,
+      S.past && S.past.asked.length ? h("div", { class: "card" }, h("h3", null, "What Tropis asked"), S.past.asked.map((q) => h("div", { class: "past" }, h("p", { class: "name" }, q.question), q.answer ? h("p", { class: "mut" }, `You said: ${q.answer}`) : null))) : null,
       S.problem ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "The check stopped"), h("p", null, S.problem), h("div", { class: "row foot" }, button("Try again", "retry", () => send("/api/check"), "go"))) : null,
-      questionCard(true),
-      choiceCard(),
+      // One thing at a time: what could turn the direction around comes first.
+      draftCard() || (S.ask && ["customer", "choice"].includes(S.ask.kind) ? askCard() || choiceCard() : S.needsWontDo ? null : questionCard(true) || askCard()),
+      S.strategyDraft || !(S.ask && S.ask.kind === "choice") ? choiceCard() : null,
       betsCard(),
+      openCard(),
       S.waiting && !S.checking && !S.problem ? h("div", { class: "row" }, button("Check them now", "rest", () => send("/api/check"), "go")) : null,
-      S.needsWontDo && !S.past ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "Name what you won’t do, even if it’s a good idea"), h("p", null, "Without this almost everything fits, so Tropis can’t say what does."), wontField,
+      S.needsWontDo && !S.past && !S.strategyDraft && !(S.ask && ["customer", "choice"].includes(S.ask.kind)) ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "Name what you won’t do, even if it’s a good idea"), h("p", null, "Without this almost everything fits, so Tropis can’t say what does."), wontField,
         h("div", { class: "row foot" }, button("Save", "savewont", async () => {
           for (const text of wontField.value.split("\n").map((t) => t.trim()).filter(Boolean).slice(0, 10)) await send("/api/line", { id: "w+", text, fromToday: false });
           await send("/api/check");

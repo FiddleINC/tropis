@@ -119,21 +119,21 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
         const does = (...texts: string[]) => ids(...texts).map((id) => ({ id, shows: "does" as const }));
         const says = (...texts: string[]) => ids(...texts).map((id) => ({ id, shows: "says" as const }));
         return { item: item.id, verdict: "bets", bets: [
-          { text: "Getting paid sooner is worth money to people who work alone", rests: ids("Get invoices paid faster", "A polite reminder goes out when an invoice is late", "Clients can pay by card from the invoice"), matters: "Two of the features shipped this month depend on it.", for: says("Not having to ask a client for money twice"), against: [], limits: "It comes from six calls in November.", settle: "See how many paying accounts have reminders switched on, and whether they stay longer.", ask: "Has anyone said they would leave if reminders went away?", where: ["analytics", "payments"], accepted: [] },
-          { text: "Bookkeepers want one tool for all their clients", rests: ids(OUTSIDE), matters: "You wrote to 40 of them before knowing what they need.", for: [], against: [], limits: "", settle: "Read the answers of the bookkeepers who replied.", ask: "What did the bookkeepers who signed up tell you?", where: ["crm"], accepted: [] },
-          { text: "People who send one invoice keep using Ledgerly", rests: ids("Make the first invoice effortless", "Client name is remembered from the last invoice"), matters: "An easier first invoice only pays off if people come back.", for: does("7 of 10 people who send a first invoice send a second one"), against: [], limits: "It says nothing about a third invoice.", settle: "", ask: "", where: ["analytics"], accepted: [] },
+          { text: "Getting paid sooner is worth money to people who work alone", rests: ids("Get invoices paid faster", "A polite reminder goes out when an invoice is late", "Clients can pay by card from the invoice"), matters: "Two of the features shipped this month depend on it.", for: says("Not having to ask a client for money twice"), against: [], limits: "It comes from six calls in November.", settle: "See how many paying accounts have reminders switched on, and whether they stay longer.", ask: "Has anyone said they would leave if reminders went away?", about: "traction", where: ["analytics", "payments"], accepted: [] },
+          { text: "Bookkeepers want one tool for all their clients", rests: ids(OUTSIDE), matters: "You wrote to 40 of them before knowing what they need.", for: [], against: [], limits: "", settle: "Read the answers of the bookkeepers who replied.", ask: "What did the bookkeepers who signed up tell you?", about: "value", where: ["crm"], accepted: [] },
+          { text: "People who send one invoice keep using Ledgerly", rests: ids("Make the first invoice effortless", "Client name is remembered from the last invoice"), matters: "An easier first invoice only pays off if people come back.", for: does("7 of 10 people who send a first invoice send a second one"), against: [], limits: "It says nothing about a third invoice.", settle: "", ask: "", about: "traction", where: ["analytics"], accepted: [] },
         ].filter((b) => b.rests.length) as RawAnswer["bets"] };
       }
       if (job.task === "choice") {
         const ids = (...texts: string[]) => job.evidence!.filter((e) => texts.includes(e.text)).map((e) => e.id);
         const bookkeepers = ids("12 are paid by a bookkeeper for a client", "Bookkeepers sign up for several clients at once. Nothing was built for them", OUTSIDE);
-        if (!bookkeepers.length) return { item: item.id, verdict: "none" };
+        if (!bookkeepers.length || job.evidence!.some((e) => e.known === "said by the founder" && e.text.includes("Who comes first?"))) return { item: item.id, verdict: "none" };
         return {
           item: item.id, verdict: "open", why: "Ledgerly is for people who work alone, but bookkeepers now pay for 12 of 41 accounts and you wrote to 40 more. Who comes first?",
           against: "12 accounts in one month is a small sample, and nobody asked these bookkeepers what they need.",
           options: [
-            { text: "People who work alone first", means: "You stop writing to bookkeepers and build nothing for them.", evidence: ids("Make the first invoice effortless", "29 of 41 paying accounts belong to the person who sends the invoices") },
-            { text: "Bookkeepers first", means: "An easy first invoice no longer comes first, because a bookkeeper sets it up.", evidence: bookkeepers },
+            { text: "People who work alone first", means: "You stop writing to bookkeepers and build nothing for them.", line: "Serve people who work alone first", wont: "Tools for bookkeepers", evidence: ids("Make the first invoice effortless", "29 of 41 paying accounts belong to the person who sends the invoices") },
+            { text: "Bookkeepers first", means: "An easy first invoice no longer comes first, because a bookkeeper sets it up.", line: "Serve bookkeepers with several clients first", wont: "", evidence: bookkeepers },
           ],
         };
       }

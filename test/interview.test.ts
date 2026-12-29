@@ -1,0 +1,182 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { nextAsk, reply, unanswered } from "../src/interview.ts";
+import { check, type Job, type RawAnswer } from "../src/judge.ts";
+import { servePage } from "../src/page/server.ts";
+import { Store } from "../src/store.ts";
+import type { NewContext, NewFact } from "../src/types.ts";
+import { keep, pastView, view } from "../src/view.ts";
+import { draft, fakeRunner, project } from "./helpers.ts";
+
+const seen = (text: string): NewFact => ({ text, how: { kind: "observed", from: "payments", where: "Report", date: "2098-12-20" } });
+const WHO = "People who work alone", AGENCIES = "9 of 40 accounts are agencies";
+const context = (customer: NewFact[], more: NewContext["areas"] = []): NewContext => ({ payer: "unknown", areas: [{ about: "customer", facts: customer }, ...more], sources: [{ type: "payments", where: "Report", read: true }] });
+const pick = (job: Job, words: string) => job.evidence!.filter((e) => e.text.includes(words)).map((e) => e.id);
+const answered = (job: Job, words: string) => job.evidence!.some((e) => e.known === "said by the founder" && e.text.includes(words));
+
+/** A judge that sees two customers until the founder has chosen, and then a new doubt. */
+const choice = (wording = "Who comes first, freelancers or agencies?") => (job: Job): Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } => answered(job, "Agencies first") ? { verdict: "none" } : {
+  verdict: "open", why: wording, against: "", options: [
+    { text: "Freelancers first", means: "Agencies wait.", line: "Serve freelancers first", wont: "Shared accounts for agencies", evidence: pick(job, "Get invoices paid faster") },
+    { text: "Agencies first", means: "The simple start waits.", line: "Serve agencies first", wont: "Features only one person needs", evidence: pick(job, AGENCIES) },
+  ],
+};
+const bet = (job: Job): Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } => ({ verdict: "bets", bets: [{
+  text: answered(job, "Agencies first") ? "Agencies will move their clients over" : "Freelancers pay for speed", rests: ["c2"], matters: "Now.", limits: "", settle: "",
+  ask: answered(job, "Agencies first") ? "Has an agency moved its clients yet?" : "Has a freelancer paid for speed?", where: ["payments"], about: "traction", for: [], against: [], accepted: [],
+}] });
+
+function start(facts: NewContext, judges: { choice?: ReturnType<typeof choice>; bets?: typeof bet } = {}, confirmed = false) {
+  const root = project();
+  const store = new Store(root);
+  store.saveDraft(draft());
+  if (confirmed) store.confirm();
+  store.saveContext(facts, "2098-12-21");
+  store.startReview([{ title: "Reminders", commits: [], date: "2099-01-01", evidence: { type: "documents", where: "Plan" } }], [], "2099-01-02");
+  const runner = fakeRunner(() => ({ verdict: "fits" }), undefined, undefined, judges.choice, judges.bets);
+  return { root, store, runner, look: () => check(store, runner) };
+}
+
+test("without a customer that is the first question, and only one is asked at a time", async () => {
+  const { store, look } = start(context([]), { choice: choice(), bets: bet });
+  assert.equal(nextAsk(store), null, "nothing is asked before the work is read");
+  await look();
+  const ask = nextAsk(store)!;
+  assert.equal(ask.kind, "customer");
+  assert.match(ask.question, /who is it not for/);
+  assert.match(ask.why, /Nothing Tropis read says who it is for/);
+  reply(store, ask.id, "Freelancers, not agencies", true, "2099-01-02");
+  const fact = store.context()!.areas.find((a) => a.about === "customer")!.facts[0];
+  assert.deepEqual([fact.text, fact.how.kind, fact.how.date], ["Freelancers, not agencies", "stated", "2099-01-02"]);
+});
+
+test("a guess about the customer is said to be a guess, and is still asked", async () => {
+  const { store, look } = start(context([{ text: "Freelancers", how: { kind: "inferred", because: "It looks so.", from: "the code" } }]));
+  await look();
+  assert.match(nextAsk(store)!.why, /only has a guess: “Freelancers”/);
+});
+
+test("an answer that turns the direction around changes the next question and drafts the change, but not the strategy", async () => {
+  const { store, look, runner } = start(context([seen(WHO), seen(AGENCIES)]), { choice: choice(), bets: bet }, true);
+  await look();
+  const ask = nextAsk(store)!;
+  assert.deepEqual([ask.kind, ask.options.map((o) => o.text)], ["choice", ["Freelancers first", "Agencies first"]]);
+  const lines = JSON.stringify(store.current());
+  reply(store, ask.id, "Agencies first", true);
+  assert.equal(view(store).openChoice, null);
+  await look();
+  assert.equal(JSON.stringify(store.current()), lines, "only the founder changes the strategy");
+  assert.deepEqual([nextAsk(store)!.kind, nextAsk(store)!.question], ["bet", "Has an agency moved its clients yet?"]);
+  const evidence = runner.jobs.filter((j) => j.task === "bets").at(-1)!.evidence!;
+  assert.ok(evidence.some((e) => e.known === "said by the founder" && /Who comes first.*Agencies first/.test(e.text)), "an answer is read with its question");
+  assert.deepEqual(view(store).strategyDraft, { id: ask.id, choice: "Serve agencies first", wont: "Features only one person needs", full: false });
+});
+
+test("the drafted change enters the strategy only on the founder's yes, with date and reason, and can be undone", async (t) => {
+  const { store, look, runner } = start(context([seen(WHO), seen(AGENCIES)]), { choice: choice() }, true);
+  await look();
+  const page = await servePage(store, runner);
+  t.after(() => page.close());
+  const token = /name="token" content="([a-f0-9]+)"/.exec(await (await fetch(page.url)).text())![1];
+  const post = async (path: string, body: object) => { const res = await fetch(page.url + path, { method: "POST", headers: { "x-tropis-token": token }, body: JSON.stringify(body) }); await page.idle(); return res.status; };
+  const { id } = nextAsk(store)!;
+  assert.equal(await post("api/ask", { id: "other", answer: "Agencies first" }), 400);
+  assert.equal(await post("api/ask", { id, answer: "Agencies first" }), 200);
+  assert.equal(await post("api/adopt", { id, use: true }), 200);
+  const now = store.versions().at(-1)!;
+  assert.deepEqual([now.version, now.choices[0].text, now.wontDo.at(-1)!.text], [2, "Serve agencies first", "Features only one person needs"]);
+  assert.match(now.reason, /Agencies first/);
+  assert.deepEqual(now.choices[0].source, { kind: "answered", quote: "Agencies first" });
+  assert.equal(view(store).strategyDraft, null);
+  assert.equal(await post("api/undo", {}), 200);
+  assert.equal(store.versions().length, 1);
+  assert.ok(view(store).strategyDraft, "after Undo the draft is there again");
+  assert.equal(await post("api/adopt", { id, use: false }), 200);
+  assert.deepEqual([store.versions().length, view(store).strategyDraft], [1, null]);
+});
+
+test("a skipped question isn't asked again in other words, and stays visible as open", async () => {
+  const judges = { choice: choice() };
+  const { store, runner, look } = start(context([seen(WHO), seen(AGENCIES)]), judges);
+  await look();
+  reply(store, nextAsk(store)!.id, null, true);
+  assert.equal(nextAsk(store), null);
+  assert.deepEqual(view(store).unanswered.map((a) => a.question), ["Who comes first, freelancers or agencies?"]);
+  assert.ok(view(store).openChoice, "the choice itself is still open");
+  // The next review words it differently.
+  store.saveContext({ ...context([seen(WHO), seen(AGENCIES)]), sources: [{ type: "payments", where: "Report", read: true }, { type: "crm", where: "", read: false }] }, "2099-02-01");
+  const other = fakeRunner(() => ({ verdict: "fits" }), undefined, undefined, choice("Agencies or freelancers: which one?"));
+  store.saveChanges([{ title: "Reminders again", commits: [], date: "2099-02-01" }]);
+  await check(store, other);
+  assert.equal(nextAsk(store), null);
+  assert.equal(unanswered(store)[0].question, "Agencies or freelancers: which one?");
+  // It can still be answered.
+  reply(store, unanswered(store)[0].id, "Agencies first", true);
+  assert.equal(unanswered(store).length, 0);
+  void runner;
+});
+
+test("an answered question comes back only when it rests on something new", async () => {
+  const stubborn = (more: string) => (job: Job) => ({ verdict: "open" as const, why: "Freelancers or agencies?", against: "", options: [
+    { text: "Freelancers first", means: "Agencies wait.", line: "Freelancers", wont: "", evidence: pick(job, "Get invoices paid faster") },
+    { text: "Agencies first", means: "Freelancers wait.", line: "Agencies", wont: "", evidence: [...pick(job, AGENCIES), ...(more ? pick(job, more) : [])] },
+  ] });
+  const { store, look } = start(context([seen(WHO), seen(AGENCIES)]), { choice: stubborn("Half of all accounts") });
+  await look();
+  reply(store, nextAsk(store)!.id, "Freelancers first", true);
+  await look();
+  assert.deepEqual([nextAsk(store), view(store).openChoice], [null, null]);
+  store.saveContext(context([seen(WHO), seen(AGENCIES), seen("Half of all accounts are agencies now")]), "2099-03-01");
+  await look();
+  assert.equal(nextAsk(store)!.kind, "choice");
+});
+
+test("the interview goes on where it stopped, and an answer can be undone", async () => {
+  const { root, store, look } = start(context([]), { bets: bet });
+  await look();
+  const first = nextAsk(store)!;
+  const later = new Store(root);
+  assert.equal(nextAsk(later)!.id, first.id);
+  reply(later, first.id, "Freelancers", true);
+  assert.equal(later.interview().length, 1);
+  // What the agent finds later doesn't push the founder's answer out.
+  assert.deepEqual(later.context()!.areas[0].facts.map((f) => f.text), ["Freelancers"]);
+  later.undoAsk();
+  assert.deepEqual([later.interview().length, later.context()!.areas.find((a) => a.about === "customer")!.facts.length], [0, 0]);
+  assert.equal(nextAsk(later)!.id, first.id);
+});
+
+test("nothing is asked when enough is known, and never more than five questions", async () => {
+  const enough = start(context([seen(WHO)]));
+  await enough.look();
+  assert.equal(nextAsk(enough.store), null);
+  const ids = ["buyer", "stage", "traction", "alternatives", "goals"] as const;
+  const { store, look } = start(context([], ids.map((about) => ({ about, facts: [], question: `What about ${about}?` }))));
+  await look();
+  let asked = 0;
+  for (let ask = nextAsk(store); ask; ask = nextAsk(store)) { reply(store, ask.id, null, true); asked++; }
+  assert.equal(asked, 5);
+});
+
+test("the review keeps what was asked and answered", async () => {
+  const { store, look } = start(context([]));
+  await look();
+  reply(store, nextAsk(store)!.id, "Freelancers", true);
+  await look();
+  keep(store);
+  assert.deepEqual(pastView(store.reviews().all.at(-1)!).past.asked, [{ question: "Who is this for first, and who is it not for?", answer: "Freelancers" }]);
+});
+
+test("choices can be moved, removed and added, and moving one judges nothing again", async () => {
+  const { store, look, runner } = start(context([seen(WHO)]));
+  await look();
+  const calls = runner.jobs.length;
+  store.moveChoice("c3");
+  assert.deepEqual(store.current()!.choices.map((c) => c.id), ["c1", "c3", "c2"]);
+  await look();
+  assert.equal(runner.jobs.filter((j, i) => i >= calls && j.task === "fit").length, 0);
+  store.undo();
+  assert.deepEqual(store.current()!.choices.map((c) => c.id), ["c1", "c2", "c3"]);
+  store.editLine("c2", "", { fromToday: false });
+  assert.deepEqual(store.current()!.choices.map((c) => c.id), ["c1", "c3"]);
+});

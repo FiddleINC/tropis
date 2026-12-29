@@ -2,6 +2,7 @@ import { decide } from "./confidence.ts";
 import { AREAS, AREA_IDS, isOld, sourceName } from "./context.ts";
 import { TERMS } from "./definitions.ts";
 import { answerKey, bets, flat, gap, inWords, isChosen, markKey, missionKey, openChoice, wordsContext, wordsKey } from "./judge.ts";
+import { nextAsk, settled, unanswered } from "./interview.ts";
 import { linesOf, ownerSays, today, type Store } from "./store.ts";
 import type { ChoiceState, Confidence, Context, Fact, Finding, FitVerdict, Line, Review, RunVerdict, Strategy } from "./types.ts";
 
@@ -41,7 +42,7 @@ function business(contexts: Context[], on: string) {
       const area = now.areas.find((a) => a.about === id);
       return {
         id, name: AREAS[id].name, conflict: area?.conflict ?? "",
-        facts: (area?.facts ?? []).map((f) => ({ id: f.id, text: f.text, kind: f.how.kind, from: from(f), quote: f.how.kind === "observed" ? f.how.quote ?? "" : f.how.kind === "stated" && f.how.quote !== f.text ? f.how.quote : "", old: isOld(f.how.date, on) })),
+        facts: (area?.facts ?? []).map((f) => ({ id: f.id, text: f.text, kind: f.how.kind, from: from(f), quote: f.how.kind === "observed" ? f.how.quote ?? "" : f.how.kind === "stated" && f.how.asked ? f.how.asked : f.how.kind === "stated" && f.how.quote !== f.text ? f.how.quote : "", old: isOld(f.how.date, on) })),
       };
     }),
     unread: now.sources.filter((s) => !s.read).map((s) => ({ name: upper(sourceName(s.type, s.where)), note: s.note ?? "" })),
@@ -94,7 +95,7 @@ function choiceState(line: Line, s: Strategy, versions: Strategy[], from: string
 export function view(store: Store) {
   const strategy = store.current();
   const context = business(store.contexts(), today());
-  if (!strategy) return { context, terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, openChoice: null, bets: [], reviews: [], unreadable: 0, scope: null, spent: null, thin: false };
+  if (!strategy) return { context, terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, openChoice: null, bets: [], ask: null, unanswered: [], strategyDraft: null, asked: 0, reviews: [], unreadable: 0, scope: null, spent: null, thin: false };
   const answers = store.answers();
   const wording = wordsContext(strategy);
   // Words the strategy already has, in this line or another, are not a better draft.
@@ -163,6 +164,9 @@ export function view(store: Store) {
   const about = changes.filter((c) => asked?.changes?.includes(c.id) && !c.mark);
   const question = asked && about.length ? { text: asked.why!, means: asked.against, choice: asked.better!, changes: about.map(({ key, title }) => ({ key, title })), full: strategy.choices.length >= 5 } : null;
 
+  const drafted = store.interview().findLast((a) => a.draft?.state === "open");
+  const strategyDraft = drafted ? { id: drafted.id, choice: drafted.draft!.choice, wont: drafted.draft!.wont, full: strategy.choices.length >= 5 } : null;
+
   const all = Object.values(marks);
   const score = all.length >= 30 ? { agreed: all.filter((m) => m.mark === "right" || m.mark === m.said).length, of: all.length } : null;
 
@@ -192,7 +196,12 @@ export function view(store: Store) {
     earlier,
     yours,
     question,
-    openChoice: openChoice(store),
+    openChoice: settled(store) ? null : openChoice(store),
+    ask: nextAsk(store),
+    unanswered: unanswered(store),
+    /** How many questions of this review the owner has dealt with. */
+    asked: store.interview().filter((a) => a.run === store.run()).length,
+    strategyDraft,
     bets: bets(store),
     waiting: changes.filter((c) => !c.verdict).length,
     thin: isThin(strategy),
@@ -207,7 +216,7 @@ export function view(store: Store) {
 export function keep(store: Store, on?: string) {
   const now = view(store);
   if (!now.strategy || !now.changes.length || now.waiting) return;
-  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, ...finding }) => finding), questions: now.question ? [now.question.text] : [], context: store.context(), scope: store.scope(), spent: store.spent(), choice: now.openChoice, bets: now.bets }, on);
+  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, ...finding }) => finding), questions: now.question ? [now.question.text] : [], context: store.context(), scope: store.scope(), spent: store.spent(), choice: now.openChoice, bets: now.bets, interview: store.interview().filter((a) => a.run === store.run()).map(({ question, answer }) => ({ question, answer })) }, on);
 }
 
 /** A kept review in the shape the page already knows. Nothing is judged or worked out again. */
@@ -218,7 +227,7 @@ export function pastView(review: Review & { id: string }) {
   return {
     context: business(review.context ? [review.context] : [], review.date),
     terms: TERMS,
-    past: { id: review.id, date: review.date, asked: review.questions },
+    past: { id: review.id, date: review.date, asked: [...review.questions.map((question) => ({ question, answer: null as string | null })), ...(review.interview ?? [])] },
     strategy: {
       company: s.company, confirmed: s.confirmed, version: s.version, date: s.date,
       values: s.values.map(shown), mission: shown(s.mission), goal: s.goal && shown(s.goal), challenge: s.challenge && shown(s.challenge), number: s.number && shown(s.number),
@@ -226,7 +235,7 @@ export function pastView(review: Review & { id: string }) {
       history: [], visionHistory: [],
     },
     changes: findings.map((f) => ({ ...f, key: f.id })),
-    needsWontDo: false, score: null, earlier, yours, question: null, openChoice: review.choice ?? null, bets: review.bets ?? [], waiting: 0, thin: isThin(s), reviews: [], unreadable: 0, scope: review.scope ?? null, spent: review.spent ?? null, checking: false, problem: "",
+    needsWontDo: false, score: null, earlier, yours, question: null, openChoice: review.choice ?? null, bets: review.bets ?? [], ask: null, unanswered: [], strategyDraft: null, asked: 0, waiting: 0, thin: isThin(s), reviews: [], unreadable: 0, scope: review.scope ?? null, spent: review.spent ?? null, checking: false, problem: "",
   };
 }
 
