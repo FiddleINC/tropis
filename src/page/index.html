@@ -69,6 +69,8 @@ function h(tag, props, ...kids) {
 }
 const button = (label, key, on, cls, extra) => h("button", { type: "button", class: cls, "data-key": key, on, ...extra }, label);
 const WORDS = { fits: "Fits", doesnt_fit: "Doesn’t fit", upkeep: "Upkeep", cant_tell: "Can’t tell" };
+const OPEN = { unchosen: "Not chosen yet", thin: "Not judged" };
+const verdictOf = (c) => OPEN[c.open && c.verdict === "cant_tell" ? c.open : ""] || (c.verdict === "cant_tell" && c.uncovered ? RUN.uncovered : WORDS[c.verdict]);
 const RUN = { ...WORDS, uncovered: "Not mentioned" };
 const ORDER = { doesnt_fit: 0, cant_tell: 1, fits: 2, upkeep: 3 };
 const SURE = { high: ["High confidence", 3], medium: ["Medium confidence", 2], low: ["Low confidence", 1] };
@@ -160,13 +162,15 @@ function card(term, line, empty) {
 }
 /** Side by side, unless one is much longer than the other and would leave a hole. */
 const pair = (...cards) => h("div", { class: cards.every(([, line]) => line && !line.weak) ? "grid two" : "grid" }, cards.map((c) => card(...c)));
-function row(term, line, note) {
+/** What became of a choice. Only what needs a look stands out. */
+const state = (line) => !line.state ? null : h("p", { class: "mut" }, line.state.kind === "forgotten" ? h("strong", null, "Looks forgotten. ") : null, line.state.why);
+function row(term, line, ...note) {
   if (editing === line.id) return h("li", null, h("div", { class: "ln edit" }, editor(line, S.terms[term].name)));
   return h("li", null, h("div", { class: "ln has" }, h("div", null, h("p", { class: "name" }, line.text), note), h("span", { class: "mut" }, line.from), edit(line, line.text)), hint(line));
 }
 /** A list the owner can add to. */
 function listCard(term, lines, id, empty, what, full) {
-  return h("div", { class: "card" }, h("h3", null, S.terms[term].name), meaning(term), lines.length ? h("ul", null, lines.map((l) => row(term, l))) : empty,
+  return h("div", { class: "card" }, h("h3", null, S.terms[term].name), meaning(term), lines.length ? h("ul", null, lines.map((l) => row(term, l, state(l)))) : empty,
     editing === id ? editor({ id, text: "" }, what) : full ? null : h("div", null, edit({ id }, what, "Add one")));
 }
 
@@ -202,9 +206,9 @@ function strategyView() {
       changes("Changes to your vision", s.visionHistory),
       h("div", { class: "part" }, h("h2", null, S.terms.strategy.name), meaning("strategy"), s.history.length ? h("p", { class: "mut" }, `This one holds since ${day(s.date)}.`) : null),
       h("div", { class: "card" }, h("h3", null, S.terms.choice.name), meaning("choice"), h("ul", null, s.choices.map((c) =>
-        row("choice", c, c.offMission ? h("p", { class: "mut" }, "It isn’t clear how this serves your mission.") : null)))),
+        row("choice", c, state(c), c.offMission ? h("p", { class: "mut" }, "It isn’t clear how this serves your mission.") : null)))),
       listCard("wontDo", s.wontDo, "w+", h("p", null, "Nothing yet. Add something so the work can be checked."), "something you won’t do"),
-      pair(["challenge", s.challenge], ["number", s.number]),
+      pair(["challenge", s.challenge, { id: "h" }], ["number", s.number, { id: "n" }]),
       changes("Changes of direction", s.history)),
   ];
 }
@@ -248,9 +252,9 @@ function businessView() {
 
 function headline() {
   const done = S.changes.filter((c) => c.verdict);
-  if (S.needsWontDo) return "What do you turn down?";
   if (!S.changes.length) return "No changes checked yet.";
   if (done.length < S.changes.length) return S.checking ? "Checking your last " + S.changes.length + " changes." : "Some changes aren’t checked yet.";
+  if (S.thin) return S.past ? "There was no clear strategy to check against." : "There’s no clear strategy to check against yet.";
   const n = (v) => done.filter((c) => c.verdict === v).length;
   const parts = [S.past ? `${n("fits")} of ${done.length} changes served your strategy.` : `${n("fits")} of your last ${done.length} changes serve your strategy.`];
   if (n("doesnt_fit")) parts.push(`${n("doesnt_fit")} ${S.past ? "didn’t" : n("doesnt_fit") === 1 ? "doesn’t" : "don’t"}.`);
@@ -266,6 +270,20 @@ function reviewsCard() {
     h("p", { class: "name" }, day(r.date)), h("span", { class: "mut" }, `${r.fits} of ${r.of} changes fit${r.again ? ", after your corrections" : ""}`),
     button("Open", "review-" + r.id, () => openReview(r.id), "txt", { "aria-label": "Open the review of " + day(r.date) })))),
     S.unreadable ? h("p", { class: "mut" }, `${S.unreadable === 1 ? "One saved review" : S.unreadable + " saved reviews"} can’t be read. Nothing was deleted: look in .tropis/reviews.`) : null);
+}
+
+/** What can be said without a strategy: what the work was and who it was for. */
+function thinCard() {
+  const s = S.strategy, guesses = s.choices.filter((c) => c.state && c.state.kind === "unchosen");
+  const fresh = S.changes.filter((c) => c.verdict !== "upkeep"), upkeep = S.changes.length - fresh.length;
+  const who = new Map();
+  for (const c of fresh) if (c.who) who.set(c.who.toLowerCase(), { name: c.who, n: (who.get(c.who.toLowerCase())?.n ?? 0) + 1 });
+  const people = [...who.values()].sort((a, b) => b.n - a.n).slice(0, 5);
+  return h("div", { class: "card" }, h("h3", null, "What can be said already"),
+    h("p", null, `${count(fresh.length, "change brings", "changes bring")} something new${upkeep ? `, and ${count(upkeep, "keeps", "keep")} things working` : ""}.`),
+    people.length ? [h("p", null, "The new work is for:"), h("ul", null, people.map((p) => h("li", { class: "ln has" }, h("p", { class: "name" }, p.name), pips(p.n), h("span"))))] : null,
+    guesses.length ? [h("p", null, `It looks as if you are betting on ${and(guesses.map((c) => `“${c.text}”`))}. Nobody has said so, and it is only a guess from the work itself.`), S.past ? null : h("div", { class: "row foot" }, button("See the draft strategy", "see-draft", () => { tab = "strategy"; render(); scrollTo(0, 0); }))] :
+      !s.choices.length ? h("p", null, "Nothing in the project names a choice.") : null);
 }
 
 /** A list in a sentence. */
@@ -307,13 +325,13 @@ function item(c) {
   return h("li", null,
     h("div", { class: "item" },
       h("div", { class: "name", style: "font-size:17px" }, c.title),
-      h("div", { class: "verdict" }, h("i", { class: "sq " + (c.verdict || "wait"), "aria-hidden": "true" }), c.verdict ? (c.verdict === "cant_tell" && c.uncovered ? RUN.uncovered : WORDS[c.verdict]) : S.checking ? "Checking" : "Not checked"),
+      h("div", { class: "verdict" }, h("i", { class: "sq " + (c.verdict || "wait"), "aria-hidden": "true" }), c.verdict ? verdictOf(c) : S.checking ? "Checking" : "Not checked"),
       h("div", { class: "conf" }, sure ? [h("span", { class: "bars", "aria-hidden": "true" }, [1, 2, 3].map((i) => h("i", { class: i <= sure[1] ? "f" : "" }))), sure[0]] : null),
       c.verdict ? button(shown ? "Close" : "Why", "why-" + c.id, () => { shown ? open.delete(c.id) : open.add(c.id); render(); }, "txt", { "aria-expanded": String(shown), "aria-label": (shown ? "Close: " : "Why: ") + c.title }) : h("span")),
     shown && c.verdict ? h("div", { class: "why" }, h("dl", null,
       c.why ? [h("dt", null, "Reason"), h("dd", null, c.why)] : null,
-      c.toolVerdict !== "cant_tell" || c.uncovered ? [h("dt", null, "Who it’s for"), h("dd", null, c.who || "Unknown. The facts don’t say.")] : null,
-      h("dt", null, "Strategy"), h("dd", null, c.line ? [`“${c.line}”`, h("div", { class: "src" }, c.lineFrom)] : c.uncovered ? "Doesn’t mention work like this." : c.toolVerdict === "upkeep" ? "Keeping the product working needs no line." : "No line clearly covers it."),
+      c.toolVerdict !== "cant_tell" || c.uncovered || c.open ? [h("dt", null, "Who it’s for"), h("dd", null, c.who || "Unknown. The facts don’t say.")] : null,
+      h("dt", null, "Strategy"), h("dd", null, c.line ? [`“${c.line}”`, h("div", { class: "src" }, c.lineFrom), c.open ? h("div", null, c.open === "unchosen" ? "The checks see a link to this line, but nobody has chosen it. It is a guess from past work, so the work can’t prove itself right." : "The checks see a link to this line. But the strategy doesn’t say what you turn down, and then almost anything fits.") : null] : c.uncovered ? "Doesn’t mention work like this." : c.toolVerdict === "upkeep" ? "Keeping the product working needs no line." : "No line clearly covers it."),
       h("dt", null, "Three checks"), h("dd", null, c.agree === 3 ? "All three agree. That makes the answer stable, not proven." : c.agree === 2 ? "Two of three agree." : "All three differ.",
         h("div", null, button(all ? "Hide the checks" : "Read each check", "checks-" + c.id, () => { all ? checks.delete(c.id) : checks.add(c.id); render(); }, "txt", { "aria-expanded": String(all) })),
         all ? h("ol", { class: "checks" }, c.runs.map((r) => h("li", null, h("span", { class: "name" }, RUN[r.verdict]), h("p", null, r.why || "It gave no reason that counts."), r.line ? h("p", { class: "src" }, `It relied on “${r.line}”`) : null))) : null),
@@ -324,10 +342,11 @@ function item(c) {
 
 function workView() {
   const s = S.strategy;
-  const having = (v) => S.changes.filter((c) => c.verdict === v && !(v === "cant_tell" && c.uncovered)).length;
+  const having = (v) => S.changes.filter((c) => c.verdict === v && !(v === "cant_tell" && (c.uncovered || c.open))).length;
+  const unchosen = S.changes.filter((c) => c.verdict === "cant_tell" && c.open).length;
   const missing = S.changes.filter((c) => c.verdict === "cant_tell" && c.uncovered).length;
   const complete = S.changes.length && S.changes.every((c) => c.verdict);
-  const least = [...s.choices].sort((a, b) => a.count - b.count)[0];
+  const forgotten = [...s.choices, ...s.wontDo].filter((c) => c.state && c.state.kind === "forgotten");
   const sorted = [...S.changes].sort((a, b) => (ORDER[a.verdict] ?? 4) - (ORDER[b.verdict] ?? 4));
   const wontField = h("textarea", { "aria-label": "Things you won’t do, one per line", placeholder: "One per line, for example: accounts for large teams", "data-key": "field" });
   wontField.addEventListener("focus", () => (editing = "wont"));
@@ -340,22 +359,24 @@ function workView() {
       S.problem ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "The check stopped"), h("p", null, S.problem), h("div", { class: "row foot" }, button("Try again", "retry", () => send("/api/check"), "go"))) : null,
       questionCard(true),
       S.waiting && !S.checking && !S.problem ? h("div", { class: "row" }, button("Check them now", "rest", () => send("/api/check"), "go")) : null,
-      S.needsWontDo ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "Name what you won’t do, even if it’s a good idea"), h("p", null, "Without this almost everything fits, so nothing is judged yet."), wontField,
+      S.needsWontDo && !S.past ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "Name what you won’t do, even if it’s a good idea"), h("p", null, "Without this almost everything fits, so Tropis can’t say what does."), wontField,
         h("div", { class: "row foot" }, button("Save", "savewont", async () => {
           for (const text of wontField.value.split("\n").map((t) => t.trim()).filter(Boolean).slice(0, 10)) await send("/api/line", { id: "w+", text, fromToday: false });
           await send("/api/check");
         }, "go"))) : null,
-      S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h3", null, complete ? "Where the work went" : "Where the work went so far"), h("ul", null,
-        s.choices.map((c) => h("li", { class: "ln has" }, h("p", { class: "name" }, c.text), pips(c.count), h("span"))),
+      S.changes.length && !S.thin ? h("div", { class: "card" }, h("h3", null, complete ? "Where the work went" : "Where the work went so far"), h("ul", null,
+        s.choices.filter((c) => !c.state || c.state.kind !== "unchosen").map((c) => h("li", { class: "ln has" }, h("p", { class: "name" }, c.text), pips(c.count), h("span"))),
         S.earlier ? h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, "Fit an earlier direction"), pips(S.earlier), h("span")) : null,
         S.yours ? h("li", { class: "ln has" }, h("p", { class: "name" }, "Fits, by your answer"), pips(S.yours), h("span")) : null,
+        unchosen ? h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, "For something you haven’t chosen yet"), pips(unchosen, "cant_tell"), h("span")) : null,
         [["Fixes and upkeep", "upkeep"], ["Outside the strategy", "doesnt_fit"], ["Not mentioned in your strategy", "uncovered"], ["Can’t tell", "cant_tell"]].filter(([, v]) => v !== "uncovered" || missing).map(([name, v]) => h("li", { class: "ln has" }, h("p", { class: "name mut", style: "font-size:18px" }, name), pips(v === "uncovered" ? missing : having(v), v === "uncovered" ? "cant_tell" : v), h("span")))),
-        complete && least && least.count <= 1 ? h("p", null, `“${least.text}” ${least.count ? "had only one change" : "had no work"}.`) : null) : null,
-      S.changes.length && !S.needsWontDo ? [["What changed for people", sorted.filter((c) => c.verdict !== "upkeep")], ["Fixes and upkeep", sorted.filter((c) => c.verdict === "upkeep")]].filter(([, list]) => list.length).map(([title, list], i) => h("div", { class: "card" }, h("h3", null, title),
+        complete ? forgotten.map((c) => h("p", null, h("strong", null, "Looks forgotten: "), `“${c.text}”. ${c.state.why}`)) : null) : null,
+      S.thin && complete ? thinCard() : null,
+      S.changes.length ? [["What changed for people", sorted.filter((c) => c.verdict !== "upkeep")], ["Fixes and upkeep", sorted.filter((c) => c.verdict === "upkeep")]].filter(([, list]) => list.length).map(([title, list], i) => h("div", { class: "card" }, h("h3", null, title),
         S.score && !i ? h("p", null, `You agreed with ${S.score.agreed} of ${S.score.of} answers.`) : null,
         h("ul", null, list.map(item)))) : null,
-      S.changes.length && !S.needsWontDo ? scopeCard() : null,
-      !S.changes.length && !S.needsWontDo ? h("div", { class: "card" }, h("h2", null, "Ask your coding agent to check your recent work")) : null,
+      S.changes.length ? scopeCard() : null,
+      !S.changes.length ? h("div", { class: "card" }, h("h2", null, "Ask your coding agent to check your recent work")) : null,
       reviewsCard()),
   ];
 }
@@ -370,7 +391,7 @@ function render() {
     return;
   }
   const pages = [["work", "The work", S.strategy], ["strategy", "Strategy", S.strategy], ["business", "Business", S.context]].filter(([, , there]) => there);
-  const view = pages.some(([id]) => id === tab) ? tab : !S.strategy ? "business" : S.strategy.confirmed || S.needsWontDo ? "work" : "strategy";
+  const view = pages.some(([id]) => id === tab) ? tab : !S.strategy ? "business" : S.strategy.confirmed || S.needsWontDo || S.thin ? "work" : "strategy";
   nav.hidden = false;
   nav.replaceChildren(...pages.map(([id, label]) => button(label, "nav-" + id, () => { tab = id; editing = null; render(); scrollTo(0, 0); }, "", { "aria-current": view === id ? "page" : null })));
   main.replaceChildren(...({ work: workView, strategy: strategyView, business: businessView })[view]().flat().filter(Boolean));

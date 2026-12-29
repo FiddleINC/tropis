@@ -17,6 +17,7 @@ export const ownerSays = (s: Said | undefined, now: FitVerdict | null): Mark | n
 export const today = () => new Date().toLocaleDateString("sv-SE");
 export const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
 const TURNS_DOWN = /\b(out of scope|outside|won['’]?t|will not|do not|does not|don['’]t|not in scope|deferred|not (yet|doing|building|included)|non-?goals?|excluded|later)\b/i;
+const HOUSE_RULES = /(^|[\\/])(contributing|code[-_]of[-_]conduct|support|security|pull_request_template)\.(md|mdx|txt)$/i;
 /** Reviews are named after their day, and a second one on that day gets a number. */
 const REVIEW = /^(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.json$/;
 const source = z.union([
@@ -49,7 +50,7 @@ const READABLE = z.looseObject({
   spent: z.looseObject({ runs: z.number(), seconds: z.number(), tokens: z.number() }).nullish(),
   strategy: z.looseObject({
     company: z.string(), confirmed: z.boolean(), version: z.number(), date: z.string(),
-    values: z.array(line), mission: line, goal: line.nullable(), challenge: line, choices: z.array(line), wontDo: z.array(line), number: line,
+    values: z.array(line), mission: line, goal: line.nullable(), challenge: line.nullable(), choices: z.array(line), wontDo: z.array(line), number: line.nullable(),
   }),
   findings: z.array(z.looseObject({
     id: z.string(), title: z.string(), date: z.string(), verdict: answer, toolVerdict: answer, confidence: z.enum(["high", "medium", "low", "none"]),
@@ -60,7 +61,7 @@ const READABLE = z.looseObject({
 });
 const flat = (text: string) => text.replace(/[*_`>#]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
-export const linesOf = (s: Strategy): Line[] => [...s.values, s.mission, ...(s.goal ? [s.goal] : []), s.challenge, ...s.choices, ...s.wontDo, s.number];
+export const linesOf = (s: Strategy): Line[] => [...s.values, s.mission, ...(s.goal ? [s.goal] : []), ...(s.challenge ? [s.challenge] : []), ...s.choices, ...s.wontDo, ...(s.number ? [s.number] : [])];
 
 /** Ids start with a letter for the kind of line, so a sentence kept as a mission can still be a weak choice. */
 const keptKey = (line: Line) => hash([line.id[0], line.text]);
@@ -69,7 +70,7 @@ const keptKey = (line: Line) => hash([line.id[0], line.text]);
 type Older = Strategy & { vision?: Line };
 
 const at = <T extends { date: string }>(history: T[], date: string): T => history.findLast((v) => v.date <= date) ?? history[0];
-const together = (all: Saved, { values, mission, goal }: Vision, plan: Plan): Strategy => ({ ...plan, values, mission, goal, company: all.company, confirmed: all.confirmed });
+const together = (all: Saved, { values, mission, goal }: Vision, plan: Plan): Strategy => ({ ...plan, values, mission, goal, company: all.company, confirmed: all.confirmed, ...(all.confirmedOn && { confirmedOn: all.confirmedOn }) });
 
 /** Reads a file from before the split. For every date it says the same as it did. */
 function split(versions: Older[]): Saved | null {
@@ -147,11 +148,12 @@ export class Store {
     if (this.current()?.confirmed) throw new Error("This strategy is already confirmed. Only its owner changes it, on the page.");
     // Every change made on the page leaves this file. After that the draft is the owner's, removals included.
     if (existsSync(join(this.dir, "strategy.undo.json"))) throw new Error("The owner has edited this draft on the page, so it can't be replaced. Tell them what you found and they can add it there.");
-    if (draft.choices.length < 3 || draft.choices.length > 5) throw new Error("A strategy needs three to five choices.");
+    if (draft.choices.length > 5) throw new Error("A strategy has at most five choices.");
     const line = (name: string, id: string, from: Omit<Line, "id">): Line => {
       if (!from.text.trim()) throw new Error(`${name} is empty.`);
       this.verify(name, from.source);
-      return { id, text: from.text.trim(), source: from.source };
+      const since = from.source.kind === "written" && this.since(from.source.file, from.source.quote);
+      return { id, text: from.text.trim(), source: since ? { ...from.source, since } as Source : from.source };
     };
     const lasting = (name: string, id: string, from: Omit<Line, "id">) => {
       // What a team did shows habits, not beliefs.
@@ -167,10 +169,14 @@ export class Store {
     };
     const plan: Plan = {
       version: 1, ...first,
-      challenge: line("Main challenge", "h", draft.challenge),
+      challenge: draft.challenge && line("Main challenge", "h", draft.challenge),
       choices: draft.choices.map((c, i) => line(`Choice ${i + 1}`, `c${i + 1}`, c)),
-      wontDo: draft.wontDo.map((w, i) => line(`Won't do ${i + 1}`, `w${i + 1}`, w)),
-      number: line("Main number", "n", draft.number),
+      wontDo: draft.wontDo.map((w, i) => {
+        // What a project asks of its contributors is not what the business turns down.
+        if (w.source.kind === "written" && HOUSE_RULES.test(w.source.file)) throw new Error(`Won't do ${i + 1}: ${w.source.file} is written for contributors, so it doesn't say what the business turns down. Leave it out.`);
+        return line(`Won't do ${i + 1}`, `w${i + 1}`, w);
+      }),
+      number: draft.number && line("Main number", "n", draft.number),
     };
     this.save({ company: draft.company.trim(), confirmed: false, vision: [vision], strategy: [plan] });
     return this.current()!;
@@ -184,7 +190,7 @@ export class Store {
       for (const f of readdirSync(join(this.root, folder), { withFileTypes: true })) {
         if (f.name.startsWith(".") || /^(node_modules|vendor|dist|build|target|coverage)$/.test(f.name)) continue;
         if (f.isDirectory() && depth < 4) look(join(folder, f.name), depth + 1);
-        else if (f.isFile() && /\.(md|mdx|txt)$/i.test(f.name)) files.push(join(folder, f.name));
+        else if (f.isFile() && /\.(md|mdx|txt)$/i.test(f.name) && !HOUSE_RULES.test(f.name)) files.push(join(folder, f.name));
       }
     };
     look(".", 0);
@@ -225,7 +231,7 @@ export class Store {
   confirm() {
     const all = this.saved();
     if (!all) throw new Error("There is no strategy yet.");
-    this.save({ ...all, confirmed: true }, all);
+    this.save({ ...all, confirmed: true, confirmedOn: today() }, all);
   }
 
   /**
@@ -265,6 +271,8 @@ export class Store {
     } else if (list && !clean) {
       const found = list.findIndex((l) => l.id === id);
       if (found >= 0) list.splice(found, 1);
+    } else if ((id === "h" && !plan.challenge) || (id === "n" && !plan.number)) {
+      plan[id === "h" ? "challenge" : "number"] = { id, text: clean, source };
     } else if (id === "g" && (!clean || !vision.goal)) {
       vision.goal = clean ? { id, text: clean, source } : null;
     } else {
@@ -360,6 +368,15 @@ export class Store {
     if (!before) throw new Error("There is nothing to undo.");
     this.write("context.json", before);
     rmSync(join(this.dir, "context.undo.json"));
+  }
+
+  /** The day a quoted sentence first came into its file. */
+  private since(file: string, quote: string) {
+    try {
+      return this.git("log", "--reverse", "--format=%cs", `-S${quote}`, "--", file).split("\n")[0] || undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   private git(...args: string[]) {

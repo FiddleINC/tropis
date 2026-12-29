@@ -41,6 +41,7 @@ const README = `Ledgerly exists so people who work alone get paid for their work
 By 2045, everyone in Europe who works alone is paid within a week.
 We never sell a customer's data. Someone who pays late still deserves respect. You see the cost before you agree to it.
 We don't build design tools.
+This year two things come first: the first invoice should take no effort, and invoices should be paid faster.
 `;
 
 export async function demo(): Promise<{ store: Store; runner: Runner }> {
@@ -63,8 +64,8 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
     goal: { text: "By 2045, everyone in Europe who works alone is paid within a week.", source: written("By 2045, everyone in Europe who works alone is paid within a week.") },
     challenge: { text: "Many new users leave before they send a first invoice.", source: guessed("Six recent changes work on the first session.") },
     choices: [
-      { text: "Make the first invoice effortless", source: guessed("Most changes in the last two months.") },
-      { text: "Get invoices paid faster", source: guessed("Reminders and card payments.") },
+      { text: "Make the first invoice effortless", source: written("the first invoice should take no effort") },
+      { text: "Get invoices paid faster", source: written("invoices should be paid faster") },
       { text: "Remove steps before adding features", source: guessed("Several commits remove fields and settings.") },
     ],
     wontDo: [

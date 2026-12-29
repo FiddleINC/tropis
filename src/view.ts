@@ -3,7 +3,7 @@ import { AREAS, AREA_IDS, isOld, sourceName } from "./context.ts";
 import { TERMS } from "./definitions.ts";
 import { answerKey, flat, gap, markKey, missionKey, wordsContext, wordsKey } from "./judge.ts";
 import { linesOf, ownerSays, today, type Store } from "./store.ts";
-import type { Confidence, Context, Fact, Finding, FitVerdict, Line, Review, RunVerdict, Strategy } from "./types.ts";
+import type { ChoiceState, Confidence, Context, Fact, Finding, FitVerdict, Line, Review, RunVerdict, Strategy } from "./types.ts";
 
 const label = (line: Line) => {
   const s = line.source;
@@ -72,11 +72,32 @@ function tally(choices: Line[], findings: Finding[]) {
   };
 }
 
+/** Someone said it. A guess counts only once the founder has confirmed the strategy. */
+const isChosen = (line: Line, s: Strategy) => s.confirmed || line.source.kind !== "guessed";
+/** Nothing can be checked against a strategy that turns nothing down or that nobody chose. */
+const isThin = (s: Strategy) => !s.wontDo.length || !s.choices.some((c) => isChosen(c, s));
+/** With less new work than this, a choice without any is no news. */
+const ENOUGH = 5;
+
+/** Chosen and followed, chosen and forgotten, never chosen, or too early to tell. */
+function choiceState(line: Line, s: Strategy, versions: Strategy[], from: string, work: { serves: number; breaks: number; all: number }): ChoiceState {
+  if (!isChosen(line, s)) return { kind: "unchosen", why: "Never chosen. It is only a guess from past work." };
+  const first = versions.find((v) => linesOf(v).some((l) => l.id[0] === line.id[0] && l.text === line.text))!.date;
+  const since = line.source.kind === "written" ? line.source.since ?? null : line.source.kind === "guessed" ? s.confirmedOn ?? first : first;
+  const chosen = since ? `Chosen since ${inWords(since)}.` : "Chosen in writing, on an unknown date.";
+  const many = (n: number) => `${n} ${n === 1 ? "change" : "changes"}`;
+  if (line.id.startsWith("w")) return work.breaks ? { kind: "forgotten", why: `${chosen} But ${many(work.breaks)} did it anyway.` } : { kind: "chosen", why: chosen };
+  if (work.serves) return { kind: "chosen", why: `${chosen} ${many(work.serves)} ${work.serves === 1 ? "serves" : "serve"} it.` };
+  if (since && since > from) return { kind: "unknown", why: `${chosen} That is too recent to tell whether the work follows it.` };
+  if (work.all < ENOUGH) return { kind: "unknown", why: `${chosen} There is too little new work to tell whether it is followed.` };
+  return { kind: "forgotten", why: `${chosen} None of the ${work.all} new changes serve it.` };
+}
+
 /** What the page shows. Confidence is worked out here, every time, from the stored runs. */
 export function view(store: Store) {
   const strategy = store.current();
   const context = business(store.contexts(), today());
-  if (!strategy) return { context, terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, reviews: [], unreadable: 0, scope: null, spent: null };
+  if (!strategy) return { context, terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, reviews: [], unreadable: 0, scope: null, spent: null, thin: false };
   const answers = store.answers();
   const wording = wordsContext(strategy);
   // Words the strategy already has, in this line or another, are not a better draft.
@@ -99,15 +120,19 @@ export function view(store: Store) {
     const runs = Object.values(answers[answerKey(change, s)] ?? {});
     const key = markKey(change, s);
     const decision = decide(runs, () => s.confirmed);
-    const toolVerdict = (decision?.verdict ?? null) as FitVerdict | null;
+    const cited = lineOf(s, decision?.line ?? null);
+    // The judges can see a link to a line that nobody chose, or that almost anything would fit.
+    const claims = decision && ["fits", "doesnt_fit"].includes(decision.verdict);
+    const open = !claims ? null : cited && !isChosen(cited, s) ? "unchosen" as const : isThin(s) ? "thin" as const : null;
+    const toolVerdict = (open ? "cant_tell" : decision?.verdict ?? null) as FitVerdict | null;
     const mark = ownerSays(marks[key], toolVerdict);
     const overruled = decision && mark && mark !== "right" && mark !== toolVerdict;
-    const line = lineOf(s, decision?.line ?? null);
+    const line = cited;
     return {
       id: change.id, key, title: change.title, date: change.date,
       verdict: overruled ? (mark as FitVerdict) : toolVerdict,
       toolVerdict,
-      confidence: (decision?.confidence ?? null) as Confidence | null,
+      confidence: (open ? "none" : decision?.confidence ?? null) as Confidence | null,
       lineId: decision?.line ?? null,
       line: line?.text ?? null,
       lineFrom: line ? label(line).from : null,
@@ -120,13 +145,20 @@ export function view(store: Store) {
       mark: decision ? mark : null,
       ...(change.release !== undefined && { release: change.release }),
       outside: change.outside ?? "",
+      open,
     };
   });
 
   const { counts, earlier, yours } = tally(strategy.choices, changes);
+  const from = store.scope()?.from ?? changes.map((c) => c.date).sort()[0] ?? today();
+  const fresh = changes.filter((c) => c.verdict && c.verdict !== "upkeep" && !(c.verdict === "cant_tell" && !c.uncovered && !c.open));
+  const state = (line: Line) => {
+    const cites = (kind: string) => changes.filter((c) => c.verdict === kind && c.toolVerdict === kind && c.line === line.text).length;
+    return choiceState(line, strategy, store.versions(), from, { serves: changes.filter((c) => (c.verdict === "fits" || c.open === "thin") && c.lineId?.startsWith("c") && c.line === line.text).length, breaks: cites("doesnt_fit"), all: fresh.length });
+  };
   const choices = strategy.choices.map((choice, i) => {
     const mission = decide(Object.values(answers[missionKey(choice.text, strategy)] ?? {}), () => strategy.confirmed);
-    return { ...shown(choice), count: counts[i], offMission: mission ? mission.verdict !== "serves" : false };
+    return { ...shown(choice), state: state(choice), count: counts[i], offMission: mission ? mission.verdict !== "serves" : false };
   });
 
   // Asked until the owner has said something about every change it is about.
@@ -152,9 +184,9 @@ export function view(store: Store) {
     terms: TERMS,
     strategy: {
       company: strategy.company, confirmed: strategy.confirmed, version: strategy.version, date: strategy.date,
-      values: strategy.values.map(shown), mission: shown(strategy.mission), goal: strategy.goal && shown(strategy.goal), challenge: shown(strategy.challenge), number: shown(strategy.number),
-      choices, wontDo: strategy.wontDo.map(shown),
-      history: changed(store.versions(), (s) => [[TERMS.challenge.name, [s.challenge]], [TERMS.choice.name, s.choices], [TERMS.wontDo.name, s.wontDo], [TERMS.number.name, [s.number]]]),
+      values: strategy.values.map(shown), mission: shown(strategy.mission), goal: strategy.goal && shown(strategy.goal), challenge: strategy.challenge && shown(strategy.challenge), number: strategy.number && shown(strategy.number),
+      choices, wontDo: strategy.wontDo.map((w) => ({ ...shown(w), state: state(w) })),
+      history: changed(store.versions(), (s) => [[TERMS.challenge.name, s.challenge ? [s.challenge] : []], [TERMS.choice.name, s.choices], [TERMS.wontDo.name, s.wontDo], [TERMS.number.name, s.number ? [s.number] : []]]),
       visionHistory: changed(store.visions(), (v) => [[TERMS.mission.name, [v.mission]], [TERMS.goal.name, v.goal ? [v.goal] : []], [TERMS.values.name, v.values]]),
     },
     changes,
@@ -163,7 +195,8 @@ export function view(store: Store) {
     earlier,
     yours,
     question,
-    waiting: strategy.wontDo.length ? changes.filter((c) => !c.verdict).length : 0,
+    waiting: changes.filter((c) => !c.verdict).length,
+    thin: isThin(strategy),
     reviews,
     unreadable: kept.unreadable,
     scope: store.scope(),
@@ -174,7 +207,7 @@ export function view(store: Store) {
 /** Keeps what the page shows as a dated review, once every change has its answer. */
 export function keep(store: Store, on?: string) {
   const now = view(store);
-  if (!now.strategy || !now.changes.length || now.needsWontDo || now.waiting) return;
+  if (!now.strategy || !now.changes.length || now.waiting) return;
   store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, ...finding }) => finding), questions: now.question ? [now.question.text] : [], context: store.context(), scope: store.scope(), spent: store.spent() }, on);
 }
 
@@ -189,12 +222,12 @@ export function pastView(review: Review & { id: string }) {
     past: { id: review.id, date: review.date, asked: review.questions },
     strategy: {
       company: s.company, confirmed: s.confirmed, version: s.version, date: s.date,
-      values: s.values.map(shown), mission: shown(s.mission), goal: s.goal && shown(s.goal), challenge: shown(s.challenge), number: shown(s.number),
-      choices: s.choices.map((c, i) => ({ ...shown(c), count: counts[i], offMission: false })), wontDo: s.wontDo.map(shown),
+      values: s.values.map(shown), mission: shown(s.mission), goal: s.goal && shown(s.goal), challenge: s.challenge && shown(s.challenge), number: s.number && shown(s.number),
+      choices: s.choices.map((c, i) => ({ ...shown(c), state: null, count: counts[i], offMission: false })), wontDo: s.wontDo.map((w) => ({ ...shown(w), state: null })),
       history: [], visionHistory: [],
     },
     changes: findings.map((f) => ({ ...f, key: f.id })),
-    needsWontDo: false, score: null, earlier, yours, question: null, waiting: 0, reviews: [], unreadable: 0, scope: review.scope ?? null, spent: review.spent ?? null, checking: false, problem: "",
+    needsWontDo: false, score: null, earlier, yours, question: null, waiting: 0, thin: isThin(s), reviews: [], unreadable: 0, scope: review.scope ?? null, spent: review.spent ?? null, checking: false, problem: "",
   };
 }
 
