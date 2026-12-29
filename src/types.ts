@@ -219,7 +219,7 @@ export interface Asked {
   /** All that was known when they answered, so the question comes back only with something new. */
   knew: string[];
   /** What the answer would mean for the strategy. It waits for the founder's yes. */
-  draft?: { choice: string; wont: string; state: "open" | "used" | "dropped" };
+  draft?: { choice: string; wont: string; state: "open" | "used" | "dropped"; /** The strategy just before the yes, so Undo can tell that it was this step. */ before?: string };
 }
 
 /** What became of a choice. "unknown" is chosen, with too little to tell whether the work follows it. */

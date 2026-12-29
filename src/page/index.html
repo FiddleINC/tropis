@@ -247,7 +247,7 @@ function draftCard() {
   if (!d || S.checking) return null;
   const adopt = (use) => send("/api/adopt", { id: d.id, use }, use ? "Added to your strategy." : "Left out.", use ? undoStrategy : null);
   return h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "Put your answer in your strategy?"),
-    h("p", null, h("span", { class: "mut" }, "New choice: "), `“${d.choice}”`), d.wont ? h("p", null, h("span", { class: "mut" }, "You won’t do: "), `“${d.wont}”`) : null,
+    h("p", null, h("span", { class: "mut" }, d.there ? "This choice comes first: " : "New choice: "), `“${d.choice}”`), d.wont ? h("p", null, h("span", { class: "mut" }, "You won’t do: "), `“${d.wont}”`) : null,
     h("p", { class: "mut" }, S.strategy.confirmed ? "From today, new work is checked against it. Work you already shipped is still judged by the old strategy." : "Your strategy is still a draft, so all the work is checked against it."),
     d.full ? h("p", null, "You already have five choices. Remove one first.") : null,
     h("div", { class: "row foot" }, d.full ? button("See your choices", "full-draft", () => { tab = "strategy"; render(); }, "go") : button("Yes, add it", "adopt", () => adopt(true), "go"), button("Leave it out", "drop", () => adopt(false))));

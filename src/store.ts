@@ -62,6 +62,8 @@ const READABLE = z.looseObject({
     runs: z.array(z.looseObject({ verdict: z.union([answer, z.literal("uncovered")]), why: z.string(), who: z.string(), line: z.string().nullable(), against: z.string() })),
   })).min(1),
 });
+/** Whether two lines say the same, apart from capitals and the full stop. */
+export const sameLine = (a: string, b: string) => flat(a).replace(/\.$/, "") === flat(b).replace(/\.$/, "");
 const flat = (text: string) => text.replace(/[*_`>#]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 export const linesOf = (s: Strategy): Line[] => [...s.values, s.mission, ...(s.goal ? [s.goal] : []), ...(s.challenge ? [s.challenge] : []), ...s.choices, ...s.wontDo, ...(s.number ? [s.number] : [])];
@@ -230,10 +232,10 @@ export class Store {
     const before = this.saved("strategy.undo.json");
     if (!before) return;
     this.save(before);
-    // An answer whose lines are gone again waits for the founder once more.
-    const lines = new Set(linesOf(this.current()!).map((l) => l.text));
+    // An answer that is taken out of the strategy again waits for the founder once more.
+    const back = (a: Asked) => a.draft?.state === "used" && a.draft.before === hash(before);
     const asked = this.interview();
-    if (asked.some((a) => a.draft?.state === "used" && !lines.has(a.draft.choice))) this.write("interview.json", asked.map((a) => (a.draft?.state === "used" && !lines.has(a.draft.choice) ? { ...a, draft: { ...a.draft, state: "open" } } : a)));
+    if (asked.some(back)) this.write("interview.json", asked.map((a) => (back(a) ? { ...a, draft: { choice: a.draft!.choice, wont: a.draft!.wont, state: "open" } } : a)));
   }
 
   confirm() {
@@ -323,15 +325,19 @@ export class Store {
     if (use) {
       const { choice, wont } = asked.draft;
       const source: Source = { kind: "answered", quote: asked.answer! };
-      this.editLine("c+", choice, { fromToday: true, reason: `You were asked: ${asked.question} You said: ${asked.answer}` }, source);
-      if (wont && !this.current()!.wontDo.some((w) => flat(w.text) === flat(wont))) this.editLine("w+", wont, { fromToday: false }, source);
+      const there = this.current()!.choices.find((c) => sameLine(c.text, choice));
+      if (!there) this.editLine("c+", choice, { fromToday: true, reason: `You were asked: ${asked.question} You said: ${asked.answer}` }, source);
+      if (wont && !this.current()!.wontDo.some((w) => sameLine(w.text, wont))) this.editLine("w+", wont, { fromToday: false }, source);
       // They said this comes first, so it does.
       const all = this.saved()!;
       const { choices } = all.strategy.at(-1)!;
-      choices.unshift(choices.pop()!);
+      const [first] = choices.splice(there ? choices.findIndex((c) => c.id === there.id) : -1, 1);
+      // A guess they have now said themselves is no guess any more.
+      if (first.source.kind === "guessed") first.source = source;
+      choices.unshift(first);
       this.save(all, before);
     }
-    this.write("interview.json", this.interview().map((a) => (a === asked || a.id === id ? { ...a, draft: { ...a.draft!, state: use ? "used" : "dropped" } } : a)));
+    this.write("interview.json", this.interview().map((a) => (a === asked || a.id === id ? { ...a, draft: { ...a.draft!, state: use ? "used" : "dropped", ...(use && { before: hash(before) }) } } : a)));
   }
 
   /** One place up. The first choice is the one that matters most. */

@@ -238,10 +238,11 @@ export function validate(job: Job, raw: RawAnswer): Answer {
   return { verdict: raw.verdict, line: line.id, against, why, ...(job.task === "fit" && { who }) };
 }
 
+const byId = (lines: Line[]) => [...lines].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
 const fitLines = (s: Strategy): JobLine[] => [
   { id: s.mission.id, kind: "mission", text: s.mission.text },
   // Moving a choice up changes what comes first, not what the work is checked against.
-  ...[...s.choices].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1))).map((c): JobLine => ({ id: c.id, kind: "choice", text: c.text })),
+  ...byId(s.choices).map((c): JobLine => ({ id: c.id, kind: "choice", text: c.text })),
   ...s.wontDo.map((w): JobLine => ({ id: w.id, kind: "wont", text: w.text })),
 ];
 
@@ -328,7 +329,9 @@ export function known(store: Store, whole = false): { evidence: Evidence[]; from
   const from = new Map<string, string>();
   const evidence: Evidence[] = [];
   const add = (e: Evidence, source: string) => { evidence.push(e); from.set(e.id, source); };
-  for (const line of whole ? linesOf(s) : [s.mission, ...s.choices, ...s.wontDo]) {
+  // Moving a choice up leaves what is known as it is, so nothing has to be worked out again.
+  const plan = { ...s, choices: byId(s.choices) };
+  for (const line of whole ? linesOf(plan) : [s.mission, ...plan.choices, ...s.wontDo]) {
     const { source } = line;
     add({ id: line.id, what: "strategy", about: TERMS[termOf(line.id)].name, text: line.text, known: isChosen(line, s) ? "chosen" : "guess" },
       `Your strategy, ${source.kind === "written" ? `from ${source.file}` : isChosen(line, s) ? "chosen by you" : "a guess from past work"}`);

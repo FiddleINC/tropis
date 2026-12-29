@@ -3,7 +3,7 @@ import { AREAS, AREA_IDS, isOld, sourceName } from "./context.ts";
 import { TERMS } from "./definitions.ts";
 import { answerKey, bets, flat, gap, inWords, isChosen, markKey, missionKey, openChoice, wordsContext, wordsKey } from "./judge.ts";
 import { nextAsk, settled, unanswered } from "./interview.ts";
-import { linesOf, ownerSays, today, type Store } from "./store.ts";
+import { linesOf, ownerSays, sameLine, today, type Store } from "./store.ts";
 import type { ChoiceState, Confidence, Context, Fact, Finding, FitVerdict, Line, Review, RunVerdict, Strategy } from "./types.ts";
 
 const label = (line: Line) => {
@@ -180,7 +180,8 @@ export function view(store: Store) {
   const question = asked && about.length ? { text: asked.why!, means: asked.against, choice: asked.better!, changes: about.map(({ key, title }) => ({ key, title })), full: strategy.choices.length >= 5 } : null;
 
   const drafted = store.interview().findLast((a) => a.draft?.state === "open");
-  const strategyDraft = drafted ? { id: drafted.id, choice: drafted.draft!.choice, wont: drafted.draft!.wont, full: strategy.choices.length >= 5 } : null;
+  const there = !!drafted && strategy.choices.some((c) => sameLine(c.text, drafted.draft!.choice));
+  const strategyDraft = drafted ? { id: drafted.id, choice: drafted.draft!.choice, wont: drafted.draft!.wont, there, full: strategy.choices.length >= 5 && !there } : null;
 
   const all = Object.values(marks);
   const score = all.length >= 30 ? { agreed: all.filter((m) => m.mark === "right" || m.mark === m.said).length, of: all.length } : null;

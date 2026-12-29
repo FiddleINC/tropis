@@ -69,7 +69,7 @@ test("an answer that turns the direction around changes the next question and dr
   assert.deepEqual([nextAsk(store)!.kind, nextAsk(store)!.question], ["bet", "Has an agency moved its clients yet?"]);
   const evidence = runner.jobs.filter((j) => j.task === "bets").at(-1)!.evidence!;
   assert.ok(evidence.some((e) => e.known === "said by the founder" && /Who comes first.*Agencies first/.test(e.text)), "an answer is read with its question");
-  assert.deepEqual(view(store).strategyDraft, { id: ask.id, choice: "Serve agencies first", wont: "Features only one person needs", full: false });
+  assert.deepEqual(view(store).strategyDraft, { id: ask.id, choice: "Serve agencies first", wont: "Features only one person needs", there: false, full: false });
 });
 
 test("the drafted change enters the strategy only on the founder's yes, with date and reason, and can be undone", async (t) => {
@@ -179,4 +179,28 @@ test("choices can be moved, removed and added, and moving one judges nothing aga
   assert.deepEqual(store.current()!.choices.map((c) => c.id), ["c1", "c2", "c3"]);
   store.editLine("c2", "", { fromToday: false });
   assert.deepEqual(store.current()!.choices.map((c) => c.id), ["c1", "c3"]);
+});
+
+test("moving a choice up leaves the open question and the assumptions where they are", async () => {
+  const { store, look } = start(context([seen(WHO), seen(AGENCIES)]), { choice: choice(), bets: bet });
+  await look();
+  const before = view(store);
+  assert.ok(before.openChoice && before.ask && before.bets.length);
+  store.moveChoice("c3");
+  const after = view(store);
+  assert.deepEqual([after.openChoice, after.ask, after.bets], [before.openChoice, before.ask, before.bets]);
+});
+
+test("an answer the strategy already holds moves that choice to the front instead of adding it twice", async () => {
+  const same = choice();
+  const { store, look } = start(context([seen(WHO), seen(AGENCIES)]), { choice: (job) => { const said = same(job); return { ...said, options: said.options?.map((o) => (o.text === "Agencies first" ? { ...o, line: "get invoices paid faster." } : o)) }; } });
+  await look();
+  const ask = nextAsk(store)!;
+  assert.equal(ask.kind, "choice");
+  reply(store, ask.id, "Agencies first", true);
+  store.adopt(ask.id, true);
+  assert.deepEqual(store.current()!.choices.map((c) => c.text), ["Get invoices paid faster", "Make the first invoice effortless", "Remove steps before adding features"]);
+  store.undo();
+  assert.equal(store.current()!.choices[0].text, "Make the first invoice effortless");
+  assert.equal(view(store).strategyDraft?.id, ask.id, "after Undo it waits for a yes again");
 });

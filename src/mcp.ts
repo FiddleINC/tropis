@@ -161,7 +161,7 @@ export function serve(root: string) {
         const running = await show();
         await running.check();
         const now = view(store);
-        return text({ ask: asked(now.ask), stillOpen: now.unanswered.map((a) => a.question), strategyDraft: now.strategyDraft && `Their answer would add “${now.strategyDraft.choice}” to their choices${now.strategyDraft.wont ? ` and “${now.strategyDraft.wont}” to what they won't do` : ""}. Only they can accept that, at ${running.url}` });
+        return text({ ask: asked(now.ask), stillOpen: now.unanswered.map((a) => a.question), strategyDraft: now.strategyDraft && `Their answer would ${now.strategyDraft.there ? `put “${now.strategyDraft.choice}” first among` : `add “${now.strategyDraft.choice}” to`} their choices${now.strategyDraft.wont ? ` and “${now.strategyDraft.wont}” to what they won't do` : ""}. Only they can accept that, at ${running.url}` });
       },
     );
     server.registerTool("open_page", { description: "Open the page with the strategy and the results." }, async () => {
