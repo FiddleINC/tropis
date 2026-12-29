@@ -45,6 +45,7 @@ test("a price change that is both a decision and a commit is one change", () => 
 test("work without a commit says where it was seen", () => {
   const { store } = setup();
   assert.throws(() => store.startReview([{ title: "Called twelve customers", commits: [], date: "2099-01-05" }], [], TODAY), /where you saw/);
+  assert.throws(() => store.startReview([{ ...campaign, evidence: { type: "crm", where: " " } }], [], TODAY), /where you saw/);
   assert.throws(() => store.startReview([{ ...campaign, date: undefined }], [], TODAY), /date/);
   assert.deepEqual(store.changes(), []);
 });

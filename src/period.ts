@@ -129,7 +129,7 @@ export function cover(period: Period, changes: NewChange[], leftOut: Scope["left
     const named = change.release && period.releases.find((r) => sameRelease(r.name, change.release!));
     if (change.release && !named) throw new Error(`${change.title}: there is no release ${change.release} between ${period.from} and ${period.to}.`);
     const commits = change.commits.map(full);
-    if (!commits.length && !named && !change.evidence) throw new Error(`“${change.title}” has no commit. Say where you saw it under evidence.`);
+    if (change.evidence ? !change.evidence.where.trim() : !commits.length && !named) throw new Error(`“${change.title}” needs a source. Say where you saw it under evidence.`);
     if (!commits.length && !change.date) throw new Error(`“${change.title}” needs the date it happened.`);
     if (change.evidence) for (const text of [change.title, change.note ?? "", change.evidence.where]) refuseContact(`“${change.title.slice(0, 40)}”`, text);
     const older = commits.length ? !commits.some((c) => period.all.has(c) || period.late.has(c)) : !!change.date && change.date < period.from;
