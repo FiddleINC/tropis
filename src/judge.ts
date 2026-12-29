@@ -446,7 +446,7 @@ const betItem = (b: Bet): Assessed => {
   const list = (name: string, found: { text: string; from: string }[]) => (found.length ? `\n${name}:\n${found.map((e) => `- ${e.text} (${e.from})`).join("\n")}` : "");
   return { title: b.text, facts: `An assumption the plan rests on.\nLabel: ${LABEL[b.state]}. ${b.why}\nWhy it matters: ${b.matters}\nRests on it: ${b.rests.join("; ")}${list("Speaks for it", b.for)}${list("Speaks against it", b.against)}` };
 };
-const challengeKey = (store: Store, a: Assessed) => hash([INSTRUCTIONS.challenge, ASK.challenge, store.current()!.company, a]);
+const challengeKey = (store: Store, a: Assessed) => hash([INSTRUCTIONS.challenge, ASK.challenge, store.current()!.company, store.current()!.challenge?.text ?? "", a]);
 
 /** Every assessment gets three critics before the founder sees it. */
 function challengeJobs(store: Store): { job: Job; keys: Map<string, string> }[] {

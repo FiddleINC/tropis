@@ -247,6 +247,15 @@ test("the critics' case is shown, and what most of them reject isn't asked about
   assert.equal(silent.bet.critique!.agree, 3, "a critic without a case can't make it fall");
 });
 
+test("a new main challenge has the critics look again, even when the assumption stays the same", async () => {
+  const { store, runner } = await judged(context([seen("40 people signed up")]), {});
+  const critics = () => runner.jobs.filter((j) => j.task === "challenge").length;
+  const before = critics();
+  store.editLine("h", "Freelancers don't trust us with their money yet", { fromToday: false });
+  await check(store, runner);
+  assert.equal(critics(), before + 3);
+});
+
 test("a kept review keeps the case against and how strong the evidence was, and older ones still open", async () => {
   const { store, bet } = await judged(context([seen("3 people pay for reminders")]), { for: ["d:3 people pay"] });
   keep(store);
