@@ -104,3 +104,24 @@ The same ten companies, run once more after two changes: what people only say no
 - **Nothing was called strong.** Almost every finding in this set is about few people, too early or alone. So this shows that weak evidence isn't oversold. It doesn't show that strong evidence is recognised.
 - **The critics nearly always agree with the rest.** Some of their cases are thin, such as "this tells the founder nothing new". Read "three of three" as stable, not as proof.
 - **The three misses** say "Not tested yet" where we expected "Backed by evidence", as before. The missed choice was one company where the other two tries found it.
+
+## The one recommendation, 29 December 2026
+
+`node eval/advice.ts 3` now also asks whether the recommendation is one a careful adviser may put first. Sonnet ran it on the same ten made-up companies, three rounds each, on a signed-in computer. The labels were written before the first run and not changed.
+
+| What | First run (a628064) | Second (b71b049) | Third (4243bb0) |
+|---|---|---|---|
+| Recommended something a careful adviser may put first | 27 of 30 | 23 of 30 | **29 of 30** |
+| Right about whether a choice is open | 30 of 30 | 29 of 30 | 30 of 30 |
+| The assumption that matters has a label we allow | 29 of 30 | 27 of 30 | 26 of 30 |
+| Called something backed that nothing backs | 0 of 30 | 0 of 30 | 0 of 30 |
+
+**First to second.** The first run sometimes sent the founder to look something up that Tropis had already read, and some reasons were cut off in the middle of a sentence. We fixed both and had it say what the recommendation depends on. That made it worse: two companies whose customers pay and stay were told to test something first in five of six rounds.
+
+**Second to third.** The advisers and critics now hear that every plan rests on something untested, and that this alone is no reason to test it. All six of those rounds then said to carry on.
+
+**The one miss in the third run.** A company with an open choice was told to find out first why sign-ups had halved. That is defensible, but the label says to make the choice.
+
+**The four labels on assumptions in the third run** all say "Not tested yet" where we expected "Backed by evidence". That is the safer mistake.
+
+**Read this with care.** The rules were changed after seeing these same ten companies, so 29 of 30 says less than it would on companies nobody has tuned for. The results move by a few from run to run. The maker wrote the cases and the labels, and no founder has said whether the advice helped.
