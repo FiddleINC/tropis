@@ -125,7 +125,7 @@ Every answer shows its reason, who the change is for, the strategy line it relie
 
 **If your work goes somewhere your strategy doesn't mention, Tropis asks you about it.** That is either a direction nobody wrote down or a detour nobody noticed, and only you know which. You get one question at a time, for the direction that seems to matter most. A yes adds it to your choices, and a no marks the work as a detour.
 
-**It shows the choice you haven't made.** If two or three directions pull against each other, such as two kinds of customer, the page puts them side by side. You see what speaks for each, with its source and date, what choosing it would cost you, and why it may be able to wait. Tropis doesn't pick one. A direction without evidence of its own is left out, and a trial you started on purpose isn't an open choice. You can't answer it on the page yet.
+**It shows the choice you haven't made.** If two or three directions pull against each other, such as two kinds of customer, the page puts them side by side. You see what speaks for each, with its source and date, what choosing it would cost you, and why it may be able to wait. Tropis doesn't pick one. A direction without evidence of its own is left out, work you called a detour speaks for nothing, and a trial you started on purpose isn't an open choice. You can't answer it on the page yet.
 
 **It shows what has to be true for your plan to work.** Tropis names up to three assumptions that your strategy or your work rests on, and what is known about each:
 

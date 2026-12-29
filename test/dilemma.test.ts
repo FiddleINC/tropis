@@ -153,3 +153,14 @@ test("a trial that only the work itself mentions reaches the judge", async () =>
   await check(store, runner);
   assert.equal(view(store).openChoice, null);
 });
+
+test("work the founder calls a detour no longer speaks for a direction", async () => {
+  const { store, runner, asked } = await setup((job) => (pick(job, "Shared client list", "Roles").length ? freelancersOrAgencies(job) : { verdict: "none" }));
+  assert.ok(view(store).openChoice);
+  for (const c of view(store).changes) store.judgeAnswer(c.key, "doesnt_fit", c.toolVerdict!);
+  assert.equal(view(store).openChoice, null, "the old question goes at once");
+  await check(store, runner);
+  assert.equal(asked().length, 2);
+  assert.ok(!asked()[1].evidence!.some((e) => e.what === "work"));
+  assert.equal(view(store).openChoice, null);
+});

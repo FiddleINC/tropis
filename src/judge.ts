@@ -340,7 +340,9 @@ function known(store: Store): { evidence: Evidence[]; from: Map<string, string> 
     if (!decision) return null;
     // Work that only keeps things running says nothing about a direction.
     const said = ownerSays(marks[markKey(change, by)], decision.verdict as FitVerdict);
-    if ((said && said !== "right" ? said : decision.verdict) === "upkeep") continue;
+    const outcome = said && said !== "right" ? said : decision.verdict;
+    // Nor does work the founder calls a detour.
+    if (outcome === "upkeep" || (said && outcome === "doesnt_fit")) continue;
     add({ id: change.id, what: "work", text: change.title, known: "seen", date: change.date, ...(decision.who && { who: decision.who }), outcome: decision.why, facts: change.facts }, `${change.outside ? `Work seen in ${change.outside}` : "Finished work"}, ${inWords(change.date)}`);
   }
   return { evidence, from };
