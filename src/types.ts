@@ -127,10 +127,11 @@ export type MissionVerdict = "serves" | "does_not" | "cant_tell";
 export type WordsVerdict = "meets" | "breaks" | "cant_tell";
 export type GapVerdict = "ask" | "nothing";
 export type ChoiceVerdict = "open" | "none";
-export type Verdict = RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict;
+export type BetsVerdict = "bets" | "none";
+export type Verdict = RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict | BetsVerdict;
 export type Confidence = "high" | "medium" | "low" | "none";
 
-export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[]; /** The directions of an open choice, with the ids of what speaks for each. */ options?: { text: string; means: string; evidence: string[] }[] }
+export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[]; /** The directions of an open choice, with the ids of what speaks for each. */ options?: { text: string; means: string; evidence: string[] }[]; bets?: FoundBet[] }
 
 /** What Tropis said about one change, and what the owner said back. */
 export interface Finding {
@@ -168,6 +169,37 @@ export interface OpenChoice {
   options: { text: string; /** What it takes to choose this. */ means: string; evidence: { text: string; from: string }[] }[];
 }
 
+/** What someone did says more than what they said. */
+export interface Shown { id: string; shows: "does" | "says" }
+/** Something that has to be true for the company's plan to work, as the judge found it. */
+export interface FoundBet {
+  text: string;
+  /** The strategy lines and the work that depend on it. */
+  rests: string[];
+  matters: string;
+  /** How weak the evidence is: few people, early days. */
+  limits: string;
+  /** The cheapest thing that would settle it. */
+  settle: string;
+  /** What only the founder may know. */
+  ask: string;
+  /** The kinds of source that would show it. */
+  where: FactSource[];
+  for: Shown[];
+  against: Shown[];
+  /** Where the founder says they take this risk on purpose. */
+  accepted: string[];
+}
+/** The state is set by code from the evidence, never by the judge. "unknown" means the places that could show it weren't read. */
+export interface Bet extends Pick<FoundBet, "text" | "matters" | "limits" | "settle" | "ask"> {
+  state: "supported" | "contradicted" | "mixed" | "untested" | "unknown";
+  why: string;
+  rests: string[];
+  for: { text: string; from: string }[];
+  against: { text: string; from: string }[];
+  accepted: { text: string; from: string } | null;
+}
+
 /** What became of a choice. "unknown" is chosen, with too little to tell whether the work follows it. */
 export interface ChoiceState { kind: "chosen" | "forgotten" | "unchosen" | "unknown"; why: string }
 
@@ -194,4 +226,5 @@ export interface Review {
   spent?: Spent | null;
   /** Missing in reviews from before this was looked for. */
   choice?: OpenChoice | null;
+  bets?: Bet[];
 }

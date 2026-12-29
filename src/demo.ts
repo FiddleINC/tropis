@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, type Runner } from "./judge.ts";
+import { check, type RawAnswer, type Runner } from "./judge.ts";
 import { Store } from "./store.ts";
 import type { AreaId, FactSource, NewContext, NewFact, RunVerdict } from "./types.ts";
 import { keep } from "./view.ts";
@@ -113,6 +113,16 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
       if (job.task === "gap") {
         const about = job.work!.filter((w) => w.title === "A dashboard of income by month").map((w) => w.id);
         return { item: item.id, verdict: about.length ? "ask" : "nothing", why: "You built a dashboard of income by month. Should Ledgerly also help people understand their income, not only get paid?", against: "A yes takes time from getting invoices paid faster.", better: EARNINGS, changes: about };
+      }
+      if (job.task === "bets") {
+        const ids = (...texts: string[]) => job.evidence!.filter((e) => texts.includes(e.text)).map((e) => e.id);
+        const does = (...texts: string[]) => ids(...texts).map((id) => ({ id, shows: "does" as const }));
+        const says = (...texts: string[]) => ids(...texts).map((id) => ({ id, shows: "says" as const }));
+        return { item: item.id, verdict: "bets", bets: [
+          { text: "Getting paid sooner is worth money to people who work alone", rests: ids("Get invoices paid faster", "A polite reminder goes out when an invoice is late", "Clients can pay by card from the invoice"), matters: "Two of the features shipped this month depend on it.", for: says("Not having to ask a client for money twice"), against: [], limits: "It comes from six calls in November.", settle: "See how many paying accounts have reminders switched on, and whether they stay longer.", ask: "Has anyone said they would leave if reminders went away?", where: ["analytics", "payments"], accepted: [] },
+          { text: "Bookkeepers want one tool for all their clients", rests: ids(OUTSIDE), matters: "You wrote to 40 of them before knowing what they need.", for: [], against: [], limits: "", settle: "Read the answers of the bookkeepers who replied.", ask: "What did the bookkeepers who signed up tell you?", where: ["crm"], accepted: [] },
+          { text: "People who send one invoice keep using Ledgerly", rests: ids("Make the first invoice effortless", "Client name is remembered from the last invoice"), matters: "An easier first invoice only pays off if people come back.", for: does("7 of 10 people who send a first invoice send a second one"), against: [], limits: "It says nothing about a third invoice.", settle: "", ask: "", where: ["analytics"], accepted: [] },
+        ].filter((b) => b.rests.length) as RawAnswer["bets"] };
       }
       if (job.task === "choice") {
         const ids = (...texts: string[]) => job.evidence!.filter((e) => texts.includes(e.text)).map((e) => e.id);

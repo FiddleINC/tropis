@@ -139,7 +139,7 @@ export function serve(root: string) {
         const result = view(store);
         const s = result.strategy!;
         const wording = [...s.values, s.mission, s.goal, s.challenge, ...s.choices, ...s.wontDo, s.number].flatMap((l) => (l?.weak ? [{ line: l.text, why: l.weak.why, better: l.weak.better }] : []));
-        return text({ page: running.url, confirmed: s.confirmed, covers: result.scope, took: result.spent, wording, question: result.question?.text ?? null, openChoice: result.openChoice, noClearStrategy: result.thin, choices: [...s.choices, ...s.wontDo].map((c) => ({ line: c.text, state: c.state.kind, why: c.state.why })), changes: result.changes.map((c) => ({ title: c.title, verdict: c.open === "unchosen" ? "serves only a guess, not a choice" : c.open === "thin" ? "nothing to check against" : c.verdict === "cant_tell" && c.uncovered ? "not in the strategy" : c.verdict, confidence: c.confidence, why: c.why })) });
+        return text({ page: running.url, confirmed: s.confirmed, covers: result.scope, took: result.spent, wording, question: result.question?.text ?? null, openChoice: result.openChoice, bets: result.bets, noClearStrategy: result.thin, choices: [...s.choices, ...s.wontDo].map((c) => ({ line: c.text, state: c.state.kind, why: c.state.why })), changes: result.changes.map((c) => ({ title: c.title, verdict: c.open === "unchosen" ? "serves only a guess, not a choice" : c.open === "thin" ? "nothing to check against" : c.verdict === "cant_tell" && c.uncovered ? "not in the strategy" : c.verdict, confidence: c.confidence, why: c.why })) });
       },
     );
     server.registerTool("open_page", { description: "Open the page with the strategy and the results." }, async () => {

@@ -48,6 +48,7 @@ const READABLE = z.looseObject({
     outside: z.looseObject({ changes: z.number(), read: z.array(z.string()), unread: z.array(z.string()) }).optional(),
   }).nullish(),
   choice: z.looseObject({ question: z.string(), against: z.string(), options: z.array(z.looseObject({ text: z.string(), means: z.string(), evidence: z.array(z.looseObject({ text: z.string(), from: z.string() })) })) }).nullish(),
+  bets: z.array(z.looseObject({ text: z.string(), state: z.string(), why: z.string(), matters: z.string(), limits: z.string(), settle: z.string(), rests: z.array(z.string()), for: z.array(z.looseObject({ text: z.string(), from: z.string() })), against: z.array(z.looseObject({ text: z.string(), from: z.string() })), accepted: z.looseObject({ text: z.string(), from: z.string() }).nullable() })).optional(),
   spent: z.looseObject({ runs: z.number(), seconds: z.number(), tokens: z.number() }).nullish(),
   strategy: z.looseObject({
     company: z.string(), confirmed: z.boolean(), version: z.number(), date: z.string(),
@@ -465,7 +466,7 @@ export class Store {
    * Keeps a finished review. On its own day a review still follows the owner's corrections.
    * After that its file is never written again: a different outcome of the same work becomes a new, dated review.
    */
-  keepReview(found: Pick<Review, "strategy" | "findings" | "questions" | "context" | "scope" | "spent" | "choice">, on?: string) {
+  keepReview(found: Pick<Review, "strategy" | "findings" | "questions" | "context" | "scope" | "spent" | "choice" | "bets">, on?: string) {
     const run = this.run();
     const last = this.reviews().all.findLast((r) => r.run === run);
     const days = found.findings.map((f) => f.date).sort();
@@ -476,7 +477,7 @@ export class Store {
     const date = last && last.date > now ? last.date : now;
     const review: Review = { format: 1, date, run, period: { from: days[0], to: days.at(-1)! }, ...found, questions: [...new Set([...(last?.questions ?? []), ...found.questions])] };
     // What is learned about the business on a later day belongs to the next review, not to this work.
-    const said = ({ strategy, findings, questions, context, choice }: typeof found) => JSON.stringify([strategy, findings, questions, choice ?? null, last?.date === date ? context : null]);
+    const said = ({ strategy, findings, questions, context, choice, bets }: typeof found) => JSON.stringify([strategy, findings, questions, choice ?? null, bets ?? [], last?.date === date ? context : null]);
     if (last && said(last) === said(review)) return;
     mkdirSync(join(this.dir, "reviews"), { recursive: true });
     let id = last?.date === date ? last.id : date;
