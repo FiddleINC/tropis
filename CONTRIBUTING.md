@@ -14,8 +14,6 @@ Replace names and anything private with made-up ones. Issues are public.
 
 Please open an issue before you write a lot of code. What you send is shared under the same licence as Tropis, the [AGPL](LICENSE), and you stay the owner of it. Send only what you wrote or may pass on.
 
-You keep the rights to your work. The agreement also lets the maintainer offer Tropis under another licence than the AGPL.
-
 ## Set up
 
 You need Node 22.18 or later.
