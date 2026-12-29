@@ -221,3 +221,15 @@ test("the critics see what the adviser left out, and what nobody has answered", 
   assert.ok(cited.includes("30 of 40") && !cited.includes("35 of them") && rest.includes("35 of them left") && !rest.includes("30 of 40"));
   assert.match(rest, /Not answered yet:\n- Who is this for first/);
 });
+
+test("work stops being fresh when a finding or an answer from a later day comes in, not because the page is opened later", async () => {
+  const { store, runner } = await setup(pick("proceed"));
+  const fresh = () => candidates(store).some((c) => c.kind === "wait");
+  store.startReview([{ title: "Reminders by text message", commits: [], date: "2098-12-23", evidence: { type: "documents", where: "Plan" } }], [], "2098-12-24");
+  await check(store, runner);
+  assert.ok(fresh());
+  store.saveContext(PAY, "2099-01-10");
+  assert.ok(fresh(), "less than four weeks later");
+  store.saveContext(PAY, "2099-02-20");
+  assert.ok(!fresh(), "two months later it isn't new any more");
+});

@@ -26,7 +26,8 @@ export function candidates(store: Store): Candidate[] {
   for (const area of now.context?.areas ?? []) if (area.id === "surprise") for (const f of area.facts) if (f.kind === "observed") list.push({ kind: "opportunity", title: `Follow up what nobody expected: ${f.text}`, facts: f.from });
   // A risk they take on purpose is already being tested.
   for (const b of bets) if (["untested", "unknown", "mixed"].includes(b.state) && !b.accepted) list.push({ kind: "test", title: `Test this before building more on it: ${b.text}`, facts: facts(b) });
-  const last = Date.parse(now.scope?.to ?? today());
+  // The last day anything was learned. Today's date would drop a finished review's advice only because time went by.
+  const last = Date.parse(now.scope ? [now.scope.to, s.date, store.context()?.date ?? "", ...store.interview().map((a) => a.date)].sort().at(-1)! : today());
   const trial = bets.filter((b) => b.accepted);
   if (trial.length || now.changes.some((c) => c.kind === "new" && last - Date.parse(c.date) < FRESH)) list.push({ kind: "wait", title: "Wait for what is already on its way", facts: trial.length ? trial.map((b) => `${b.accepted!.text}: ${b.text}`).join(" ") : "Some of the new work is less than four weeks old, so what it does for customers may not show yet." });
   if (!now.thin) list.push({ kind: "proceed", title: "Carry on as planned", facts: `${s.choices.filter((c) => c.state.kind === "chosen").map((c) => `${c.text}: ${c.state.why}`).join(" ")}${bets.some((b) => b.state === "supported") ? ` Backed by evidence: ${bets.filter((b) => b.state === "supported").map((b) => b.text).join("; ")}.` : ""}` });
