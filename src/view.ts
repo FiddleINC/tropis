@@ -80,15 +80,22 @@ const isThin = (s: Strategy) => !s.wontDo.length || !s.choices.some((c) => isCho
 const ENOUGH = 5;
 
 /** Chosen and followed, chosen and forgotten, never chosen, or too early to tell. */
-function choiceState(line: Line, s: Strategy, versions: Strategy[], from: string, work: { serves: number; breaks: number; all: number }): ChoiceState {
+function choiceState(line: Line, s: Strategy, versions: Strategy[], from: string, work: { serves: number; breaks: string[]; all: number }): ChoiceState {
   if (!isChosen(line, s)) return { kind: "unchosen", why: "Never chosen. It is only a guess from past work." };
   const first = versions.find((v) => linesOf(v).some((l) => l.id[0] === line.id[0] && l.text === line.text))!.date;
   const since = line.source.kind === "written" ? line.source.since ?? null : line.source.kind === "guessed" ? s.confirmedOn ?? first : first;
   const chosen = since ? `Chosen since ${inWords(since)}.` : "Chosen in writing, on an unknown date.";
   const many = (n: number) => `${n} ${n === 1 ? "change" : "changes"}`;
-  if (line.id.startsWith("w")) return work.breaks ? { kind: "forgotten", why: `${chosen} But ${many(work.breaks)} did it anyway.` } : { kind: "chosen", why: chosen };
+  if (line.id.startsWith("w")) {
+    // Work from before the line was written can't have forgotten it.
+    const after = work.breaks.filter((date) => date >= (since ?? first)).length;
+    if (after) return { kind: "forgotten", why: `${chosen} But ${many(after)} did it anyway.` };
+    return work.breaks.length ? { kind: "unknown", why: `${chosen} ${many(work.breaks.length)} did it, but ${since ? "before that" : "maybe before that"}.` } : { kind: "chosen", why: chosen };
+  }
   if (work.serves) return { kind: "chosen", why: `${chosen} ${many(work.serves)} ${work.serves === 1 ? "serves" : "serve"} it.` };
   if (since && since > from) return { kind: "unknown", why: `${chosen} That is too recent to tell whether the work follows it.` };
+  // It may be younger than the work, unless an earlier review already read it.
+  if (!since && first > from) return { kind: "unknown", why: `${chosen} So it isn’t clear whether the work came before it.` };
   if (work.all < ENOUGH) return { kind: "unknown", why: `${chosen} There is too little new work to tell whether it is followed.` };
   return { kind: "forgotten", why: `${chosen} None of the ${work.all} new changes serve it.` };
 }
@@ -161,7 +168,7 @@ export function view(store: Store) {
   const from = store.scope()?.from ?? changes.map((c) => c.date).sort()[0] ?? today();
   const fresh = changes.filter((c) => kindOf(c) === "new");
   const state = (line: Line) => {
-    const cites = (kind: string) => changes.filter((c) => c.verdict === kind && c.toolVerdict === kind && c.line === line.text).length;
+    const cites = (kind: string) => changes.filter((c) => c.verdict === kind && c.toolVerdict === kind && c.line === line.text).map((c) => c.date);
     return choiceState(line, strategy, store.versions(), from, { serves: changes.filter((c) => (c.verdict === "fits" || (c.open === "thin" && c.verdict === "cant_tell")) && c.lineId?.startsWith("c") && c.line === line.text).length, breaks: cites("doesnt_fit"), all: fresh.length });
   };
   const choices = strategy.choices.map((choice, i) => {
