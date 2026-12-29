@@ -131,7 +131,7 @@ Every answer shows its reason, who the change is for, the strategy line it relie
 
 ### What a review covers
 
-The first review goes back three months, or to the first commit of a younger project. Later ones start at the commit where the last one stopped.
+The first review goes back three months, or to the first commit of a younger project. It also takes in older work that was released in that time. Later ones start at the commit where the last one stopped.
 
 **No release is missed.** Tropis finds the releases itself, from your Git tags and changelog. If a release has no change in the review, nothing is judged until Claude adds one or says why it can be left out. Trial versions are ignored, and small fix releases such as 2.0.1 are optional.
 
