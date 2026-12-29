@@ -153,17 +153,23 @@ class Session {
     this.store = new Store(folder);
   }
 
+  /** The page has an address from the start, but only a finished review is worth interrupting someone for. */
+  serve(): Promise<Page> {
+    return (this.page ??= servePage(this.store, (job) => runnerFor(this.app)(job)));
+  }
+
+  /** Opens the page in the browser, once. */
   async show(again = false) {
-    const running = await (this.page ??= servePage(this.store, (job) => runnerFor(this.app)(job)));
+    const running = await this.serve();
     if (!this.opened || again) open(running.url);
     this.opened = true;
     return running;
   }
 
-  /** Checks what is open. False if it takes longer than the app waits: the check goes on, and the next call waits again. */
+  /** Checks what is open, and shows the page when that is done, even if the app has stopped asking. False if it takes longer than the app waits: the check goes on, and the next call waits again. */
   async check(fresh: boolean): Promise<boolean> {
-    const running = await this.show();
-    if (fresh || !this.work) this.work = running.check();
+    const running = await this.serve();
+    if (fresh || !this.work) this.work = running.check().then(async () => { await this.show(); });
     const work = this.work;
     try {
       const done = await Promise.race([work.then(() => true), ...(this.app === "claude-code" ? [] : [sleep(PATIENCE, false, { ref: false })])]);
@@ -195,7 +201,7 @@ export function serve(root?: string) {
       session.app = app(ctx);
       return session;
     };
-    const waiting = async (session: Session) => text(`Still checking, which takes a few minutes. Call check_changes again now with only the folder, and nothing else, to wait for the result. There is no result to tell the person yet. They can follow it at ${(await session.show()).url}`);
+    const waiting = async (session: Session) => text(`Still checking, which takes a few minutes. Call check_changes again now with only the folder, and nothing else, to wait for the result. There is no result to tell the person yet. The page opens by itself when it is done. Until then they can follow it at ${(await session.serve()).url}`);
 
     server.registerTool("read_strategy", {
       description: "Start here when the person asks whether they are building the right things, or what their business needs next. Reads what is saved: the strategy and whether its owner confirmed it, what is known about the business, and the period the next review covers. It also says how a review goes.",
@@ -266,7 +272,7 @@ export function serve(root?: string) {
         store.saveDraft(draft);
         const unread = store.unread();
         const more = unread.length ? `\nThese sections may list things the owner turns down, and no "won't do" line quotes them: ${unread.join("; ")}. Read each in full, then call save_strategy again with what they rule out.` : "";
-        return text(`Saved as a draft. The owner confirms it at ${(await session.show()).url}${more}`);
+        return text(`Saved as a draft. Go on with the check: the page opens by itself when it is done, and the owner confirms the strategy there, at ${(await session.serve()).url}${more}`);
       },
     );
     server.registerTool(

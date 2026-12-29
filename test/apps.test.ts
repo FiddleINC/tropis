@@ -133,18 +133,30 @@ for (const [app, variable] of [["claude-ai", "TROPIS_CLAUDE"], ["codex-mcp-clien
       if (process.argv.includes("--output-last-message")) { fs.writeFileSync(arg("--output-last-message"), JSON.stringify({ answers })); ${DONE} }
       else console.log(JSON.stringify({ structured_output: { answers } }));
     }, 150)`);
-    const { call } = await open(t, app, { [variable]: bin, TROPIS_PATIENCE: "0.3" });
+    const [tools, log] = [mkdtempSync(join(tmpdir(), "tropis-open-")), join(mkdtempSync(join(tmpdir(), "tropis-log-")), "opened")];
+    for (const name of ["open", "xdg-open"]) writeFileSync(join(tools, name), `#!/bin/sh\necho "$1" >> "${log}"\n`, { mode: 0o755 });
+    const opened = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").length : 0);
+    const { call } = await open(t, app, { [variable]: bin, TROPIS_PATIENCE: "0.3", TROPIS_NO_OPEN: "", PATH: `${tools}:${process.env.PATH}` });
     const [dir, other] = [project(), project()];
     assert.ok(!(await call("save_strategy", { folder: dir, ...draft() })).failed);
     assert.ok((await call("check_changes", { folder: other })).failed, "nothing to wait for there");
     let last = await call("check_changes", { folder: dir, changes: [{ title: "Reminders by text message", commits: [], date: new Date().toISOString().slice(0, 10), evidence: { type: "other", where: "told by the founder" } }] });
     let waits = 0;
-    for (; /^Still checking/.test(last.text) && waits < 60; waits++) last = await call("check_changes", { folder: dir });
+    for (; /^Still checking/.test(last.text) && waits < 60; waits++) {
+      assert.equal(opened(), 0, "the page doesn't open before there is a result");
+      last = await call("check_changes", { folder: dir });
+    }
+    const seen = async (times: number) => { for (let i = 0; opened() < times && i < 200; i++) await new Promise((done) => setTimeout(done, 50)); return opened(); };
+    assert.equal(await seen(1), 1, "it opens once, with the result");
     assert.ok(waits > 0, "it had to wait");
     assert.match(last.text, /^\{/, last.text);
     const result = JSON.parse(last.text);
     assert.equal(result.changes[0].verdict, "fits", last.text);
     assert.equal(JSON.parse((await call("read_strategy", { folder: other })).text).strategy, null);
+    await call("save_strategy", { folder: other, ...draft() });
+    const left = await call("check_changes", { folder: other, changes: [{ title: "Reminders by text message", commits: [], date: new Date().toISOString().slice(0, 10), evidence: { type: "other", where: "told by the founder" } }] });
+    assert.match(left.text, /^Still checking/);
+    assert.equal(await seen(2), 2, "the page also opens when the app stops asking");
   });
 }
 

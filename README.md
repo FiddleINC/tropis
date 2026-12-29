@@ -60,7 +60,7 @@ Then open your project in the app and ask the question below. A chat app may not
 1. **It gets to know your business.** Who uses it, who pays, what they value and where you are now. Claude reads your project, your public website and whatever business tools it can already use. It asks before it searches your mail, chat, calendar, notes or drive. Tropis connects to nothing itself.
 2. **It drafts your strategy.** Claude reads your README, planning documents and Git history. Every line shows where it came from: words quoted from a file, or a guess from past work.
 3. **It checks the work of the last three months,** and the wording of the strategy itself. Claude groups related commits into changes, release by release, and Tropis has each change judged three times. This takes a few minutes. The next check starts where this one stopped.
-4. **You get one recommendation.** The page opens in your browser and starts with what your business needs next.
+4. **You get one recommendation.** Only then does the page open in your browser. It starts with what your business needs next.
 5. **You confirm or correct the strategy.** Once you confirm, Tropis checks again whatever your edits affect.
 
 If nothing says what you turn down, the page asks you first. Without that list almost any change would seem to fit, so Tropis doesn't say what does. It still shows what the work was, who it was for and what you seem to be betting on.
