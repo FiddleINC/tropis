@@ -129,3 +129,17 @@ test("work the founder corrected to upkeep no longer speaks for a direction", as
   await check(store, runner);
   assert.equal(asked().length, 2, "taking the correction back brings the first question back");
 });
+
+test("agreeing that work is upkeep doesn't make it speak for a direction", async () => {
+  const store = new Store(project());
+  store.saveDraft(draft());
+  store.saveContext(context([seen("9 of 40 accounts are agencies")]), "2098-12-21");
+  store.saveChanges([{ title: "Shared client list", commits: [], date: "2099-01-01" }, { title: "Fix a crash", commits: [], date: "2099-01-01" }]);
+  const runner = fakeRunner((_run, title) => ({ verdict: title === "Fix a crash" ? "upkeep" : "uncovered", who: "Agencies" }), undefined, undefined, freelancersOrAgencies);
+  await check(store, runner);
+  const crash = view(store).changes.find((c) => c.title === "Fix a crash")!;
+  assert.equal(crash.toolVerdict, "upkeep");
+  store.judgeAnswer(crash.key, "right", "upkeep");
+  await check(store, runner);
+  assert.equal(runner.jobs.filter((j) => j.task === "choice").length, 1);
+});
