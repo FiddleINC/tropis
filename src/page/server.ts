@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import { createRequire } from "node:module";
 import { unsettled } from "../advice.ts";
-import { check, takeUp, type Runner } from "../judge.ts";
+import { check, goalDrafts, takeUp, type Runner } from "../judge.ts";
 import { reply as answerAsk } from "../interview.ts";
 import type { Mark, Store } from "../store.ts";
 import type { AreaId } from "../types.ts";
@@ -132,6 +132,11 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         } else {
           store.keepLine(String(input.id), input.keep === true);
         }
+      } else if (path === "/api/goal") {
+        // Only a draft the owner is looking at can become their goal this way.
+        if (!goalDrafts(store).some((g) => g.text === input.text)) return json(409, { error: "This suggestion has changed. Reload the page." });
+        store.useBetter("g", String(input.text));
+        if (unsettled(store)) inBackground();
       } else if (path === "/api/choose") {
         // Only the choice the owner is looking at can be added.
         const question = view(store).question;

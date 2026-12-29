@@ -49,7 +49,7 @@ export const draft = (): Draft => ({
 type Proof = (side: "for" | "against", finding: string, run: number) => "shows" | "hints" | "doubts" | "contradicts" | "silent";
 
 /** A judge whose verdict depends on the run number, so tests can stage agreement and disagreement. */
-export function fakeRunner(verdicts: (run: number, title: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }, words: (run: number, text: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "meets" }), question: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "nothing" }), choice: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" }), bets: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" }), proof: Proof = (side) => (side === "for" ? "shows" : "contradicts"), critic: (job: Job, title: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "stands" }), adviser: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" })): Runner & { jobs: Job[] } {
+export function fakeRunner(verdicts: (run: number, title: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }, words: (run: number, text: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "meets" }), question: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "nothing" }), choice: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" }), bets: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" }), proof: Proof = (side) => (side === "for" ? "shows" : "contradicts"), critic: (job: Job, title: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "stands" }), adviser: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" }), goal: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" })): Runner & { jobs: Job[] } {
   const jobs: Job[] = [];
   let named: { job: Job; bets: NonNullable<RawAnswer["bets"]> } | null = null;
   const run = (async (job: Job) => {
@@ -57,6 +57,7 @@ export function fakeRunner(verdicts: (run: number, title: string) => Partial<Raw
     return job.items.map((item) => {
       if (job.task === "words") return { item: item.id, ...words(job.run, item.title) };
       if (job.task === "gap") return { item: item.id, ...question(job) };
+      if (job.task === "goal") return { item: item.id, ...goal(job) };
       if (job.task === "choice") return { item: item.id, ...choice(job) };
       if (job.task === "bets") {
         const answer = bets(job);

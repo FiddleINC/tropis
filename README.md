@@ -85,7 +85,9 @@ Vision, core values and the big goal follow Jim Collins and Jerry Porras, who ca
 
 **If a line isn't what it is called, Tropis says so.** It also drafts a better one when the rest of your strategy holds the answer. If not, it says what is missing. A mission that describes how you work, for example, isn't a mission. You use the draft or keep your own words.
 
-**It doesn't invent core values or a big goal.** If nothing says them, they show as "Not written yet", and the check still runs. A guess from past work isn't accepted for either.
+**It doesn't decide your core values or big goal for you.** If nothing says them, they show as "Not written yet", and the check still runs. A guess from past work isn't accepted for either.
+
+**Without a big goal, it drafts up to three.** Each shows what it is drawn from: your mission, your choices and what is known about the business, never past work. You use one, change it first, write your own or leave it. A draft counts for nothing until you take it. Core values get no drafts, because nobody else can know what you would lose business for.
 
 **What lasts and what changes are kept apart.** Once you confirm, a new mission, value or big goal needs a reason. A choice can change from today, and work you already shipped is still judged by the old one. Either way you can fix the wording without calling it a change. The page shows what changed, when, why and what it said before.
 

@@ -24,7 +24,7 @@
 | Learning | Release it, post about it and learn from the reaction. No interviews first. |
 | What the words mean | Every term is defined once, in `src/definitions.ts`. Mission is Drucker's: the lasting reason to exist, close to what Collins and Porras call core purpose. Vision is theirs: core values, that mission and one goal of 10 to 30 years. |
 | Weak wording | Tropis points out a line that isn't what it is called and drafts a better one. The owner decides. |
-| Missing values or big goal | Tropis never invents them, and they don't hold up a review. It asks about them after the first result, unless the recommendation depends on them (issue 8). |
+| Missing values or big goal | Tropis never saves one the founder didn't give, and they don't hold up a review. For a missing big goal it shows up to three drafts, marked as drafts, with what each is drawn from. They count for nothing until the founder takes or changes one. The owner asked for this on 29 December 2026. Core values get no drafts. |
 | Interview | Before a recommendation, Tropis asks about a gap only if the answer could change it, one question at a time. The founder may skip. This replaces "only after the first result". |
 | Usage counts | The maker needs to see how people use it. They are in the first public release (issue 34). |
 | Coding agents | Claude Code and Codex, both in the first public release (issue 33). On 29 December 2026 the owner put this first in line and added ChatGPT, the normal Claude app and other AI tools. |
@@ -47,7 +47,7 @@
 | Fitting the mission alone is not enough, a choice has to be quoted | Almost anything fits a broad mission. |
 | Vision and strategy have separate dated histories in `strategy.json`. Older files are read as they are, and a copy stays in `strategy.before-split.json` after the first change | A new mission is not a change of direction, and nothing the owner saved is lost. |
 | Changing or removing a confirmed value, mission or big goal needs a reason. For the strategy the reason is optional | What lasts should be hard to change by accident. A strategy should be easy to change as you learn. |
-| A core value or big goal guessed from past work is refused, not only discouraged | Activity shows habits, not beliefs. |
+| A core value or big goal guessed from past work is refused, not only discouraged. The drafts of a big goal don't use past work either | Activity shows habits, not beliefs. |
 | Every finished review is a file of its own in `.tropis/reviews/`, named after its day. After that day the file is never written again, and a different outcome of the same work becomes a new review | Older conclusions can't be rewritten with later evidence. Separate files can't damage each other, and a file Tropis can't read is left alone. |
 | A saved review holds the strategy with its sources, the findings and the owner's corrections, but no commit messages | Enough to compare two reviews later, without keeping more than was found. Later steps add fields, and no field changes its meaning. |
 | A yes to the question about unmentioned work gets a dated entry, and still counts for the older work | The history shows when the choice was written down. The owner said it was meant all along, so the old work is judged by it. |

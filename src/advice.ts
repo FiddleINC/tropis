@@ -1,7 +1,7 @@
 import { strength } from "./confidence.ts";
 import { isBusiness, isOld, SOURCES, whatWasRead } from "./context.ts";
 import { comes, stillOpen } from "./interview.ts";
-import { ASK, conflicting, criticise, critique, deeds, INSTRUCTIONS, known, LABEL, questionWaiting, rotate, RUNS, type Assessed, type Job } from "./judge.ts";
+import { ASK, conflicting, criticise, critique, deeds, INSTRUCTIONS, known, LABEL, goalWaiting, questionWaiting, rotate, RUNS, type Assessed, type Job } from "./judge.ts";
 import { hash, today, type Store } from "./store.ts";
 import type { Advice, Advised, Answer, Candidate } from "./types.ts";
 import { picture } from "./view.ts";
@@ -128,4 +128,4 @@ export function advice(store: Store): Advice | null {
 }
 
 /** Whether the picture changed and the recommendation has to be worked out again. */
-export const unsettled = (store: Store) => questionWaiting(store) || adviceJobs(store).length > 0;
+export const unsettled = (store: Store) => questionWaiting(store) || goalWaiting(store) || adviceJobs(store).length > 0;

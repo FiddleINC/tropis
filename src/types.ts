@@ -143,10 +143,11 @@ export type ProofVerdict = "shows" | "hints" | "contradicts" | "doubts" | "silen
 /** What a critic says about an assessment after making the best case against it. */
 export type ChallengeVerdict = "stands" | "falls";
 export type AdviceVerdict = "one" | "none";
-export type Verdict = AdviceVerdict | ChallengeVerdict | ProofVerdict | RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict | BetsVerdict;
+export type GoalVerdict = "goals" | "none";
+export type Verdict = GoalVerdict | AdviceVerdict | ChallengeVerdict | ProofVerdict | RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict | BetsVerdict;
 export type Confidence = "high" | "medium" | "low" | "none";
 
-export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[]; /** The directions of an open choice, with the ids of what speaks for each. */ options?: { text: string; means: string; line: string; wont: string; evidence: string[] }[]; bets?: FoundBet[]; /** What would turn an assessment round. */ change?: string; /** Few people, or too early. */ weak?: Weak[]; advice?: Advised }
+export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[]; /** The directions of an open choice, with the ids of what speaks for each. */ options?: { text: string; means: string; line: string; wont: string; evidence: string[] }[]; bets?: FoundBet[]; /** What would turn an assessment round. */ change?: string; /** Few people, or too early. */ weak?: Weak[]; advice?: Advised; /** Drafts of a big goal, with the ids of what each is drawn from. */ goals?: { text: string; evidence: string[] }[] }
 /** What a recommendation can be about. Code lists the candidates, so nobody recommends something no finding shows. */
 export type AdviceKind = "choose" | "direction" | "rethink" | "drift" | "opportunity" | "test" | "wait" | "proceed";
 export interface Candidate { id: string; kind: AdviceKind; title: string; facts: string }

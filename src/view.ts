@@ -2,7 +2,7 @@ import { advice } from "./advice.ts";
 import { decide } from "./confidence.ts";
 import { AREAS, AREA_IDS, isOld, sourceName } from "./context.ts";
 import { TERMS } from "./definitions.ts";
-import { answerKey, bets, flat, gap, inWords, isChosen, markKey, missionKey, openChoice, wordsContext, wordsKey } from "./judge.ts";
+import { answerKey, bets, flat, gap, goalDrafts, inWords, isChosen, markKey, missionKey, openChoice, wordsContext, wordsKey } from "./judge.ts";
 import { partial } from "./period.ts";
 import { nextAsk, settled, unanswered } from "./interview.ts";
 import { linesOf, ownerSays, sameLine, today, type Store } from "./store.ts";
@@ -217,7 +217,7 @@ export function picture(store: Store) {
     terms: TERMS,
     strategy: {
       company: strategy.company, confirmed: strategy.confirmed, version: strategy.version, date: strategy.date,
-      values: strategy.values.map(shown), mission: shown(strategy.mission), goal: strategy.goal && shown(strategy.goal), challenge: strategy.challenge && shown(strategy.challenge), number: strategy.number && shown(strategy.number),
+      values: strategy.values.map(shown), mission: shown(strategy.mission), goal: strategy.goal && shown(strategy.goal), goalDrafts: goalDrafts(store), challenge: strategy.challenge && shown(strategy.challenge), number: strategy.number && shown(strategy.number),
       choices, wontDo: strategy.wontDo.map((w) => ({ ...shown(w), state: state(w) })),
       history: changed(store.versions(), (s) => [[TERMS.challenge.name, s.challenge ? [s.challenge] : []], [TERMS.choice.name, s.choices], [TERMS.wontDo.name, s.wontDo], [TERMS.number.name, s.number ? [s.number] : []]]),
       visionHistory: changed(store.visions(), (v) => [[TERMS.mission.name, [v.mission]], [TERMS.goal.name, v.goal ? [v.goal] : []], [TERMS.values.name, v.values]]),
@@ -263,7 +263,7 @@ export function pastView(review: Review & { id: string }) {
     past: { id: review.id, date: review.date, asked: [...review.questions.map((question) => ({ question, answer: null as string | null })), ...(review.interview ?? [])] },
     strategy: {
       company: s.company, confirmed: s.confirmed, version: s.version, date: s.date,
-      values: s.values.map(shown), mission: shown(s.mission), goal: s.goal && shown(s.goal), challenge: s.challenge && shown(s.challenge), number: s.number && shown(s.number),
+      values: s.values.map(shown), mission: shown(s.mission), goal: s.goal && shown(s.goal), goalDrafts: [] as ReturnType<typeof goalDrafts>, challenge: s.challenge && shown(s.challenge), number: s.number && shown(s.number),
       choices: s.choices.map((c, i) => ({ ...shown(c), state: null, count: counts[i], offMission: false })), wontDo: s.wontDo.map((w) => ({ ...shown(w), state: null })),
       history: [], visionHistory: [],
     },

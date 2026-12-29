@@ -7,7 +7,7 @@ import type { Advised, Answer, Bet, Candidate, Change, Critique, Fact, FactSourc
 
 export interface JobLine { id: string; kind: "mission" | "choice" | "wont" | "other"; text: string }
 export interface Job {
-  task: "fit" | "mission" | "words" | "gap" | "choice" | "bets" | "proof" | "challenge" | "advice";
+  task: "fit" | "mission" | "words" | "gap" | "choice" | "bets" | "proof" | "challenge" | "advice" | "goal";
   run: number;
   company: string;
   context: string;
@@ -25,13 +25,13 @@ export interface Job {
   questions?: string[];
 }
 export interface Evidence { id: string; what: "strategy" | "work" | "business"; text: string; known: "chosen" | "guess" | "seen" | "said by the founder"; about?: string; date?: string; who?: string; outcome?: string; facts?: string }
-export type RawAnswer = { item: string; verdict: Verdict; line?: string | null; quote?: string; against?: string; why?: string; who?: string; better?: string; changes?: string[]; options?: { text?: string; means?: string; line?: string; wont?: string; evidence?: string[] }[]; bets?: Partial<FoundBet>[]; change?: string; weak?: string[] } & Partial<Advised>
+export type RawAnswer = { item: string; verdict: Verdict; line?: string | null; quote?: string; against?: string; why?: string; who?: string; better?: string; changes?: string[]; options?: { text?: string; means?: string; line?: string; wont?: string; evidence?: string[] }[]; bets?: Partial<FoundBet>[]; change?: string; weak?: string[]; goals?: { text?: string; evidence?: string[] }[] } & Partial<Advised>
 /** Answers, how many tokens they took if that is known, and which program gave them. */
 export type Runner = (job: Job) => Promise<RawAnswer[] & { tokens?: number; by?: string }>;
 
 export const RUNS = [1, 2, 3];
 // The strategy's lines are few and short, so all of them fit in one run.
-const BATCH = { fit: 10, mission: 10, words: 30, gap: 1, choice: 1, bets: 1, proof: 30, challenge: 10, advice: 1 };
+const BATCH = { fit: 10, mission: 10, words: 30, gap: 1, choice: 1, bets: 1, proof: 30, challenge: 10, advice: 1, goal: 1 };
 
 export const INSTRUCTIONS = {
   fit: `You judge whether finished changes to a product serve that company's strategy. Think like someone who knows how companies work, not like someone who matches words.
@@ -95,6 +95,19 @@ How to read the evidence:
 - No evidence is not evidence against. A result can also simply be too early to know after a recent release, and some investments take years.
 - Judge the assumption, never the founder. Don't suggest that they change direction.
 - Never invent evidence, a number or a customer, and don't ask for numbers that a company this size can't have.`,
+  goal: `You advise the founder of this company. They have no big goal yet. Only they can decide on one, so you draft one to three for them to choose from, change or leave. "evidence" holds the lines of their strategy and what was found about the business.
+A good draft is what the world looks like once their mission has succeeded, for the people they chose, said so plainly that anyone could tell whether it has happened.
+Give one verdict for the one item: "goals", or "none" if too little is known to say who the company is for and what it changes for them.
+- The mission with "every" in front is still the mission. Name one thing that isn't true today, that would show the mission has succeeded and that a stranger could check. For "So children are safe in water" that is "No child leaves primary school unable to swim".
+- Start from the mission. Then use whom they chose and what customers do, so that the goal could belong to no other company. What they turn down only tells you where not to aim.
+- Say what changes for people, never that they use this product or how it works.
+- The drafts lead to different places. Two wordings of the same outcome are one draft.
+- Being the biggest, the best or known everywhere is not a goal for customers. Nor is a feature, a sum of money or a number of users.
+- "guess" was worked out by someone, so a draft can't rest on it alone.
+- Never write a year or a figure that isn't in the evidence, and never claim that the founder wants this.
+
+What the words mean:
+${define("mission", "goal")}`,
   proof: `You check evidence. Every item is an assumption a company makes, with one finding about that company under "facts". Say what this finding alone shows about the assumption.
 First ask what the assumption is about: which people, doing what. Then ask whether the finding is about those same people doing that same thing.
 Give one verdict for every item:
@@ -162,6 +175,10 @@ Use "" and [] when the verdict is "none".`,
 - "where": the kinds of source that would show whether it is true, even if they weren't read.
 - "accepted": the ids of findings where the founder says they take this risk on purpose, such as a trial with an end.
 Use [] when the verdict is "none".`,
+  goal: `"item" is the item's id. For "goals" also write "goals", the drafts, the best one first. For each:
+- "text": the goal as one plain sentence of at most 20 words, as it would stand in their strategy. No reasons in it.
+- "evidence": the ids of the one to three things it is drawn from.
+Use [] when the verdict is "none".`,
   proof: `"item" is the item's id. Also write "why": what the finding leaves open about the assumption, in one short plain sentence the founder understands. Use "" when it leaves nothing open or the verdict is "silent".`,
   challenge: `"item" is the item's id. For every item, whatever the verdict, also write:
 - "why": the strongest case against the assessment, in one plain sentence the founder understands. Don't write that there is none.
@@ -201,7 +218,7 @@ END DATA`;
 }
 
 export function schema(job: Job) {
-  const verdicts = { fit: ["fits", "doesnt_fit", "upkeep", "uncovered", "cant_tell"], gap: ["ask", "nothing"], choice: ["open", "none"], bets: ["bets", "none"], proof: PROOF, challenge: ["stands", "falls"], advice: ["one", "none"], mission: ["serves", "does_not", "cant_tell"], words: ["meets", "breaks", "cant_tell"] }[job.task];
+  const verdicts = { fit: ["fits", "doesnt_fit", "upkeep", "uncovered", "cant_tell"], gap: ["ask", "nothing"], choice: ["open", "none"], bets: ["bets", "none"], proof: PROOF, challenge: ["stands", "falls"], advice: ["one", "none"], goal: ["goals", "none"], mission: ["serves", "does_not", "cant_tell"], words: ["meets", "breaks", "cant_tell"] }[job.task];
   const text = { type: "string" };
   const line = { line: { type: ["string", "null"] }, quote: text, against: text };
   const ids = (which: (e: Evidence) => boolean) => {
@@ -215,6 +232,7 @@ export function schema(job: Job) {
     fit: { why: text, who: text, ...line }, mission: line, words: { why: text, better: text }, proof: { why: text },
     challenge: { why: text, change: text, weak: { type: "array", items: { enum: WEAK } } },
     advice: { about: { enum: (job.candidates ?? []).map((c) => c.id) }, text, why: text, depends: text, next: text, means: text, second: { enum: [...(job.candidates ?? []).map((c) => c.id), null] }, secondWhy: text, evidence: ids(() => true) },
+    goal: { goals: { type: "array", items: { type: "object", properties: { text, evidence: ids(() => true) }, required: ["text", "evidence"] } } },
     gap: { why: text, against: text, better: text, changes: { type: "array", items: { enum: (job.work ?? []).map((w) => w.id) } } },
     bets: { bets: { type: "array", items: { type: "object", properties: {
       text, rests: ids((e) => e.what !== "business"), matters: text, limits: text, settle: text, ask: text, about: { enum: AREA_IDS },
@@ -245,6 +263,7 @@ export function rotate<T>(list: T[], run: number): T[] {
   return [...list.slice(at), ...list.slice(0, at)];
 }
 
+const numbers = (text: string): string[] => text.match(/\d+(?:[.,]\d+)*/g) ?? [];
 export const flat = (text: string) => text.replace(/\s+/g, " ").replace(/^["“'\s]+|["”'.\s]+$/g, "").toLowerCase();
 
 /** A text that runs on ends with a whole sentence, or else with a whole word. */
@@ -280,12 +299,21 @@ export function validate(job: Job, raw: RawAnswer): Answer {
     const text = of(raw.text, 200).replace(/\.$/, "");
     const said = [text, why, of(raw.next), of(raw.means), of(raw.secondWhy), of(raw.depends)];
     // A number nobody found is made up, however good the advice sounds.
-    const numbers = (t: string) => t.replace(DAY, "").match(/\d+(?:[.,]\d+)*/g) ?? [];
-    const found = new Set([...job.evidence!.map((e) => e.text), ...job.candidates!.flatMap((c) => [c.title, c.facts])].flatMap(numbers));
-    const whole = raw.verdict === "one" && real(raw.about) && text && why && text.length <= 160 && said.flatMap(numbers).every((n) => found.has(n));
+    const counts = (t: string) => numbers(t.replace(DAY, ""));
+    const found = new Set([...job.evidence!.map((e) => e.text), ...job.candidates!.flatMap((c) => [c.title, c.facts])].flatMap(counts));
+    const whole = raw.verdict === "one" && real(raw.about) && text && why && text.length <= 160 && said.flatMap(counts).every((n) => found.has(n));
     if (!whole) return { verdict: "none", line: null, against: "" };
     const second = real(raw.second) && raw.second !== raw.about && said[4] ? raw.second! : null;
     return { verdict: "one", line: null, against: "", why, advice: { about: raw.about!, text, depends: said[5], next: said[2], means: said[3], second, secondWhy: second ? said[4] : "", evidence: [...new Set(raw.evidence ?? [])].filter((id) => job.evidence!.some((e) => e.id === id)).slice(0, 4) } };
+  }
+  if (job.task === "goal") {
+    const known = new Map(job.evidence!.map((e) => [e.id, e]));
+    const found = new Set(job.evidence!.flatMap((e) => numbers(e.text)));
+    // A line the strategy already has is no goal, and two drafts that say the same are one.
+    const taken = new Set(job.evidence!.map((e) => flat(e.text)));
+    const goals = (raw.goals ?? []).map((g) => ({ text: String(g.text ?? "").trim(), evidence: [...new Set(g.evidence ?? [])].filter((id) => known.has(id)).slice(0, 3) }))
+      .filter((g) => g.text && g.text.length <= 200 && g.evidence.some((id) => known.get(id)!.known !== "guess") && numbers(g.text).every((n) => found.has(n)) && !taken.has(flat(g.text)) && taken.add(flat(g.text))).slice(0, 3);
+    return raw.verdict === "goals" && goals.length ? { verdict: "goals", line: null, against: "", goals } : { verdict: "none", line: null, against: "" };
   }
   if (job.task === "gap") {
     const changes = (job.work ?? []).map((w) => w.id).filter((id) => raw.changes?.includes(id));
@@ -350,7 +378,7 @@ const termOf = (id: string): TermId => ({ v: "values", m: "mission", g: "goal", 
 export const wordsKey = (line: Line) => hash(["words", TERMS[termOf(line.id)], line.text]);
 
 /** A better draft, or the lack of one, depends on the other lines, so it only holds while the owner leaves those alone. A draft they accepted from Tropis means the same as before. */
-export const wordsContext = (s: Strategy) => hash([s.company, ...linesOf(s).map((l) => (l.source.kind === "suggested" ? l.source.was : l.text))]);
+export const wordsContext = (s: Strategy) => hash([s.company, ...linesOf(s).map((l) => (l.source.kind === "suggested" ? l.source.was : l.text)).filter(Boolean)]);
 
 interface Open { change: Change; why: string; by: Strategy; answered: boolean }
 
@@ -459,6 +487,34 @@ function choiceJob(store: Store): { job: Job; keys: Map<string, string> } | null
     job: { task: "choice", run: 1, company: s.company, context: s.challenge?.text ?? "", lines: [], items: [{ id: "choice", title: "The choice this company hasn't made", facts: "" }], evidence: all.evidence },
     keys: new Map([["choice", key]]),
   };
+}
+
+/** What a big goal can be drawn from. Past work shows habits, so it is left out, and guesses alone are no ground. */
+function goalGrounds(store: Store) {
+  const s = store.current();
+  const all = s && !s.goal ? known(store) : null;
+  const evidence = all?.evidence.filter((e) => e.what !== "work") ?? [];
+  if (!s || !all || !evidence.some((e) => e.known !== "guess")) return null;
+  // Confirming the strategy leaves its words as they are, so the drafts stay too.
+  return { s, evidence, from: all.from, key: hash([INSTRUCTIONS.goal, ASK.goal, s.company, s.challenge?.text ?? "", evidence.map((e) => [e.id, e.text])]) };
+}
+function goalJob(store: Store): { job: Job; keys: Map<string, string> } | null {
+  const now = goalGrounds(store);
+  if (!now || store.answers()[now.key]?.[1]) return null;
+  return {
+    job: { task: "goal", run: 1, company: now.s.company, context: now.s.challenge?.text ?? "", lines: [], items: [{ id: "goal", title: "The big goal this company hasn't written down", facts: "" }], evidence: now.evidence },
+    keys: new Map([["goal", now.key]]),
+  };
+}
+/** Nothing waits for these drafts, so they are no part of `questionWaiting`. */
+export const goalWaiting = (store: Store) => !!goalJob(store);
+/** Drafts for a founder without a big goal. They are never saved as theirs until they take one. */
+export function goalDrafts(store: Store) {
+  const now = goalGrounds(store);
+  return ((now && store.answers()[now.key]?.[1]?.goals) ?? []).map((g) => ({ text: g.text, grounds: now!.evidence.filter((e) => g.evidence.includes(e.id)) }))
+    // What a draft was drawn from can turn out to be a guess later.
+    .filter((g) => g.grounds.some((e) => e.known !== "guess"))
+    .map((g) => ({ text: g.text, evidence: g.grounds.map((e) => ({ text: e.text, from: now!.from.get(e.id)! })) }));
 }
 
 /** The choice as the judge found it, before anyone criticised it. */
@@ -745,7 +801,7 @@ async function judge(store: Store, runner: Runner, atOnce: number): Promise<void
   // Only now is it known what the strategy leaves out.
   for (let question = gapJob(store); question; question = gapJob(store)) await finish(question);
   // Both are waited for, so a run that is still busy is never started twice.
-  const last = await Promise.allSettled([choiceJob(store), betsJob(store)].map((job) => job && finish(job)));
+  const last = await Promise.allSettled([choiceJob(store), betsJob(store), goalJob(store)].map((job) => job && finish(job)));
   const weighed = await Promise.allSettled(proofJobs(store).map(finish));
   const criticised = await Promise.allSettled(challengeJobs(store).map(finish));
   for (const run of [...last, ...weighed, ...criticised]) if (run.status === "rejected") throw run.reason;
