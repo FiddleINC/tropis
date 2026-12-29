@@ -103,6 +103,8 @@ export interface Release { name: string; date: string }
 export interface Scope {
   from: string;
   to: string;
+  /** The day of the last work, if a first review had to go back further because of a pause. */
+  idle?: string;
   first: boolean;
   head: string | null;
   /** Where releases from other branches ended, so their work isn't reviewed twice. */

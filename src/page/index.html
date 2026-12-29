@@ -412,7 +412,7 @@ function scopeCard() {
   const late = S.changes.filter((c) => c.release === null && !c.outside).length;
   const names = s.releases.map((r) => r.name).filter((n) => !s.leftOut.some((l) => l.release === n));
   const rows = [
-    ["Period", [`${day(s.from)} to ${day(s.to)}. `, s.first ? "A first review goes back three months, or to the start of the project." : "It starts where the last review stopped."]],
+    ["Period", [`${day(s.from)} to ${day(s.to)}. `, s.idle ? `There is no work after ${day(s.idle)}, so this covers the three months before that.` : s.first ? "A first review goes back three months, or to the start of the project." : "It starts where the last review stopped."]],
     ["Releases", [names.length ? and(names.length > 8 ? [...names.slice(0, 7), `${names.length - 7} more`] : names) + "." : s.marks ? "None in this time." : "This project doesn’t mark its releases, so some of this may not have reached customers.",
       s.leftOut.map((l) => h("div", null, `${l.release} is left out: ${l.why}`)), late ? h("div", null, `${count(late, "change isn’t", "changes aren’t")} in a release yet.`) : null]],
     ["Commits", s.history === "none" ? "There is no Git history here, so this rests on what your coding agent found." : [`Your coding agent grouped ${count(s.commits - s.ungrouped, "commit", "commits")} into these changes.`, s.ungrouped ? ` ${count(s.ungrouped, "other is", "others are")} in none of them.` : "", s.rest ? ` Your coding agent says about them: ${s.rest}` : "", s.history === "cut" ? " This copy of the project holds only the latest part of its history, so older work may be missing." : ""]],

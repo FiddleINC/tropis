@@ -78,14 +78,17 @@ export function refuseContact(name: string, text: string) {
   if (hasContact(text)) throw new Error(`${name} holds contact details. Save only what was found, never names, addresses or numbers of people.`);
 }
 
-/** Numbers as plain digits, so 1,250 and 1250 are the same. */
-const numbers = (text: string) => (text.match(/\d+(?:[.,’' ]\d+)*/g) ?? []).map((n) => ({ said: n, digits: n.replace(/\D/g, "").replace(/^0+(?=\d)/, "") }));
+/** The numbers in a text with what they are worth, so 1,250 and 1250.00 are the same and 1.50 is not 150. Three digits after a separator are thousands. */
+const numbers = (text: string) => [...text.matchAll(/(\d{1,3}(?:[.,’' \u00a0\u202f]\d{3})+(?!\d))(?:[.,](\d+))?|\d+(?:[.,]\d+)*/g)].map(([said, thousands, rest]) => {
+  const plain = thousands ? `${thousands.replace(/\D/g, "")}.${rest ?? 0}` : said.replace(",", ".");
+  return { said, worth: String(Number.isNaN(Number(plain)) ? said : Number(plain)) };
+});
 /** The day it was seen says itself where it comes from. */
 const DATES = /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December)(?: \d{4})?\b/g;
 /** A quote that exists can still be about something else. A number in the finding has to be in the words quoted for it. */
 function backed(name: string, text: string, quote: string, date: string) {
-  const there = new Set([date.slice(0, 4), ...numbers(quote).map((n) => n.digits)]);
-  const missing = numbers(text.replace(DATES, "")).filter((n) => !there.has(n.digits)).map((n) => n.said);
+  const there = new Set([date.slice(0, 4), ...numbers(quote).map((n) => n.worth)]);
+  const missing = numbers(text.replace(DATES, "")).filter((n) => !there.has(n.worth)).map((n) => n.said);
   if (missing.length) throw new Error(`${name}: ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not in the words you quoted. Quote the words that say it. You can join short pieces of the same page with “…”. If no words say it, save it as inferred.`);
 }
 

@@ -8,6 +8,8 @@ type Git = (...args: string[]) => string;
 export interface Period {
   from: string;
   to: string;
+  /** The day of the last work, if it is from before the last three months. */
+  idle?: string;
   /** No review came before this one. */
   first: boolean;
   /** The newest commit, so the next review knows exactly where to go on. */
@@ -58,7 +60,7 @@ function changelog(root: string): Release[] {
 }
 
 /**
- * The time a review covers. The first one goes back three months, or to the first commit.
+ * The time a review covers. The first one goes back three months, or to the first commit. After a pause it counts back from the last work.
  * A later one starts exactly where the last one stopped.
  */
 export function periodOf(root: string, git: Git, to: string, last: { to: string; scope?: Scope | null } | null): Period {
@@ -68,7 +70,11 @@ export function periodOf(root: string, git: Git, to: string, last: { to: string;
   const history = !head ? "none" : run("rev-parse", "--is-shallow-repository") === "true" ? "cut" : "git";
 
   let from = last ? last.to : threeMonthsBefore(to);
+  let idle: string | undefined;
   if (!last && head) {
+    // After a pause the last three months are empty, but the work before it was never looked at.
+    const newest = run("log", "-1", "--format=%cs", "--date-order", head, "--tags");
+    if (newest && newest < from) { idle = newest; from = threeMonthsBefore(newest); }
     const start = lines(run("log", "--max-parents=0", "--format=%cs", head)).sort()[0];
     if (start > from) from = start;
   }
@@ -112,7 +118,7 @@ export function periodOf(root: string, git: Git, to: string, last: { to: string;
     return { name, date, commits, small: isSmall(name) || (tag && !commits.length) };
   });
   const apart = inPeriod.filter((r) => r.tag).map((r) => run("rev-parse", "--verify", "-q", `refs/tags/${r.name}^{commit}`)).filter((c) => c && run("rev-list", "-n", "1", c, `^${head}`, "--"));
-  return { from, to, first: !last, tips: [...new Set([...tips, ...apart])], head, history, marks: named.length > 0, releases, commits: [...list(ends, "--no-merges"), ...lateWork], all, late };
+  return { from, to, ...(idle && { idle }), first: !last, tips: [...new Set([...tips, ...apart])], head, history, marks: named.length > 0, releases, commits: [...list(ends, "--no-merges"), ...lateWork], all, late };
 }
 
 /** Commits that say themselves that they repair or tidy something. A security hole can still matter to the business. */
@@ -186,7 +192,7 @@ export function cover(period: Period, changes: NewChange[], leftOut: Scope["left
   return {
     scope: {
       ...(left.length > 0 && { routine: left.length - others.length, news: news.length }), ...(rest.trim() && left.length > 0 && { rest: rest.trim().slice(0, 300) }),
-      from: period.from, to: period.to, first: period.first, head: period.head, tips: period.tips, history: period.history, marks: period.marks,
+      from: period.from, to: period.to, ...(period.idle && { idle: period.idle }), first: period.first, head: period.head, tips: period.tips, history: period.history, marks: period.marks,
       releases: period.releases.map(({ name, date }) => ({ name, date })), leftOut: reasons,
       commits: period.commits.length, ungrouped: left.length,
     },
