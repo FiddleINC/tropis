@@ -2,10 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { chmodSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { check } from "../src/judge.ts";
 import { threeMonthsBefore } from "../src/period.ts";
 import { Store, today } from "../src/store.ts";
-import { commit, draft, project } from "./helpers.ts";
+import { view } from "../src/view.ts";
+import { commit, draft, fakeRunner, project } from "./helpers.ts";
 
 test("the server offers at most six tools and none that confirms the strategy", async (t) => {
   const client = new Client({ name: "test", version: "0" });
@@ -41,4 +45,36 @@ test("the agent can't explain away left out work before it has seen the list", a
   const result = await client.callTool({ name: "check_changes", arguments: { changes: [{ title: "A report", commits: [ids[0]] }], rest: "Nothing special" } });
   assert.equal(result.isError, true);
   assert.match((result.content as { text: string }[])[0].text, /7 of 8 commits[^]*New report 7/);
+});
+
+/** Stands in for Claude Code. */
+const CLAUDE = `#!/usr/bin/env node
+let said = "";
+process.stdin.on("data", (d) => (said += d)).on("end", () => {
+  const data = JSON.parse(said.slice(said.lastIndexOf("\\nDATA\\n") + 6, said.lastIndexOf("\\nEND DATA")));
+  const answers = data.items.map((i) => (data.candidates
+    ? { item: i.id, verdict: "one", about: data.candidates.at(-1).id, text: "Carry on", why: "It decides the rest.", depends: "", next: "Look at it.", means: "Other work waits.", second: null, secondWhy: "", evidence: [] }
+    : { item: i.id, verdict: "stands", why: "It may be early.", change: "More customers.", weak: [] }));
+  console.log(JSON.stringify({ structured_output: { answers } }));
+});
+`;
+
+test("an answer that changes the advice brings the new advice back with it", async (t) => {
+  const dir = project();
+  const store = new Store(dir);
+  store.saveDraft(draft());
+  store.saveContext({ payer: "unknown", areas: [{ about: "traction", facts: [{ text: "Some of them pay", how: { kind: "inferred", because: "The README says so.", from: "README.md" } }] }], sources: [] });
+  store.saveChanges([{ title: "Reminders by text message", commits: [], date: today() }]);
+  await check(store, fakeRunner(() => ({ verdict: "fits", who: "Freelancers" })));
+  const { ask } = view(store);
+  const bin = join(project(), "claude.cjs");
+  writeFileSync(bin, CLAUDE);
+  chmodSync(bin, 0o755);
+  const client = new Client({ name: "test", version: "0" });
+  const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp"], cwd: dir, env: { PATH: process.env.PATH!, TROPIS_CLAUDE: bin, TROPIS_NO_OPEN: "1" } }));
+  t.after(() => client.close());
+  const result = await client.callTool({ name: "answer_question", arguments: { id: ask!.id, answer: "People who work alone" } });
+  const said = (result.content as { text: string }[])[0].text;
+  assert.equal(JSON.parse(said).advice?.text, "Carry on", said);
 });

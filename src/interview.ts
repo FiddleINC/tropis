@@ -74,6 +74,9 @@ export function nextAsk(store: Store): Ask | null {
 /** Skipped, and still unknown. The advice has to say so. */
 export const unanswered = (store: Store): Ask[] => open(store).filter((ask, _, all) => before(store, ask, all)?.answer === null);
 
+/** Everything the founder hasn't answered, asked or not. Leaving a question open doesn't change this list. */
+export const stillOpen = (store: Store): Ask[] => open(store).filter((ask, _, all) => !before(store, ask, all)?.answer);
+
 /** Whether the founder already said which side comes first. */
 export function settled(store: Store): boolean {
   const all = open(store);

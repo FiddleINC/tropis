@@ -140,10 +140,40 @@ export type BetsVerdict = "bets" | "none";
 export type ProofVerdict = "shows" | "hints" | "contradicts" | "doubts" | "silent";
 /** What a critic says about an assessment after making the best case against it. */
 export type ChallengeVerdict = "stands" | "falls";
-export type Verdict = ChallengeVerdict | ProofVerdict | RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict | BetsVerdict;
+export type AdviceVerdict = "one" | "none";
+export type Verdict = AdviceVerdict | ChallengeVerdict | ProofVerdict | RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict | BetsVerdict;
 export type Confidence = "high" | "medium" | "low" | "none";
 
-export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[]; /** The directions of an open choice, with the ids of what speaks for each. */ options?: { text: string; means: string; line: string; wont: string; evidence: string[] }[]; bets?: FoundBet[]; /** What would turn an assessment round. */ change?: string; /** Few people, or too early. */ weak?: Weak[] }
+export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[]; /** The directions of an open choice, with the ids of what speaks for each. */ options?: { text: string; means: string; line: string; wont: string; evidence: string[] }[]; bets?: FoundBet[]; /** What would turn an assessment round. */ change?: string; /** Few people, or too early. */ weak?: Weak[]; advice?: Advised }
+/** What a recommendation can be about. Code lists the candidates, so nobody recommends something no finding shows. */
+export type AdviceKind = "choose" | "direction" | "rethink" | "drift" | "opportunity" | "test" | "wait" | "proceed";
+export interface Candidate { id: string; kind: AdviceKind; title: string; facts: string }
+/** One adviser's recommendation, as it came back. */
+export interface Advised { about: string; text: string; depends: string; next: string; means: string; second: string | null; secondWhy: string; evidence: string[] }
+/** What the business needs next. Three advisers chose it and three critics argued against it. */
+export interface Advice {
+  /** "unsure" when no recommendation stood up. */
+  kind: AdviceKind | "unsure";
+  text: string;
+  why: string;
+  /** What could turn it round, and what to do then. */
+  depends: string;
+  /** The first step. */
+  next: string;
+  /** What it takes effort from. */
+  means: string;
+  evidence: { text: string; from: string }[];
+  /** The other thing that asks for attention, and why it comes second. */
+  second: { text: string; why: string } | null;
+  strength?: Strength;
+  critique?: Critique;
+  /** What more advisers put first, but the critics rejected. */
+  rejected: { text: string; against: string } | null;
+  /** What each adviser said. */
+  runs: { text: string; why: string; same: boolean }[];
+  /** What can still turn it round. */
+  open: { draft: boolean; questions: string[] };
+}
 export type Weak = "few" | "early";
 
 /** How good the evidence is. That is something else than how many checks agree. */
@@ -279,5 +309,6 @@ export interface Review {
   /** Missing in reviews from before this was looked for. */
   choice?: OpenChoice | null;
   bets?: Bet[];
+  advice?: Advice | null;
   interview?: { question: string; answer: string | null }[];
 }
