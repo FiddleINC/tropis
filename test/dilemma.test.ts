@@ -143,3 +143,13 @@ test("agreeing that work is upkeep doesn't make it speak for a direction", async
   await check(store, runner);
   assert.equal(runner.jobs.filter((j) => j.task === "choice").length, 1);
 });
+
+test("a trial that only the work itself mentions reaches the judge", async () => {
+  const store = new Store(project());
+  store.saveDraft(draft());
+  store.saveContext(context([seen("9 of 40 accounts are agencies")]), "2098-12-21");
+  store.saveChanges([{ title: "Shared client list", commits: [], date: "2099-01-01" }, { title: "Roles for agencies", commits: [], date: "2099-01-01", note: "Trial until March to see if agencies want this." }]);
+  const runner = fakeRunner(() => ({ verdict: "uncovered", who: "Agencies" }), undefined, undefined, (job) => (/Trial until March/.test(prompt(job)) ? { verdict: "none" } : freelancersOrAgencies(job)));
+  await check(store, runner);
+  assert.equal(view(store).openChoice, null);
+});
