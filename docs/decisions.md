@@ -50,6 +50,12 @@
 | Every finished review is a file of its own in `.tropis/reviews/`, named after its day. After that day the file is never written again, and a different outcome of the same work becomes a new review | Older conclusions can't be rewritten with later evidence. Separate files can't damage each other, and a file Tropis can't read is left alone. |
 | A saved review holds the strategy with its sources, the findings and the owner's corrections, but no commit messages | Enough to compare two reviews later, without keeping more than was found. Later steps add fields, and no field changes its meaning. |
 | A yes to the question about unmentioned work gets a dated entry, and still counts for the older work | The history shows when the choice was written down. The owner said it was meant all along, so the old work is judged by it. |
+| The business context has eleven subjects, each always shown, and every finding is seen, said, guessed or missing. It is not one stage label | A gap is as useful to an adviser as a finding, and a label hides what is true. |
+| Words quoted from a file are checked by code. Findings from a website or business tool can't be, and the page says so | Tropis has no connectors, so it only knows what the agent reports. |
+| A finding from a source that can't be read this time stays, with its old date | No access is not evidence that something is gone. |
+| What the founder writes over a finding stays, and the agent can't bring the old finding back in the same words | Otherwise every review undoes their correction. |
+| Findings older than half a year are marked as old | A simple rule everyone can check. The length is a guess. |
+| The judges don't read the business context yet | It would judge all saved work again under rules nobody has tested. The advice in steps 08 and 10 uses it first. |
 | A line is pointed out only when two of three runs say so and give a reason | One run alone would nag. |
 | A draft the owner uses isn't criticised again, and "Keep mine" holds until the words change | Otherwise it never ends. |
 | The old free vision sentence of a saved strategy becomes the big goal | Nothing is lost, and the wording check says so if it isn't one. |

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { check, type Runner } from "./judge.ts";
 import { Store } from "./store.ts";
-import type { RunVerdict } from "./types.ts";
+import type { AreaId, FactSource, NewContext, NewFact, RunVerdict } from "./types.ts";
 import { keep } from "./view.ts";
 
 // A made-up invoicing company. Its answers are written by hand, not by an AI.
@@ -69,6 +69,36 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
     ],
     number: { text: "New users who send an invoice in their first week", source: guessed("The only number the code records.") },
   });
+  const seen = (text: string, from: FactSource, where: string, date: string, quote?: string): NewFact => ({ text, how: { kind: "observed", from, where, date, quote } });
+  const guess = (text: string, because: string, from: string): NewFact => ({ text, how: { kind: "inferred", because, from } });
+  const told = (text: string, date: string, quote: string): NewFact => ({ text, how: { kind: "stated", date, quote } });
+  const about = (id: AreaId, ...facts: NewFact[]) => ({ about: id, facts });
+  const november: NewContext = {
+    payer: "same",
+    areas: [
+      about("customer", seen("People who work alone and send their own invoices", "file", "README.md", "2026-04-02", "people who work alone")),
+      about("buyer", seen("The person who sends the invoices pays for the account", "payments", "Subscriptions", "2026-11-20")),
+      about("value", seen("Not having to ask a client for money twice", "meetings", "Six customer calls", "2026-11-12")),
+      about("stage", seen("18 paying accounts, 3 more than a month before", "payments", "Subscriptions", "2026-11-20")),
+      about("goals", told("The money lasts until September 2027", "2026-11-24", "We can pay ourselves until September 2027.")),
+      about("alternatives", seen("Most people used a spreadsheet and their own e-mail before", "meetings", "Six customer calls", "2026-11-12")),
+    ],
+    sources: [{ type: "file", where: "README.md", read: true }, { type: "payments", where: "Subscriptions", read: true }, { type: "meetings", where: "Six customer calls", read: true }],
+  };
+  // A month later only what changed is sent.
+  const december: NewContext = {
+    payer: "mixed",
+    areas: [
+      about("buyer", seen("29 of 41 paying accounts belong to the person who sends the invoices", "payments", "Subscriptions", "2026-12-21"), seen("12 are paid by a bookkeeper for a client", "payments", "Subscriptions", "2026-12-21")),
+      about("stage", seen("41 paying accounts, 23 more than in November", "payments", "Subscriptions", "2026-12-21")),
+      { ...about("traction", seen("7 of 10 people who send a first invoice send a second one", "analytics", "Returning users", "2026-12-20"), seen("Half of the new users never come back", "documents", "Monthly report", "2026-05-31")), conflict: "The report counts everyone who signs up. The analytics count only those who sent an invoice." },
+      about("outside", guess("E-invoices are becoming a duty for more small businesses", "Two customers asked for the new format.", "customer calls in December")),
+      about("tension", guess("The work reaches people after their first invoice, but the main challenge is before it", "New users leave before the first invoice, and the reminders and the dashboard only help later.", "the last 14 changes")),
+      about("surprise", seen("Bookkeepers sign up for several clients at once. Nothing was built for them", "payments", "Subscriptions", "2026-12-21")),
+    ],
+    sources: [...november.sources, { type: "analytics", where: "Returning users", read: true }, { type: "documents", where: "Monthly report", read: true }, { type: "crm", where: "", read: false, note: "Your coding agent has no access to it" }],
+  };
+  store.saveContext(november, "2026-11-24");
   let first = true;
   const runner: Runner = async (job) => {
     if (!first) await new Promise((done) => setTimeout(done, 600));
@@ -96,6 +126,7 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
   await check(store, runner);
   keep(store, "2026-11-24");
   first = false;
+  store.saveContext(december, "2026-12-23");
   store.saveChanges(rows.map(([title], i) => ({ title, commits: [], date: `2026-12-${String(22 - i).padStart(2, "0")}` })));
   await check(store, runner);
   keep(store);

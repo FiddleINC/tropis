@@ -52,9 +52,10 @@ Then open Claude Code in your project and ask:
 
 > Are we building the right things?
 
-1. **It drafts your strategy.** Claude reads your README, planning documents and Git history. Every line shows where it came from: words quoted from a file, or a guess from past work.
-2. **It checks your last 20 changes,** and the wording of the strategy itself. Claude groups related commits, and Tropis has each change judged three times. This takes a few minutes.
-3. **You confirm or correct it.** The page opens in your browser. Once you confirm, Tropis checks again whatever your edits affect.
+1. **It gets to know your business.** Who uses it, who pays, what they value and where you are now. Claude reads your project, your public website and whatever business tools it can already use. Tropis connects to nothing itself.
+2. **It drafts your strategy.** Claude reads your README, planning documents and Git history. Every line shows where it came from: words quoted from a file, or a guess from past work.
+3. **It checks your last 20 changes,** and the wording of the strategy itself. Claude groups related commits, and Tropis has each change judged three times. This takes a few minutes.
+4. **You confirm or correct it.** The page opens in your browser. Once you confirm, Tropis checks again whatever your edits affect.
 
 If nothing says what you turn down, the page asks you first. Without that list almost any change would seem to fit, so Tropis judges nothing until it has one.
 
@@ -81,6 +82,21 @@ Vision, core values and the big goal follow Jim Collins and Jerry Porras, who ca
 **It doesn't invent core values or a big goal.** If nothing says them, they show as "Not written yet", and the check still runs. A guess from past work isn't accepted for either.
 
 **What lasts and what changes are kept apart.** Once you confirm, a new mission, value or big goal needs a reason. A choice can change from today, and work you already shipped is still judged by the old one. Either way you can fix the wording without calling it a change. The page shows what changed, when, why and what it said before.
+
+### How it sees your business
+
+The page shows what Tropis knows about your business and how it knows it:
+
+| It says | Meaning |
+|---|---|
+| **Seen in** | It was in a source on that date, such as a file, your website or your payments |
+| **Said by you**, **Written by you** | You told your agent, or wrote it on the page |
+| **A guess** | Claude worked it out. It says from what |
+| **Not known** | Nothing says it. If a source couldn't be read, the page names it, because that isn't proof that nothing is there |
+
+People who use your product and people who pay for it are kept apart. If two sources disagree, you see both, and anything older than half a year is marked. You can change every line, and Claude can't put back the words you replaced. The next review updates only what changed, and earlier reviews keep the picture of their day.
+
+This picture doesn't change the answers about your work yet.
 
 ## What the answers mean
 
@@ -119,7 +135,8 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 ## Your data
 
 - **Tropis has no server, account or tracking.** It sends nothing to its makers.
-- **Claude sees what it reads.** Your documents, strategy and commit messages go to Anthropic through your own Claude Code, under your own terms with them.
+- **Claude sees what it reads.** Your documents, strategy, commit messages and any business tools you let it use go to Anthropic through your own Claude Code, under your own terms with them.
+- **From business tools it keeps only short findings.** Claude is told to leave out names and anything private, and Tropis refuses e-mail addresses and phone numbers. It can't recognise a name, so look at the Business page once.
 - **Everything is saved in your project,** as readable JSON in a `.tropis/` folder. That folder keeps itself out of Git, so your strategy isn't published by accident. Each review is a file of its own in `.tropis/reviews/`, without your commit messages. Delete the folder to start again.
 - **The page only answers your own computer.** It loads nothing from the internet.
 
@@ -137,7 +154,8 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 | Tool | What it does |
 |---|---|
-| `read_strategy` | Reads the saved strategy and whether you confirmed it |
+| `read_strategy` | Reads the saved strategy, whether you confirmed it, and what is known about the business |
+| `save_context` | Saves what is known about the business, with where each finding came from |
 | `save_strategy` | Saves a draft. It can't replace a strategy you confirmed or edited |
 | `check_changes` | Has up to 60 changes judged against the strategy |
 | `open_page` | Opens the page |

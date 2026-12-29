@@ -107,7 +107,7 @@ test("a damaged or newer file is counted, never replaced, and the rest still ope
 test("a review with fields from a later step still opens, and keeps them", async () => {
   const { dir, store } = await setup();
   const path = join(dir, ".tropis/reviews/2026-01-10.json");
-  const later = JSON.stringify({ ...JSON.parse(readFileSync(path, "utf8")), context: { stage: "First customers" } });
+  const later = JSON.stringify({ ...JSON.parse(readFileSync(path, "utf8")), laterField: { any: "thing" } });
   writeFileSync(path, later);
   await review(store, ["Reminders"], "2026-03-10");
   assert.equal(readFileSync(path, "utf8"), later);

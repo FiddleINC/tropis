@@ -1,8 +1,9 @@
 import { decide } from "./confidence.ts";
+import { AREAS, AREA_IDS, isOld, sourceName } from "./context.ts";
 import { TERMS } from "./definitions.ts";
 import { answerKey, flat, gap, markKey, missionKey, wordsContext, wordsKey } from "./judge.ts";
-import { linesOf, ownerSays, type Store } from "./store.ts";
-import type { Confidence, Finding, FitVerdict, Line, Review, RunVerdict, Strategy } from "./types.ts";
+import { linesOf, ownerSays, today, type Store } from "./store.ts";
+import type { Confidence, Context, Fact, Finding, FitVerdict, Line, Review, RunVerdict, Strategy } from "./types.ts";
 
 const label = (line: Line) => {
   const s = line.source;
@@ -23,6 +24,39 @@ function changed<T extends { date: string; reason: string }>(history: T[], parts
   }).reverse();
 }
 
+const inWords = (date: string) => new Date(`${date}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const upper = (text: string) => text[0].toUpperCase() + text.slice(1);
+
+/** What is known about the business, as the page shows it. Every subject is there, so what isn't known is as clear as what is. */
+function business(contexts: Context[], on: string) {
+  const now = contexts.at(-1);
+  if (!now) return null;
+  const from = ({ how }: Fact) =>
+    how.kind === "observed" ? `Seen in ${sourceName(how.from, how.where)}, ${inWords(how.date)}`
+    : how.kind === "stated" ? `${how.own ? "Written" : "Said"} by you, ${inWords(how.date)}`
+    : `${how.because} Seen in ${how.from}.`;
+  const factsOf = (c: Context) => c.areas.map((a) => ({ name: AREAS[a.about].name, texts: a.facts.map((f) => f.text) }));
+  return {
+    date: now.date, payer: now.payer,
+    areas: AREA_IDS.map((id) => {
+      const area = now.areas.find((a) => a.about === id);
+      return {
+        id, name: AREAS[id].name, conflict: area?.conflict ?? "",
+        facts: (area?.facts ?? []).map((f) => ({ id: f.id, text: f.text, kind: f.how.kind, from: from(f), quote: f.how.kind === "observed" ? f.how.quote ?? "" : f.how.kind === "stated" && f.how.quote !== f.text ? f.how.quote : "", old: isOld(f.how.date, on) })),
+      };
+    }),
+    unread: now.sources.filter((s) => !s.read).map((s) => ({ name: upper(sourceName(s.type, s.where)), note: s.note ?? "" })),
+    history: contexts.slice(1).map((c, i) => {
+      const before = factsOf(contexts[i]);
+      const after = factsOf(c);
+      const was = before.flatMap((b) => b.texts.filter((t) => !after.find((a) => a.name === b.name)?.texts.includes(t)).map((text) => ({ name: b.name, text })));
+      // Something newly known where nothing was replaced.
+      const added = after.filter((a) => !was.some((w) => w.name === a.name) && a.texts.some((t) => !before.find((b) => b.name === a.name)?.texts.includes(t))).map((a) => a.name);
+      return { date: c.date, was, added };
+    }).filter((c) => c.was.length || c.added.length).reverse(),
+  };
+}
+
 /**
  * Where the work went. Choice ids are reused between versions, so work counts for a choice only if its words were the ones judged.
  * Only a fit the founder can see counts, so an overruled answer moves out of its choice.
@@ -41,9 +75,10 @@ function tally(choices: Line[], findings: Finding[]) {
 /** What the page shows. Confidence is worked out here, every time, from the stored runs. */
 export function view(store: Store) {
   const strategy = store.current();
-  if (!strategy) return { terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, reviews: [], unreadable: 0 };
+  const context = business(store.contexts(), today());
+  if (!strategy) return { context, terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, reviews: [], unreadable: 0 };
   const answers = store.answers();
-  const context = wordsContext(strategy);
+  const wording = wordsContext(strategy);
   // Words the strategy already has, in this line or another, are not a better draft.
   const taken = new Set(linesOf(strategy).map((l) => flat(l.text)));
   /** Why a line isn't what it is called, if at least two of the three runs say so and the owner hasn't kept it. */
@@ -52,7 +87,7 @@ export function view(store: Store) {
     const runs = Object.values(answers[wordsKey(line)] ?? {});
     if (decide(runs, () => true)?.verdict !== "breaks") return null;
     const agreeing = runs.filter((r) => r.verdict === "breaks");
-    const best = agreeing.find((r) => r.better && r.context === context && !taken.has(flat(r.better)));
+    const best = agreeing.find((r) => r.better && r.context === wording && !taken.has(flat(r.better)));
     return { why: (best ?? agreeing[0]).why ?? "", better: best?.better ?? "", agree: agreeing.length };
   };
   const shown = (line: Line) => ({ id: line.id, text: line.text, ...label(line), weak: weak(line) });
@@ -111,6 +146,7 @@ export function view(store: Store) {
   })).reverse();
 
   return {
+    context,
     terms: TERMS,
     strategy: {
       company: strategy.company, confirmed: strategy.confirmed, version: strategy.version, date: strategy.date,
@@ -135,7 +171,7 @@ export function view(store: Store) {
 export function keep(store: Store, on?: string) {
   const now = view(store);
   if (!now.strategy || !now.changes.length || now.needsWontDo || now.waiting) return;
-  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, ...finding }) => finding), questions: now.question ? [now.question.text] : [] }, on);
+  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, ...finding }) => finding), questions: now.question ? [now.question.text] : [], context: store.context() }, on);
 }
 
 /** A kept review in the shape the page already knows. Nothing is judged or worked out again. */
@@ -144,6 +180,7 @@ export function pastView(review: Review & { id: string }) {
   const shown = (line: Line) => ({ id: line.id, text: line.text, ...label(line), weak: null });
   const { counts, earlier, yours } = tally(s.choices, findings);
   return {
+    context: business(review.context ? [review.context] : [], review.date),
     terms: TERMS,
     past: { id: review.id, date: review.date, asked: review.questions },
     strategy: {
