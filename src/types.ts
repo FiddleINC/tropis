@@ -154,8 +154,8 @@ export interface Candidate { id: string; kind: AdviceKind; title: string; facts:
 export interface Advised { about: string; text: string; depends: string; next: string; means: string; second: string | null; secondWhy: string; evidence: string[] }
 /** What the business needs next. Three advisers chose it and three critics argued against it. */
 export interface Advice {
-  /** "unsure" when no recommendation stood up. */
-  kind: AdviceKind | "unsure";
+  /** "unsure" when no recommendation stood up, "ask" when the founder may know what it depends on. */
+  kind: AdviceKind | "unsure" | "ask";
   text: string;
   why: string;
   /** What could turn it round, and what to do then. */
@@ -261,6 +261,8 @@ export interface Bet extends Pick<FoundBet, "text" | "matters" | "limits" | "set
   for: Weighed[];
   against: Weighed[];
   accepted: { text: string; from: string } | null;
+  /** Nothing settles it, and a place that could show it wasn't read. Missing in earlier reviews. */
+  blind?: boolean;
   /** Missing in earlier reviews. */
   strength?: Strength;
   critique?: Critique;

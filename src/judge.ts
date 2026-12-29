@@ -635,7 +635,7 @@ function weighedBets(store: Store): { bet: Bet; grounds: Omit<Grounds, "few" | "
       split: decisive.some((e) => e.split), old: decisive.length > 0 && decisive.every((e) => isOld(at.get(e.id)!.date!, today())), conflict: decisive.some((e) => conflicts.has(at.get(e.id)!.about!)),
     };
     const weighed = (e: (typeof all)[number]) => ({ ...shown(e.id), votes: e.votes });
-    const bet: Bet = { text: b.text, matters: b.matters, limits: b.limits || [...b.for, ...b.against].find((e) => e.leaves)?.leaves || "", settle: b.settle, ask: b.ask, about: b.about, state, why, rests: b.rests.map((id) => at.get(id)!.text), for: b.for.map(weighed), against: b.against.map(weighed), accepted: accepted ? shown(accepted) : null };
+    const bet: Bet = { text: b.text, matters: b.matters, limits: b.limits || [...b.for, ...b.against].find((e) => e.leaves)?.leaves || "", settle: b.settle, ask: b.ask, about: b.about, state, why, rests: b.rests.map((id) => at.get(id)!.text), for: b.for.map(weighed), against: b.against.map(weighed), accepted: accepted ? shown(accepted) : null, blind: state === "unknown" || (state === "untested" && unread.length > 0) };
     return { bet, grounds, settling: settling.map((e) => at.get(e.id)!.text) };
   });
 }

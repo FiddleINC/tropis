@@ -1,6 +1,6 @@
 import { strength } from "./confidence.ts";
 import { isBusiness, isOld, SOURCES, whatWasRead } from "./context.ts";
-import { stillOpen } from "./interview.ts";
+import { comes, stillOpen } from "./interview.ts";
 import { ASK, conflicting, criticise, critique, deeds, INSTRUCTIONS, known, LABEL, questionWaiting, rotate, RUNS, type Assessed, type Job } from "./judge.ts";
 import { hash, today, type Store } from "./store.ts";
 import type { Advice, Advised, Answer, Candidate } from "./types.ts";
@@ -8,6 +8,8 @@ import { picture } from "./view.ts";
 
 /** Work this fresh may simply not have shown anything yet. */
 const FRESH = 28 * 86_400_000;
+
+const testOf = (bet: string) => `Test this before building more on it: ${bet}`;
 
 /** Everything a recommendation can be about, the most consequential kind first. Each one is a finding that already stands. */
 export function candidates(store: Store): Candidate[] {
@@ -25,7 +27,7 @@ export function candidates(store: Store): Candidate[] {
   for (const line of s.wontDo) if (line.state.kind === "forgotten") list.push({ kind: "drift", title: `Stop what you said you won't do: ${line.text}`, facts: line.state.why });
   for (const area of now.context?.areas ?? []) if (area.id === "surprise") for (const f of area.facts) if (f.kind === "observed") list.push({ kind: "opportunity", title: `Follow up what nobody expected: ${f.text}`, facts: f.from });
   // A risk they take on purpose is already being tested.
-  for (const b of bets) if (["untested", "unknown", "mixed"].includes(b.state) && !b.accepted) list.push({ kind: "test", title: `Test this before building more on it: ${b.text}`, facts: facts(b) });
+  for (const b of bets) if (["untested", "unknown", "mixed"].includes(b.state) && !b.accepted) list.push({ kind: "test", title: testOf(b.text), facts: facts(b) });
   // The last day anything was learned. Today's date would drop a finished review's advice only because time went by.
   const last = Date.parse(now.scope ? [now.scope.to, s.date, store.context()?.date ?? "", ...store.interview().map((a) => a.date)].sort().at(-1)! : today());
   const trial = bets.filter((b) => b.accepted);
@@ -93,6 +95,13 @@ export function advice(store: Store): Advice | null {
       rejected ??= { text: v.runs[0].advice.text, against: said.critique.against };
       continue;
     }
+    // Nobody could look it up, but the founder may know. Telling them to find out comes only after asking.
+    const bet = v.candidate.kind === "test" ? picture(store).bets.find((b) => v.candidate.title === testOf(b.text)) : undefined;
+    if (bet?.blind && comes(store, bet.ask)) return {
+      kind: "ask", text: "Tropis needs an answer from you first", depends: "", rejected, next: "", means: "", evidence: [], second: null, open,
+      why: "The advice depends on something Tropis couldn’t look up, and you may know it. If you don’t, say so. Then the advice is about how to find out.",
+      runs: runs.map((r) => ({ text: r.advice?.text ?? "Nothing stands out", why: r.why ?? "", same: r.advice?.about === v.candidate.id })),
+    };
     const { advice: a, why } = v.runs[0];
     const cited = all.evidence.filter((e) => a.evidence.includes(e.id));
     const did = deeds(store);

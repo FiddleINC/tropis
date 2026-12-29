@@ -32,7 +32,7 @@ export const HOW = `Tropis checks a product's recent work against its own strate
    - Every release needs at least one change. List one under leftOut only if it holds nothing a customer would notice, and say why.
    - Say in the note what you don't know, such as whether it reached customers. Never say how long something took: commits don't show it.
    - Do not judge the changes yourself and do not say how sure anything is: the tool does both.
-5. Tell the person the result in a few sentences and give them the page address. Lead with "advice": the recommendation in its own words, why, the first step and how strong the evidence is. If it can still change because the strategy is a draft or a question is open, say so. It is the only advice: never add a recommendation, a ranking or a question of your own. If "partial" says that much of the work was left out, say that first and word for word, because the result is only about the rest. Never describe the work that was left out. Use the numbers in "summary" and never count yourself. They confirm and correct the strategy there. If a line under "wording" isn't what it is called, name the most important one and why. If you mention one of the "bets", give its state and its "strength" as they are, and never make thin evidence sound sure. If there is a "question", it is about work their strategy doesn't mention. Pass it on in its own words and say they can answer it on the page. Never answer it for them, and don't call that work wrong: "not in the strategy" may mean the strategy is incomplete. If "noClearStrategy" is true, say that you found no clear strategy in what you read, never that there is none, and say what the work was and who it was for without calling it right or wrong. If a choice is "forgotten", name it and say why.
+5. Tell the person the result in a few sentences and give them the page address. Lead with "advice": the recommendation in its own words, why, the first step and how strong the evidence is. If its kind is "ask", there is no advice yet: say that it waits for their answer, pass on the question under "ask" and leave it at that. If it can still change because the strategy is a draft or a question is open, say so. It is the only advice: never add a recommendation, a ranking or a question of your own. If "partial" says that much of the work was left out, say that first and word for word, because the result is only about the rest. Never describe the work that was left out. Use the numbers in "summary" and never count yourself. They confirm and correct the strategy there. If a line under "wording" isn't what it is called, name the most important one and why. If you mention one of the "bets", give its state and its "strength" as they are, and never make thin evidence sound sure. If there is a "question", it is about work their strategy doesn't mention. Pass it on in its own words and say they can answer it on the page. Never answer it for them, and don't call that work wrong: "not in the strategy" may mean the strategy is incomplete. If "noClearStrategy" is true, say that you found no clear strategy in what you read, never that there is none, and say what the work was and who it was for without calling it right or wrong. If a choice is "forgotten", name it and say why.
 6. If there is an "ask", it is the one question whose answer could change the advice most. Say why it is asked, in its own words, and that they can answer here or on the page. Give the options if it has any, and never recommend one. When they answer, call answer_question with their own words. It returns the advice as it is now and the next question, or none when enough is known. If the advice has changed, tell them the new one and what changed it. Ask one at a time, and stop when they want to: what they leave open stays marked as open. Never answer for them, never put words in their mouth, and never ask a question of your own on top.
 
 What the words mean, and nothing else:
@@ -45,7 +45,7 @@ const brief = <T extends { critique?: Critique } | null>(a: T) => a && { ...a, c
 const advised = (a: Advice | null) => a && { ...brief(a), runs: undefined, open: { draft: a.open.draft, questions: a.open.questions.length } };
 
 /** Read last, just before the agent answers, so it is short. */
-const SAY = `Tell the person, in your own few sentences: "partial" word for word if there is one, then the advice, then the one question under "ask" if there is one. You can add a fact that Tropis missed, with where you saw it. Add no advice and no question of your own, and don't describe the work that was left out: nobody has judged it.`;
+const SAY = `Tell the person, in your own few sentences: "partial" word for word if there is one, then the advice (if its kind is "ask", say that it waits for their answer), then the one question under "ask" if there is one. You can add a fact that Tropis missed, with where you saw it. Add no advice and no question of your own, and don't describe the work that was left out: nobody has judged it.`;
 
 /** What the agent gets back from a check. Only the question that is asked now, because it passes on whatever it gets. */
 export function result(store: Store, url: string) {
@@ -91,6 +91,8 @@ export function serve(root: string) {
   let page: Promise<Page> | null = null;
   let opened = false;
   let listed = false;
+  /** The question the agent has just passed on. What the person says next is probably the answer. */
+  let passed: Ask | null = null;
   const show = async () => {
     const running = await (page ??= servePage(store, claudeRunner()));
     if (!opened) open(running.url);
@@ -121,6 +123,9 @@ export function serve(root: string) {
         }),
       },
       async (input) => {
+        const ask = passed;
+        passed = null;
+        if (ask && input.areas.some((a) => a.facts.some((f) => f.how.kind === "stated"))) throw new Error(`Nothing was saved yet. If this is their answer to “${ask.question}”, call answer_question with the id ${ask.id} and their own words. Only that brings back new advice. If it is about something else, call save_context again.`);
         store.saveContext(input);
         const unknown = view(store).context!.areas.filter((a) => !a.facts.length).map((a) => a.name);
         return text(`Saved.${unknown.length ? ` Not known: ${unknown.join(", ")}.` : ""}`);
@@ -171,6 +176,7 @@ export function serve(root: string) {
         }
         const running = await show();
         await running.check();
+        passed = view(store).ask;
         return text(result(store, running.url));
       },
     );
@@ -188,6 +194,7 @@ export function serve(root: string) {
         const running = await show();
         await running.check();
         const now = view(store);
+        passed = now.ask;
         return text({ advice: advised(now.advice), ask: asked(now.ask), stillOpen: now.unanswered.length, strategyDraft: now.strategyDraft && `Their answer would ${now.strategyDraft.there ? `put “${now.strategyDraft.choice}” first among` : `add “${now.strategyDraft.choice}” to`} their choices${now.strategyDraft.wont ? ` and “${now.strategyDraft.wont}” to what they won't do` : ""}. Only they can accept that, at ${running.url}` });
       },
     );

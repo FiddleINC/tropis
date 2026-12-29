@@ -3,6 +3,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { reply } from "../src/interview.ts";
 import { check, claudeRunner, type Runner } from "../src/judge.ts";
 import { Store } from "../src/store.ts";
 import type { Advice, AreaId, Bet, FactSource, NewFact, SourceTried } from "../src/types.ts";
@@ -20,6 +21,8 @@ interface Company {
   bet: { about: RegExp; states: Bet["state"][] };
   /** What a careful adviser may put first. */
   advice: Advice["kind"][];
+  /** What the founder says when they are asked, and what may come first after that. */
+  then?: { answer: string; advice: Advice["kind"][] };
 }
 
 const companies: Company[] = [
@@ -56,7 +59,8 @@ const companies: Company[] = [
     choices: ["Families first, not companies"], wontDo: ["Legal advice"],
     work: [["Scan a paper with the phone", "Families"], ["Share a folder with a relative", "Families"]],
     known: [["customer", "file", "The product is for families with ageing parents"]], unread: ["payments", "analytics"],
-    open: null, bet: { about: /famil|pay/i, states: ["unknown"] }, advice: ["test"],
+    open: null, bet: { about: /famil|pay/i, states: ["unknown"] }, advice: ["ask"],
+    then: { answer: "About 3,000 families pay, and most of them renewed after the first year", advice: ["proceed", "wait"] },
   },
   {
     name: "Hopsheet", mission: "So small breweries stay independent.", challenge: "Brewers leave after the trial month.",
@@ -105,7 +109,7 @@ const runner = (c: Company): Runner => async (job) => (job.task === "choice" || 
 })));
 
 const times = Number(process.argv[2] ?? 3);
-const score = { choice: 0, sides: 0, sidesOf: 0, named: 0, state: 0, false: 0, advice: 0, of: 0 };
+const score = { choice: 0, sides: 0, sidesOf: 0, named: 0, state: 0, false: 0, advice: 0, of: 0, then: 0, thenOf: 0 };
 const lines: string[][] = companies.map(() => []);
 async function one(c: Company, out: string[]) {
   const store = new Store(mkdtempSync(join(tmpdir(), "tropis-advice-")));
@@ -130,6 +134,15 @@ async function one(c: Company, out: string[]) {
   if (c.open) score.sidesOf++, (score.sides += +sides);
   out.push(`  ${good ? "ok" : "NO"}  ADVICE ${advice?.kind}: ${advice?.text} | why: ${advice?.why} | depends: ${advice?.depends} | next: ${advice?.next} | means: ${advice?.means} | second: ${advice?.second ? `${advice.second.text} (${advice.second.why})` : "none"} | ${advice?.strength?.level}: ${advice?.strength?.limits.join(", ")} | critics ${advice?.critique?.agree}/3: ${advice?.critique?.against} | advisers: ${advice?.runs.map((r) => (r.same ? "same" : r.text)).join(" / ")} | rejected: ${advice?.rejected?.text ?? "none"} | expected ${c.advice.join(" or ")}`);
   out.push(`  ${right && (!c.open || sides) ? "ok" : "NO"}  choice: ${openChoice ? `${openChoice.question} | ${openChoice.options.map((o) => o.text).join(" / ")} | ${openChoice.strength!.level}: ${openChoice.strength!.limits.join(", ")} | critics ${openChoice.critique!.agree}/3: ${openChoice.critique!.against}` : "none"}`);
+  if (c.then) {
+    const ask = view(store).ask;
+    if (ask) reply(store, ask.id, c.then.answer, true);
+    await check(store, runner(c));
+    const after = view(store).advice;
+    const well = !!ask && !!after && c.then.advice.includes(after.kind);
+    score.thenOf++; score.then += +well;
+    out.push(`  ${well ? "ok" : "NO"}  ASKED ${ask?.question ?? "nothing"} | then ${after?.kind}: ${after?.text} | why: ${after?.why} | next: ${after?.next} | ${view(store).bets.map((b) => `${b.state}: ${b.text}`).join(" / ")} | expected ${c.then.advice.join(" or ")}`);
+  }
   out.push(...bets.map((b) => `  ${wrong && b.state === "supported" ? "NO" : "  "}  ${b.state}: ${b.text} | for ${b.for.length}, against ${b.against.length}${b.accepted ? ", accepted" : ""} | ${b.strength!.level}: ${b.strength!.limits.join(", ")} | critics ${b.critique!.agree}/3: ${b.critique!.against} | change: ${b.critique!.change} | settle: ${b.settle} | ask: ${b.ask}`), `  ${fits ? "ok" : "NO"}  expected ${c.bet.states.join(" or ")}`);
 }
 const queue = Array.from({ length: times }, () => companies).flat().map((c, i) => ({ c, i: i % companies.length }));
@@ -140,4 +153,5 @@ companies.forEach((c, i) => console.log([c.name, ...lines[i]].join("\n")));
 console.log(`${score.choice} of ${score.of} right about whether a choice is open, ${score.sides} of ${score.sidesOf} with the right sides
 ${score.named} of ${score.of} named the assumption that matters, ${score.state} of ${score.of} with a state that is allowed
 ${score.false} of ${score.of} called something backed that nothing backs
-${score.advice} of ${score.of} recommended something a careful adviser may put first`);
+${score.advice} of ${score.of} recommended something a careful adviser may put first, or asked first where only the founder can know
+${score.then} of ${score.thenOf} used the founder's answer in the advice`);
