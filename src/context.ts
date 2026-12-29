@@ -44,6 +44,8 @@ const isAccount = (text: string) => {
   for (const c of code.slice(4) + code.slice(0, 4)) for (const d of String(parseInt(c, 36))) rest = (rest * 10 + Number(d)) % 97;
   return code.length >= 15 && rest === 1;
 };
+/** A word in capitals can follow the number, so every part up to a space is tried. */
+const holdsAccount = (found: string) => found.split(" ").some((_, i, words) => isAccount(words.slice(0, i + 1).join(" ")));
 const ACCOUNT = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/g;
 const KEY = /https?:\/\/[^\s/@]*:[^\s/@]*@|[?&#][\w-]*(?:key|token|secret|sig|signature|password|auth)=[^\s&]{6,}|\b(?:sk|pk|rk|ghp|gho|github_pat|xox[abp])[-_][\w-]{12,}/i;
 
@@ -65,7 +67,7 @@ export function webAddress(name: string, where: string): string {
 }
 
 export function refuseContact(name: string, text: string) {
-  if ((text.match(ACCOUNT) ?? []).some(isAccount)) throw new Error(`${name} holds a bank account number. Save only what was found.`);
+  if ((text.match(ACCOUNT) ?? []).some(holdsAccount)) throw new Error(`${name} holds a bank account number. Save only what was found.`);
   if (KEY.test(text)) throw new Error(`${name} holds a key or a link with one. Leave it out.`);
   if (hasContact(text)) throw new Error(`${name} holds contact details. Save only what was found, never names, addresses or numbers of people.`);
 }

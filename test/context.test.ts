@@ -207,6 +207,6 @@ test("everything wrong with a save is said at once", () => {
 test("bank accounts and links that hold a key are refused", () => {
   const store = open();
   const save = (text: string) => store.saveContext(input([{ about: "stage", facts: [crm(text)] }]), DAY);
-  for (const text of ["Paid to DE89 3704 0044 0532 0130 00 each month", "Paid to GB29NWBK60161331926819", "See https://example.com/list?access_token=a1b2c3d4e5", "See https://me:pass123@example.com/list", "The key is sk-live-abcdefghij123456"]) assert.throws(() => save(text), /bank account|key/, text);
+  for (const text of ["Paid to DE89 3704 0044 0532 0130 00 each month", "Paid to GB29NWBK60161331926819", "Paid to BE68539007547034 FROM the monthly report", "Paid to BE68 5390 0754 7034 FROM US", "See https://example.com/list?access_token=a1b2c3d4e5", "See https://me:pass123@example.com/list", "The key is sk-live-abcdefghij123456"]) assert.throws(() => save(text), /bank account|key/, text);
   for (const text of ["See https://example.com/list?page=2", "Order NL12 ABCD 2026 has 40 lines", "ISO 9001 2015 was renewed"]) save(text);
 });
