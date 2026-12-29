@@ -42,7 +42,7 @@ const context = z.looseObject({
 const READABLE = z.looseObject({
   format: z.literal(1), date: z.iso.date(), run: z.string(), questions: z.array(z.string()), context: context.nullish(),
   scope: z.looseObject({
-    from: z.iso.date(), to: z.iso.date(), first: z.boolean(), history: z.string(), marks: z.boolean(), commits: z.number(), ungrouped: z.number(),
+    from: z.iso.date(), to: z.iso.date(), first: z.boolean(), history: z.string(), marks: z.boolean(), commits: z.number(), ungrouped: z.number(), tips: z.array(z.string()).optional(),
     releases: z.array(z.looseObject({ name: z.string(), date: z.string() })), leftOut: z.array(z.looseObject({ release: z.string(), why: z.string() })),
     outside: z.looseObject({ changes: z.number(), read: z.array(z.string()), unread: z.array(z.string()) }).optional(),
   }).nullish(),
