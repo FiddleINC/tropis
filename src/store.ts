@@ -198,7 +198,7 @@ export class Store {
     return this.current()!;
   }
 
-  /** The project's own documents, without the ones written for contributors. */
+  /** The project's own documents, without the ones written for contributors. The ones nearest the top come first. */
   documents(): string[] {
     const files: string[] = [];
     const look = (folder: string, depth: number) => {
@@ -209,7 +209,8 @@ export class Store {
       }
     };
     look(".", 0);
-    return files.sort().slice(0, 300);
+    const depth = (f: string) => f.split(sep).length;
+    return files.sort((a, b) => depth(a) - depth(b) || (a < b ? -1 : 1));
   }
 
   /** For an agent that can't open files itself. "commits" is the list of the period, anything else one of the documents. A long one comes in parts, and "name#2" is the second. */
@@ -235,7 +236,7 @@ export class Store {
   /** Headings that sound like a "won't do" list which no line of the draft quotes. Agents often stop reading early. */
   unread(): string[] {
     const quoted = (this.current()?.wontDo ?? []).flatMap((w) => (w.source.kind === "written" ? [w.source] : []));
-    return this.documents().flatMap((file) => {
+    return this.documents().slice(0, 300).flatMap((file) => {
       const path = join(this.root, file);
       if (statSync(path).size > 2_000_000) return [];
       const lines = readFileSync(path, "utf8").split("\n");

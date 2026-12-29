@@ -56,6 +56,12 @@ const SAY = `Tell the person, in your own few sentences: "partial" word for word
 /** The line their answer would add to the strategy. */
 const drafted = (now: ReturnType<typeof view>, url: string) => now.strategyDraft && `Their answer would ${now.strategyDraft.there ? `put “${now.strategyDraft.choice}” first among` : `add “${now.strategyDraft.choice}” to`} their choices${now.strategyDraft.wont ? ` and “${now.strategyDraft.wont}” to what they won't do` : ""}. Only they can accept that, at ${url}`;
 
+/** A list the app can hold. A document left out of it can still be read by its name, so say that there are more. */
+const listed = (all: string[], most = 300) => ({
+  documents: all.slice(0, most),
+  ...(all.length > most && { more: `${all.length - most} more documents, deeper in the project, are not listed. You can read one by its path if another document or the person names it. Tell the person that you haven't seen the rest.` }),
+});
+
 /** What the agent gets back from a check. Only the question that is asked now, because it passes on whatever it gets. */
 export function result(store: Store, url: string) {
   const now = view(store);
@@ -200,7 +206,7 @@ export function serve(root?: string) {
       annotations: { ...SAFE, readOnlyHint: true },
     }, async (input, ctx) => {
       const { store } = at(input.folder, ctx);
-      if (input.read) return text(input.read.length ? Object.fromEntries(input.read.map((name) => [name, store.readOut(name)])) : { documents: store.documents() });
+      if (input.read) return text(input.read.length ? Object.fromEntries(input.read.map((name) => [name, store.readOut(name)])) : listed(store.documents()));
       const { from, to, idle, first, history, releases, commits } = store.period();
       const cantCheck = missing(app(ctx));
       return text({

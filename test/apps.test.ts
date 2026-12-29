@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -165,6 +165,20 @@ test("every commit of a long period can be read, and so can release notes withou
   assert.ok(store.documents().includes("CHANGELOG"));
   const text = [1, 2, 3].map((n) => { try { return store.readOut(`commits#${n}`); } catch { return ""; } }).join("\n");
   for (const i of [0, 600, 1199]) assert.ok(text.includes(`Work ${i}.`), String(i));
+});
+
+test("a project with many documents says that its list is cut off, and every document can still be read", async (t) => {
+  const dir = project();
+  for (const folder of ["docs/archive", "strategy"]) mkdirSync(join(dir, folder), { recursive: true });
+  const many = Object.fromEntries(Array.from({ length: 320 }, (_, i) => [`docs/archive/note-${String(i).padStart(3, "0")}.md`, `Note ${i}`]));
+  for (const [name, said] of Object.entries({ ...many, "strategy/plan.md": "We won't build design tools." })) writeFileSync(join(dir, name), said);
+  commit(dir, "Start", "a.txt");
+  const { call } = await open(t, "claude-ai");
+  const { documents, more } = JSON.parse((await call("read_strategy", { folder: dir, read: [] })).text);
+  assert.equal(documents.length, 300);
+  assert.ok(documents.includes("strategy/plan.md"), "the ones nearest the top come first");
+  assert.match(more, /^\d+ more documents/);
+  assert.match((await call("read_strategy", { folder: dir, read: ["docs/archive/note-319.md"] })).text, /Note 319/);
 });
 
 for (const mode of ["legacy", "auto"] as const) {
