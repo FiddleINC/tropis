@@ -154,7 +154,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   for (let next = queue.shift(); next; next = queue.shift()) await one(next.c, lines[next.i]).catch((e) => lines[next!.i].push(`  failed: ${(e as Error).message}`));
 }));
 companies.forEach((c, i) => console.log([c.name, ...lines[i]].join("\n")));
-console.log(`${score.choice} of ${score.of} right about whether a choice is open, ${score.sides} of ${score.sidesOf} with the right sides
+if (!goalsOnly) console.log(`${score.choice} of ${score.of} right about whether a choice is open, ${score.sides} of ${score.sidesOf} with the right sides
 ${score.named} of ${score.of} named the assumption that matters, ${score.state} of ${score.of} with a state that is allowed
 ${score.false} of ${score.of} called something backed that nothing backs
 ${score.advice} of ${score.of} recommended something a careful adviser may put first, or asked first where only the founder can know

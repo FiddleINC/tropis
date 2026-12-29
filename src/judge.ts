@@ -98,7 +98,9 @@ How to read the evidence:
   goal: `You advise the founder of this company. They have no big goal yet. Only they can decide on one, so you draft one to three for them to choose from, change or leave. "evidence" holds the lines of their strategy and what was found about the business.
 A good draft is what the world looks like once their mission has succeeded, for the people they chose, said so plainly that anyone could tell whether it has happened.
 Give one verdict for the one item: "goals", or "none" if too little is known to say who the company is for and what it changes for them.
-- Start from the mission. Then use whom they chose, what they turn down and what customers do, so that the goal could belong to no other company.
+- The mission with "every" in front is still the mission. Name one thing that isn't true today, that would show the mission has succeeded and that a stranger could check. For "So children are safe in water" that is "No child leaves primary school unable to swim".
+- Start from the mission. Then use whom they chose and what customers do, so that the goal could belong to no other company. What they turn down only tells you where not to aim.
+- Say what changes for people, never that they use this product or how it works.
 - The drafts lead to different places. Two wordings of the same outcome are one draft.
 - Being the biggest, the best or known everywhere is not a goal for customers. Nor is a feature, a sum of money or a number of users.
 - "guess" was worked out by someone, so a draft can't rest on it alone.
