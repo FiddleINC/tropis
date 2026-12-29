@@ -21,7 +21,8 @@
     "demo": "node src/cli.ts demo",
     "eval": "node eval/run.ts",
     "eval:words": "node eval/words.ts",
-    "eval:border": "node eval/border.ts"
+    "eval:border": "node eval/border.ts",
+    "eval:advice": "node eval/advice.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^6.0.0",
