@@ -19,6 +19,8 @@ export interface Period {
   commits: string[];
   /** The same with merges, because a change can name one. */
   all: Set<string>;
+  /** Commits from before the period that a release inside it brought out. Only a first review has them. */
+  late: Set<string>;
 }
 
 /** The same day three months earlier, or the last day of that month if it has no such day. */
@@ -73,7 +75,7 @@ export function periodOf(root: string, git: Git, to: string, last: { to: string;
   const named = [...tags, ...changelog(root).filter((r) => !tags.some((t) => sameRelease(t.name, r.name))).map((r) => ({ ...r, tag: false }))];
   const real = named.filter((r) => !TRIAL.test(r.name));
   const seen = last?.scope?.releases ?? [];
-  const inPeriod = (real.length ? real : named).filter((r) => r.date >= from && r.date <= to && !seen.some((s) => sameRelease(s.name, r.name))).sort((a, b) => a.date.localeCompare(b.date));
+  const inPeriod = real.filter((r) => r.date >= from && r.date <= to && !seen.some((s) => sameRelease(s.name, r.name))).sort((a, b) => a.date.localeCompare(b.date));
 
   // The last commit of the last review marks the place, unless the history was rewritten since.
   const before = last?.scope?.head;
@@ -84,14 +86,20 @@ export function periodOf(root: string, git: Git, to: string, last: { to: string;
   const list = (what: string[], ...more: string[]) => (head ? lines(run("rev-list", ...more, ...what, ...since, "--")) : []);
   const ends = [head!, ...inPeriod.filter((r) => r.tag).map((r) => `refs/tags/${r.name}`)];
   const all = new Set(list(ends));
+  // Work can be older than its release. In a first review nothing of it was looked at before, so it counts as well.
+  const earlier = real.filter((r) => r.tag && r.date < from).map((r) => `^refs/tags/${r.name}`);
+  const older = (tag: string) => (last ? [] : lines(run("rev-list", tag, ...earlier, "--")).filter((c) => !all.has(c)));
+  const late = new Set<string>();
   const taken = new Set<string>();
   const releases = inPeriod.map(({ name, date, tag }) => {
-    const commits = tag ? list([`refs/tags/${name}`]).filter((c) => !taken.has(c)) : [];
+    const old = tag ? older(`refs/tags/${name}`) : [];
+    const commits = tag ? [...list([`refs/tags/${name}`]), ...old].filter((c) => !taken.has(c)) : [];
     for (const c of commits) taken.add(c);
+    for (const c of old) late.add(c);
     // A release of work that was already reviewed needs no second look.
     return { name, date, commits, small: isSmall(name) || (tag && !commits.length) };
   });
-  return { from, to, first: !last, head, history, marks: named.length > 0, releases, commits: list(ends, "--no-merges"), all };
+  return { from, to, first: !last, head, history, marks: named.length > 0, releases, commits: list(ends, "--no-merges"), all, late };
 }
 
 /** Checks that the work belongs to the period and that no release is missing, then says what the review covers. */
@@ -111,7 +119,7 @@ export function cover(period: Period, changes: NewChange[], leftOut: Scope["left
     if (!commits.length && !named && !change.evidence) throw new Error(`“${change.title}” has no commit. Say where you saw it under evidence.`);
     if (!commits.length && !change.date) throw new Error(`“${change.title}” needs the date it happened.`);
     if (change.evidence) for (const text of [change.title, change.note ?? "", change.evidence.where]) refuseContact(`“${change.title.slice(0, 40)}”`, text);
-    const older = commits.length ? !commits.some((c) => period.all.has(c)) : !!change.date && change.date < period.from;
+    const older = commits.length ? !commits.some((c) => period.all.has(c) || period.late.has(c)) : !!change.date && change.date < period.from;
     if (older) throw new Error(`“${change.title}” is from before ${period.from}, or was already reviewed. Leave it out. If it explains the business, use save_context.`);
     for (const c of commits) {
       grouped.add(c);
@@ -128,11 +136,13 @@ export function cover(period: Period, changes: NewChange[], leftOut: Scope["left
   if (missing.length) {
     throw new Error(`Nothing was judged, because these releases have no change: ${missing.slice(0, 20).map((r) => `${r.name} (${r.date})`).join(", ")}. Read what each one brought and add its main change. If one holds nothing a customer would notice, list it under leftOut and say why.`);
   }
+  const single = (c: string) => git("rev-list", "--parents", "-n", "1", c).trim().split(" ").length <= 2;
+  const late = [...grouped].filter((c) => period.late.has(c) && single(c)).length;
   return {
     scope: {
       from: period.from, to: period.to, first: period.first, head: period.head, history: period.history, marks: period.marks,
       releases: period.releases.map(({ name, date }) => ({ name, date })), leftOut: reasons,
-      commits: period.commits.length, ungrouped: period.commits.filter((c) => !grouped.has(c)).length,
+      commits: period.commits.length + late, ungrouped: period.commits.filter((c) => !grouped.has(c)).length,
     },
     releases: releases.map((r) => (r ? r.name : period.marks ? null : undefined)),
   };
