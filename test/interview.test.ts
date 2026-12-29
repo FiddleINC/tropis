@@ -238,3 +238,29 @@ test("a new answer to a choice that came back replaces the draft of the old one"
   assert.equal(view(store).strategyDraft, null, "the old answer is not offered again");
   assert.equal(store.interview().filter((a) => a.kind === "choice").length, 2, "both answers stay in the record");
 });
+
+test("a skipped question about the business isn't asked again in other words", async () => {
+  const about = (question: string) => context([seen(WHO)], [{ about: "buyer", facts: [], question }]);
+  const { store, look } = start(about("Who pays for it?"));
+  await look();
+  reply(store, nextAsk(store)!.id, null, true);
+  store.saveContext(about("Which person gives the money?"), "2099-02-01");
+  assert.equal(nextAsk(store), null);
+  assert.deepEqual(unanswered(store).map((a) => a.question), ["Which person gives the money?"]);
+});
+
+test("a new line under won't do counts from today, also when the choice was there already", async () => {
+  const same = choice();
+  const { store, look } = start(context([seen(WHO), seen(AGENCIES)]), { choice: (job) => { const said = same(job); return { ...said, options: said.options?.map((o) => (o.text === "Agencies first" ? { ...o, line: "Get invoices paid faster" } : o)) }; } }, true);
+  await look();
+  const was = structuredClone(store.versions());
+  const ask = nextAsk(store)!;
+  reply(store, ask.id, "Agencies first", true);
+  store.adopt(ask.id, true);
+  assert.deepEqual(store.versions().slice(0, -1), was, "earlier work is still judged by the old strategy");
+  const now = store.versions().at(-1)!;
+  assert.deepEqual([now.version, now.choices[0].text, now.wontDo.at(-1)!.text], [2, "Get invoices paid faster", "Features only one person needs"]);
+  assert.match(now.reason, /Agencies first/);
+  store.undo();
+  assert.deepEqual(store.versions(), was);
+});

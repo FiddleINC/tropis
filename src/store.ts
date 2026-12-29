@@ -326,8 +326,9 @@ export class Store {
       const { choice, wont } = asked.draft;
       const source: Source = { kind: "answered", quote: asked.answer! };
       const there = this.current()!.choices.find((c) => sameLine(c.text, choice));
-      if (!there) this.editLine("c+", choice, { fromToday: true, reason: `You were asked: ${asked.question} You said: ${asked.answer}` }, source);
-      if (wont && !this.current()!.wontDo.some((w) => sameLine(w.text, wont))) this.editLine("w+", wont, { fromToday: false }, source);
+      const dated = { fromToday: true, reason: `You were asked: ${asked.question} You said: ${asked.answer}` };
+      if (!there) this.editLine("c+", choice, dated, source);
+      if (wont && !this.current()!.wontDo.some((w) => sameLine(w.text, wont))) this.editLine("w+", wont, there ? dated : { fromToday: false }, source);
       // They said this comes first, so it does.
       const all = this.saved()!;
       const { choices } = all.strategy.at(-1)!;

@@ -21,8 +21,8 @@ export const MOST = 5;
 /** Subjects whose answer could change what Tropis advises. The rest can stay unknown. */
 const MATTERS: AreaId[] = ["buyer", "stage", "traction", "alternatives", "goals"];
 
-/** Two questions about the same thing, whatever their words. */
-const alike = (a: Asked, ask: Ask) => ask.topics.filter((t) => a.topics.includes(t)).length * 2 > ask.topics.length;
+/** Two questions about the same thing, whatever their words. A gap in the picture rests on nothing, so there the subject counts. */
+const alike = (a: Asked, ask: Ask) => ask.kind === "area" ? a.kind === "area" && a.about === ask.about : ask.topics.filter((t) => a.topics.includes(t)).length * 2 > ask.topics.length;
 
 /**
  * Whether the founder has dealt with this before. The AI words a question differently each time, so what it rests on counts.
