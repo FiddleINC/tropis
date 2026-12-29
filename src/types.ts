@@ -118,6 +118,8 @@ export interface Scope {
   ungrouped: number;
   /** How many of those call themselves fixes or upkeep. Missing in earlier reviews. */
   routine?: number;
+  /** How many commits of the whole period don't. Missing in earlier reviews. */
+  news?: number;
   /** What the agent says the rest of them are. */
   rest?: string;
   /** Work without code, and the business tools that could have shown it. Missing in the first reviews with a scope. */

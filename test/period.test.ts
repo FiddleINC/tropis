@@ -284,6 +284,17 @@ test("much work left out is listed and asked for before anything is judged", asy
   assert.equal(pastView(store.reviews().all[0]).partial, view(store).partial);
 });
 
+test("much grouped upkeep can't hide that half of the real work was left out", async () => {
+  const { store, ship } = repo();
+  const upkeep = Array.from({ length: 40 }, (_, i) => ship("2026-12-01", `fix: typo ${i}`));
+  const news = Array.from({ length: 12 }, (_, i) => ship("2026-12-02", `New report ${i}`));
+  const work = [{ title: "Small repairs", commits: upkeep }, { title: "Reports", commits: news.slice(0, 6) }];
+  assert.throws(() => store.startReview(work, [], TODAY), (e: Error) => e instanceof LeftOut && /New report 11/.test(e.message));
+  store.startReview(work, [], TODAY, "More reports");
+  await review(store, TODAY);
+  assert.match(view(store).partial!, /46 of 52 commits/);
+});
+
 test("a few small things left out don't hold up a review, and it doesn't call itself partial", async () => {
   const { store, ship } = repo();
   const all = Array.from({ length: 20 }, (_, i) => ship("2026-12-01", `Step ${i}`));
