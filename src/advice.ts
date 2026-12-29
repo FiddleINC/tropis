@@ -53,7 +53,7 @@ function voted(list: Candidate[], runs: Answer[]) {
 
 const item = (v: ReturnType<typeof voted>[number], list: Candidate[], evidence: { id: string; text: string }[]): Assessed => {
   const { advice, why } = v.runs[0];
-  return { title: advice.text, facts: `A recommendation for what comes next.\nWhy: ${why}\nFirst step: ${advice.next}\nIt rests on:\n${evidence.filter((e) => advice.evidence.includes(e.id)).map((e) => `- ${e.text}`).join("\n")}\nEverything that was considered:\n${list.map((c) => `- ${c.title}. ${c.facts}`).join("\n")}` };
+  return { title: advice.text, facts: `A recommendation for what comes next.\nWhy: ${why}${advice.depends && ` ${advice.depends}`}\nFirst step: ${advice.next}\nIt rests on:\n${evidence.filter((e) => advice.evidence.includes(e.id)).map((e) => `- ${e.text}`).join("\n")}\nEverything that was considered:\n${list.map((c) => `- ${c.title}. ${c.facts}`).join("\n")}` };
 };
 
 /** The runs that are still needed for the recommendation: three advisers, then three critics for the one that is up. */
@@ -82,10 +82,14 @@ export function advice(store: Store): Advice | null {
   if (runs.length < RUNS.length) return null;
   const open = { draft: !s.confirmed, questions: now.questions };
   const order = voted(list, runs);
+  let rejected: Advice["rejected"] = null;
   for (const v of order) {
     const said = critique(store, item(v, list, all.evidence));
     if (!said) return null;
-    if (said.agree < 2) continue;
+    if (said.agree < 2) {
+      rejected ??= { text: v.runs[0].advice.text, against: said.critique.against };
+      continue;
+    }
     const { advice: a, why } = v.runs[0];
     const cited = all.evidence.filter((e) => a.evidence.includes(e.id));
     const did = deeds(store);
@@ -94,8 +98,8 @@ export function advice(store: Store): Advice | null {
     const unread = [...new Set(store.context()!.sources.filter((x) => !x.read && isBusiness(x.type)).map((x) => SOURCES[x.type] || "another source"))];
     const second = list.find((c) => c.id === a.second);
     return {
-      kind: v.candidate.kind, text: a.text, why: why!, next: a.next, means: a.means, evidence: cited.map((e) => ({ text: e.text, from: all.from.get(e.id)! })),
-      second: second ? { text: second.title, why: a.secondWhy } : null,
+      kind: v.candidate.kind, text: a.text, why: why!, depends: a.depends, next: a.next, means: a.means, evidence: cited.map((e) => ({ text: e.text, from: all.from.get(e.id)! })),
+      second: second ? { text: second.title, why: a.secondWhy } : null, rejected,
       strength: strength({
         settling: seen.length, other: 1, bothSides: false, few: said.weak.has("few"), early: said.weak.has("early"), doubted: false,
         old: seen.length > 0 && seen.every((e) => isOld(e.date!, today())), conflict: seen.some((e) => conflicts.has(e.about!)), unread: unread.length < 2 ? unread.join("") : `${unread.slice(0, -1).join(", ")} and ${unread.at(-1)}`, split: v.runs.length < 3,
@@ -105,7 +109,7 @@ export function advice(store: Store): Advice | null {
     };
   }
   return {
-    kind: "unsure", text: "Nothing stands out clearly enough to recommend one thing", next: "", means: "", evidence: [], second: null, open,
+    kind: "unsure", text: "Nothing stands out clearly enough to recommend one thing", depends: "", rejected: null, next: "", means: "", evidence: [], second: null, open,
     why: order.length ? "Three advisers looked, but what they recommended didn’t hold up when it was criticised." : "Three advisers looked at everything that is known, and none could name one thing that comes before the rest.",
     runs: runs.map((r) => ({ text: r.advice?.text ?? "Nothing stands out", why: r.why ?? "", same: false })),
   };

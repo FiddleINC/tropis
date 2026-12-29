@@ -52,7 +52,7 @@ const READABLE = z.looseObject({
   }).nullish(),
   choice: z.looseObject({ strength, critique, question: z.string(), against: z.string(), options: z.array(z.looseObject({ text: z.string(), means: z.string(), evidence: z.array(z.looseObject({ text: z.string(), from: z.string() })) })) }).nullish(),
   advice: z.looseObject({
-    kind: z.string(), text: z.string(), why: z.string(), next: z.string(), means: z.string(), evidence: weighed, second: z.looseObject({ text: z.string(), why: z.string() }).nullable(), strength, critique,
+    kind: z.string(), text: z.string(), why: z.string(), depends: z.string(), next: z.string(), means: z.string(), evidence: weighed, second: z.looseObject({ text: z.string(), why: z.string() }).nullable(), rejected: z.looseObject({ text: z.string(), against: z.string() }).nullable(), strength, critique,
     runs: z.array(z.looseObject({ text: z.string(), why: z.string(), same: z.boolean() })), open: z.looseObject({ draft: z.boolean(), questions: z.array(z.string()) }),
   }).nullish(),
   bets: z.array(z.looseObject({ strength, critique, text: z.string(), state: z.string(), why: z.string(), matters: z.string(), limits: z.string(), settle: z.string(), rests: z.array(z.string()), for: weighed, against: weighed, accepted: z.looseObject({ text: z.string(), from: z.string() }).nullable() })).optional(),

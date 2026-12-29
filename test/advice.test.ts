@@ -91,6 +91,8 @@ test("a recommendation the critics reject makes room for the next, and if none s
   assert.match(none.advice!.why, /didn’t hold up/);
   assert.deepEqual([none.advice!.next, none.advice!.evidence.length], ["", 0]);
   assert.equal(none.advice!.runs.length, 3, "what they said can still be read");
+  assert.deepEqual(next.advice!.rejected, { text: "Do the proceed thing", against: "Something else matters more." }, "the page can say what most advisers wanted");
+  assert.equal((await setup(pick("proceed"))).advice!.rejected, null);
 });
 
 test("a number nobody found drops the advice, but a day and a real number may stay", async () => {
@@ -201,4 +203,13 @@ test("a source that opens up has the advice worked out again, even with the same
   store.saveContext({ ...PAY, sources: [...PAY.sources, { type: "crm", where: "Deals", read: true }] }, "2098-12-21");
   await check(store, runner);
   assert.equal(runner.jobs.filter((j) => j.task === "advice").length, 6);
+});
+
+test("a long reason ends with a whole sentence, and what it depends on has a place of its own", async () => {
+  const long = `${"People pay and come back. ".repeat(20)}`;
+  const { advice } = await setup(pick("proceed", { why: long, depends: "If they stop paying, test the price first." }));
+  assert.ok(advice!.why.length <= 300 && advice!.why.endsWith("come back."));
+  assert.equal(advice!.depends, "If they stop paying, test the price first.");
+  const { advice: words } = await setup(pick("proceed", { why: "pay ".repeat(100) }));
+  assert.ok(words!.why.length <= 300 && words!.why.endsWith("pay…"));
 });

@@ -129,8 +129,8 @@ Every answer shows its reason, who the change is for, the strategy line it relie
 **It recommends one thing.** That is the title of the page, and the rest is there to back it up. Three separate advisers each pick from what the review found, and most votes win. If all three differ, the most far-reaching pick comes first and the page says so.
 
 - **It can be one of eight things:** make an open choice, choose a direction, act on evidence against your plan, return to a choice the work left behind, follow up an unexpected success, test an assumption, wait, or carry on as planned. Carrying on is a full answer. Tropis doesn't look for a fault to have something to say.
-- **You see the reason, the first step, what it takes time from and what comes second.** Also what it rests on with sources and dates, the best case against it and what would change it.
-- **Three critics argue against it first.** If two of them reject it, the next pick gets its turn. If none stands, the page says that nothing stands out.
+- **You see the reason, what it depends on, the first step, what it takes time from and what comes second.** Also what it rests on with sources and dates, the best case against it and what would change it.
+- **Three critics argue against it first.** If two of them reject it, the next pick gets its turn and the page says so. If none stands, the page says that nothing stands out.
 - **A number that isn't in the findings is refused.** So is a direction nobody found evidence for.
 - **It says when it can still turn round,** because your strategy is a draft or questions are open.
 - **It needs to know something about your business.** Without that you see only where the work went.

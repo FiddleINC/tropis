@@ -138,7 +138,7 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
         const [kind, about] = ADVICE.find(([k, title]) => job.candidates!.some((c) => c.kind === k && c.title.includes(title))) ?? [];
         const [, , text, why, next, means, second, secondWhy, texts] = ADVICE.find(([k]) => k === kind)!;
         const id = (title: string) => job.candidates!.find((c) => title && c.title.includes(title))?.id ?? null;
-        return { item: item.id, verdict: "one", about: job.candidates!.find((c) => c.kind === kind && c.title.includes(about!))!.id, text, why, next, means, second: id(second), secondWhy, evidence: job.evidence!.filter((e) => texts.includes(e.text)).map((e) => e.id) };
+        return { item: item.id, verdict: "one", depends: kind === "choose" ? "If most bookkeepers you wrote to say no, stay with people who work alone." : "", about: job.candidates!.find((c) => c.kind === kind && c.title.includes(about!))!.id, text, why, next, means, second: id(second), secondWhy, evidence: job.evidence!.filter((e) => texts.includes(e.text)).map((e) => e.id) };
       }
       if (job.task === "bets") {
         const ids = (...texts: string[]) => job.evidence!.filter((e) => texts.includes(e.text)).map((e) => e.id);

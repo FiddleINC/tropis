@@ -353,7 +353,7 @@ function adviceCard() {
   const parts = [a.open.draft ? "your strategy is still a draft" : null, a.open.questions.length ? count(a.open.questions.length, "question is", "questions are") + " still open" : null].filter(Boolean);
   const level = a.strength && STRONG[a.strength.level];
   return h("div", { class: "card" }, h("p", { class: "lead" }, a.why),
-    h("dl", { class: "plan" }, [["First step", a.next], ["What it costs", a.means], ["Comes second", a.second ? [a.second.text + ".", h("div", { class: "src" }, a.second.why)] : ""]].filter(([, text]) => text).map(([name, text]) => [h("dt", null, name), h("dd", null, text)]),
+    h("dl", { class: "plan" }, [["It depends", a.depends], ["First step", a.next], ["What it costs", a.means], ["Comes second", a.second ? [a.second.text + ".", h("div", { class: "src" }, a.second.why)] : ""]].filter(([, text]) => text).map(([name, text]) => [h("dt", null, name), h("dd", null, text)]),
       S.scope ? [h("dt", null, "Looks at"), h("dd", null, `Work from ${day(S.scope.from)} to ${day(S.scope.to)}`)] : null,
       a.evidence.length ? [h("dt", null, "It rests on"), h("dd", null, a.evidence.map((e) => h("div", { class: "found" }, e.text, h("div", { class: "src" }, e.from))))] : null),
     parts.length && !S.past ? h("p", { class: "mut" }, `This can still change: ${and(parts)}.`) : null,
@@ -361,7 +361,7 @@ function adviceCard() {
       button(shown ? "Close" : "How sure is this?", "why-advice", () => { shown ? open.delete("advice") : open.add("advice"); render(); }, "txt", { "aria-expanded": String(shown) }),
       a.open.draft && !S.past ? button("Look at your strategy", "to-strategy", () => { tab = "strategy"; render(); scrollTo(0, 0); }, "txt") : null),
     shown ? h("div", { class: "why" }, h("dl", null, trust(a, "advice"),
-      h("dt", null, "Three advisers"), h("dd", null, a.kind === "unsure" ? "None of their recommendations stood up." : a.runs.every((r) => r.same) ? "All three put this first." : `${a.runs.filter((r) => r.same).length} of three put this first.`,
+      h("dt", null, "Three advisers"), h("dd", null, a.kind === "unsure" ? "None of their recommendations stood up." : a.runs.every((r) => r.same) ? "All three put this first." : `${a.runs.filter((r) => r.same).length} of three put this first.${a.rejected ? ` More of them wanted something else: “${a.rejected.text}”. The critics rejected that: ${a.rejected.against}` : ""}`,
         h("div", null, button(all ? "Hide what they said" : "Read each one", "advisers", () => { all ? checks.delete("advisers") : checks.add("advisers"); render(); }, "txt", { "aria-expanded": String(all) })),
         all ? h("ol", { class: "checks" }, a.runs.map((r) => h("li", null, h("span", { class: "name" }, r.text), r.why ? h("p", null, r.why) : null))) : null))) : null);
 }

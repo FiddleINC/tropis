@@ -149,13 +149,15 @@ export interface Answer { verdict: Verdict; line: string | null; against: string
 export type AdviceKind = "choose" | "direction" | "rethink" | "drift" | "opportunity" | "test" | "wait" | "proceed";
 export interface Candidate { id: string; kind: AdviceKind; title: string; facts: string }
 /** One adviser's recommendation, as it came back. */
-export interface Advised { about: string; text: string; next: string; means: string; second: string | null; secondWhy: string; evidence: string[] }
+export interface Advised { about: string; text: string; depends: string; next: string; means: string; second: string | null; secondWhy: string; evidence: string[] }
 /** What the business needs next. Three advisers chose it and three critics argued against it. */
 export interface Advice {
   /** "unsure" when no recommendation stood up. */
   kind: AdviceKind | "unsure";
   text: string;
   why: string;
+  /** What could turn it round, and what to do then. */
+  depends: string;
   /** The first step. */
   next: string;
   /** What it takes effort from. */
@@ -165,6 +167,8 @@ export interface Advice {
   second: { text: string; why: string } | null;
   strength?: Strength;
   critique?: Critique;
+  /** What more advisers put first, but the critics rejected. */
+  rejected: { text: string; against: string } | null;
   /** What each adviser said. */
   runs: { text: string; why: string; same: boolean }[];
   /** What can still turn it round. */

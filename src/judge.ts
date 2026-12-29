@@ -126,7 +126,8 @@ Pick the one candidate that matters most to whether this company gets closer to 
 - An unexpected success can matter more than the plan, but one number about a few people isn't a new direction yet.
 - For an open choice, recommend making it and name the sides. Which side wins is the founder's call.
 - What the company built shows effort. It never shows that anyone wants it.
-"open_questions" are what the founder hasn't answered. If an answer could turn your recommendation round, don't sound sure: say in "why" what it depends on, and what you would recommend if the answer is the other one.
+"open_questions" are what the founder hasn't answered. If an answer could turn your recommendation round, don't sound sure: say so in "depends".
+Speak to the founder as "you". The first step is something only they can do or decide. Never send them to look something up in a place that "sources" says was read, because what it says is in the evidence already.
 Give one verdict for the one item: "one", or "none" if nothing stands out enough to put before the others.
 Write for a founder without technical knowledge. Use only numbers that stand in the data, exactly as they stand there, and never add, divide or estimate. Say what isn't known instead of guessing.`,
 };
@@ -170,7 +171,8 @@ Use [] when the verdict is "none".`,
   advice: `"item" is the item's id. For "one" also write:
 - "about": the id of the candidate you pick.
 - "text": the recommendation itself, as something the founder can do or decide, in at most 14 plain words. Name the people or the thing it is about. No reasons in it.
-- "why": why this comes first, in one or two plain sentences that say what was found.
+- "why": why this comes first, in one or two short plain sentences that say what was found.
+- "depends": what could still turn it round and what you would recommend then, in one short plain sentence such as "If most of them pay by the month, start with the price." Use "" if nothing known could.
 - "next": the first small step, in one plain sentence. If it is to carry on, say what to carry on with.
 - "means": what it takes time or money from, in one plain sentence.
 - "second": the id of the candidate that comes closest, or null if nothing else asks for attention.
@@ -213,7 +215,7 @@ export function schema(job: Job) {
   const more: Record<string, object> = {
     fit: { why: text, who: text, ...line }, mission: line, words: { why: text, better: text }, proof: { why: text },
     challenge: { why: text, change: text, weak: { type: "array", items: { enum: WEAK } } },
-    advice: { about: { enum: (job.candidates ?? []).map((c) => c.id) }, text, why: text, next: text, means: text, second: { enum: [...(job.candidates ?? []).map((c) => c.id), null] }, secondWhy: text, evidence: ids(() => true) },
+    advice: { about: { enum: (job.candidates ?? []).map((c) => c.id) }, text, why: text, depends: text, next: text, means: text, second: { enum: [...(job.candidates ?? []).map((c) => c.id), null] }, secondWhy: text, evidence: ids(() => true) },
     gap: { why: text, against: text, better: text, changes: { type: "array", items: { enum: (job.work ?? []).map((w) => w.id) } } },
     bets: { bets: { type: "array", items: { type: "object", properties: {
       text, rests: ids((e) => e.what !== "business"), matters: text, limits: text, settle: text, ask: text, about: { enum: AREA_IDS },
@@ -246,10 +248,19 @@ export function rotate<T>(list: T[], run: number): T[] {
 
 export const flat = (text: string) => text.replace(/\s+/g, " ").replace(/^["“'\s]+|["”'.\s]+$/g, "").toLowerCase();
 
+/** A text that runs on ends with a whole sentence, or else with a whole word. */
+function clip(value: unknown, most: number) {
+  const text = String(value ?? "").trim();
+  if (text.length <= most) return text;
+  const cut = text.slice(0, most - 1);
+  const end = Math.max(...[". ", "! ", "? "].map((mark) => cut.lastIndexOf(mark)));
+  return end > most / 3 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : most).trimEnd()}…`;
+}
+
 /** An answer counts only if it quotes a real line of the right kind. */
 export function validate(job: Job, raw: RawAnswer): Answer {
-  const why = String(raw.why ?? "").trim().slice(0, 300);
-  const against = String(raw.against ?? "").trim().slice(0, 400);
+  const why = clip(raw.why, 300);
+  const against = clip(raw.against, 400);
   const better = String(raw.better ?? "").trim();
   if (job.task === "words") {
     // Criticism without a reason helps nobody, so it doesn't count.
@@ -262,20 +273,20 @@ export function validate(job: Job, raw: RawAnswer): Answer {
   }
   if (job.task === "challenge") {
     // A critic without a case hasn't looked, so it can't make anything fall.
-    return { verdict: raw.verdict === "falls" && why ? "falls" : "stands", line: null, against: "", why, change: String(raw.change ?? "").trim().slice(0, 300), weak: WEAK.filter((w) => raw.weak?.includes(w)) };
+    return { verdict: raw.verdict === "falls" && why ? "falls" : "stands", line: null, against: "", why, change: clip(raw.change, 300), weak: WEAK.filter((w) => raw.weak?.includes(w)) };
   }
   if (job.task === "advice") {
-    const of = (value: unknown, most = 400) => String(value ?? "").trim().slice(0, most);
+    const of = (value: unknown, most = 400) => clip(value, most);
     const real = (id: unknown) => job.candidates!.some((c) => c.id === id);
     const text = of(raw.text, 200).replace(/\.$/, "");
-    const said = [text, why, of(raw.next), of(raw.means), of(raw.secondWhy)];
+    const said = [text, why, of(raw.next), of(raw.means), of(raw.secondWhy), of(raw.depends)];
     // A number nobody found is made up, however good the advice sounds.
     const numbers = (t: string) => t.replace(DAY, "").match(/\d+(?:[.,]\d+)*/g) ?? [];
     const found = new Set([...job.evidence!.map((e) => e.text), ...job.candidates!.flatMap((c) => [c.title, c.facts])].flatMap(numbers));
     const whole = raw.verdict === "one" && real(raw.about) && text && why && text.length <= 160 && said.flatMap(numbers).every((n) => found.has(n));
     if (!whole) return { verdict: "none", line: null, against: "" };
     const second = real(raw.second) && raw.second !== raw.about && said[4] ? raw.second! : null;
-    return { verdict: "one", line: null, against: "", why, advice: { about: raw.about!, text, next: said[2], means: said[3], second, secondWhy: second ? said[4] : "", evidence: [...new Set(raw.evidence ?? [])].filter((id) => job.evidence!.some((e) => e.id === id)).slice(0, 4) } };
+    return { verdict: "one", line: null, against: "", why, advice: { about: raw.about!, text, depends: said[5], next: said[2], means: said[3], second, secondWhy: second ? said[4] : "", evidence: [...new Set(raw.evidence ?? [])].filter((id) => job.evidence!.some((e) => e.id === id)).slice(0, 4) } };
   }
   if (job.task === "gap") {
     const changes = (job.work ?? []).map((w) => w.id).filter((id) => raw.changes?.includes(id));
@@ -285,7 +296,7 @@ export function validate(job: Job, raw: RawAnswer): Answer {
   }
   if (job.task === "choice") {
     const known = new Map((job.evidence ?? []).map((e) => [e.id, e]));
-    const read = (raw.options ?? []).map((o) => ({ text: String(o.text ?? "").trim(), means: String(o.means ?? "").trim().slice(0, 300), line: String(o.line || o.text || "").trim().slice(0, 200), wont: String(o.wont ?? "").trim().slice(0, 200), evidence: [...new Set(o.evidence ?? [])].filter((id) => known.has(id)) }));
+    const read = (raw.options ?? []).map((o) => ({ text: String(o.text ?? "").trim(), means: clip(o.means, 300), line: String(o.line || o.text || "").trim().slice(0, 200), wont: String(o.wont ?? "").trim().slice(0, 200), evidence: [...new Set(o.evidence ?? [])].filter((id) => known.has(id)) }));
     // A direction needs something of its own that is more than a guess.
     const options = read.filter((o) => o.text && o.text.length <= 100 && o.means && o.evidence.some((id) => known.get(id)!.known !== "guess" && !read.some((other) => other !== o && other.evidence.includes(id))));
     // Two lines of the strategy side by side are a plan, not a conflict.
@@ -295,7 +306,7 @@ export function validate(job: Job, raw: RawAnswer): Answer {
   }
   if (job.task === "bets") {
     const known = new Map((job.evidence ?? []).map((e) => [e.id, e]));
-    const short = (value: unknown) => String(value ?? "").trim().slice(0, 300);
+    const short = (value: unknown) => clip(value, 300);
     const those = (ids: string[] | undefined, fits: (e: Evidence) => boolean) => [...new Set(ids ?? [])].filter((id) => known.has(id) && fits(known.get(id)!));
     // What was shipped and what somebody guessed say nothing about customers.
     const findings = (list: Shown[] | undefined): Shown[] => those(list?.map((s) => s.id), (e) => e.what === "business" && e.known !== "guess").map((id) => ({ id, shows: list!.find((s) => s.id === id)!.shows === "does" ? "does" : "says" }));
