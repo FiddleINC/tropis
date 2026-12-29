@@ -90,7 +90,7 @@ Vision, core values and the big goal follow Jim Collins and Jerry Porras, who ca
 | **Chosen**, with its date | Someone wrote it or said it, or you confirmed it. You see how many changes serve it |
 | **Looks forgotten** | It was chosen, but at least five new changes went by and none serve it. For a line under "won't do": some work did it anyway |
 | **Never chosen** | It is only a guess from past work, so the work can't prove itself right |
-| **Too recent, or too little new work** | It is too early to tell |
+| **Too recent, too little new work, or no known date** | It is too early to tell, or the work may be older than the line |
 
 Rules for contributors, such as "no new dependencies", are not business choices and aren't used as such.
 
