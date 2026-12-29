@@ -275,3 +275,14 @@ test("two assumptions that rest on the same line are two questions", async () =>
     assert.deepEqual(unanswered(store).map((a) => a.question), ["Has a freelancer paid for speed?"]);
   }
 });
+
+test("a question isn't asked again because of its own answer, also not in other words", async () => {
+  for (const again of ["Has a freelancer paid for speed?", "Did any freelancer pay for speed yet?"]) {
+    const { store, look } = start(context([seen(WHO)]), { bets: (job) => { const said = bet(job); const own = pick(job, "three of them paid"); return { ...said, bets: said.bets!.map((b) => ({ ...b, ...(own.length && { ask: again, for: own.map((id) => ({ id, shows: "says" as const })) }) })) }; } });
+    await look();
+    reply(store, nextAsk(store)!.id, "Yes, three of them paid", true);
+    await look();
+    assert.deepEqual([view(store).bets[0].state, view(store).bets[0].for.length], ["untested", 1], "it is still not tested, and the answer is shown");
+    assert.equal(nextAsk(store), null);
+  }
+});

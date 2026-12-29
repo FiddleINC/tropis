@@ -26,9 +26,11 @@ const alike = (a: Asked, ask: Ask) => ask.kind === "area" ? a.about === ask.abou
 
 /**
  * Whether the founder has dealt with this before. The AI words a question differently each time, so what it rests on counts.
- * It may come back only when it rests on something nobody knew then.
+ * It may come back only when it rests on something nobody knew then. What the founder answered here is no such news to them.
  */
-function before(store: Store, ask: Ask, all: Ask[]): Asked | undefined {
+function before(store: Store, now: Ask, all: Ask[]): Asked | undefined {
+  const said = new Set(store.interview().map((a) => `${a.question} ${a.answer}`));
+  const ask = { ...now, topics: now.topics.filter((t) => !said.has(t)) };
   // An entry that is word for word another open question is about that one.
   const other = (a: Asked) => all.some((o) => o.id !== ask.id && o.kind === a.kind && flat(o.question) === flat(a.question));
   return store.interview().findLast((a) => {
