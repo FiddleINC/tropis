@@ -73,6 +73,13 @@ test("a goal with an invented number, without a ground of its own, or that repea
   assert.deepEqual(kept(["One", "Two", "Three", "Four", "Two"].map((text) => ({ text, evidence: ["m"] }))), ["One", "Two", "Three"]);
 });
 
+test("a draft goes away when what it was drawn from turns out to be a guess", async () => {
+  const { store } = await setup(draft(), judge(say([{ text: GOAL, evidence: ["customer.f1"] }, { text: "Nobody who works alone chases a client", evidence: ["m"] }])));
+  assert.equal(view(store).strategy!.goalDrafts.length, 2);
+  store.saveContext({ ...context, areas: [{ about: "customer", facts: [{ text: "7 of 10 customers work alone", how: { kind: "inferred", because: "It looks so.", from: "the texts in the code" } }] }] }, "2098-12-22");
+  assert.deepEqual(view(store).strategy!.goalDrafts.map((g) => g.text), ["Nobody who works alone chases a client"]);
+});
+
 test("the founder takes a draft on the page, and can undo it", async (t) => {
   const { store, runner } = await setup();
   store.confirm();

@@ -511,7 +511,10 @@ export const goalWaiting = (store: Store) => !!goalJob(store);
 /** Drafts for a founder without a big goal. They are never saved as theirs until they take one. */
 export function goalDrafts(store: Store) {
   const now = goalGrounds(store);
-  return ((now && store.answers()[now.key]?.[1]?.goals) ?? []).map((g) => ({ text: g.text, evidence: now!.evidence.filter((e) => g.evidence.includes(e.id)).map((e) => ({ text: e.text, from: now!.from.get(e.id)! })) }));
+  return ((now && store.answers()[now.key]?.[1]?.goals) ?? []).map((g) => ({ text: g.text, grounds: now!.evidence.filter((e) => g.evidence.includes(e.id)) }))
+    // What a draft was drawn from can turn out to be a guess later.
+    .filter((g) => g.grounds.some((e) => e.known !== "guess"))
+    .map((g) => ({ text: g.text, evidence: g.grounds.map((e) => ({ text: e.text, from: now!.from.get(e.id)! })) }));
 }
 
 /** The choice as the judge found it, before anyone criticised it. */
