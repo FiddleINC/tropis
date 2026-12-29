@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { candidates } from "../src/advice.ts";
 import { demo } from "../src/demo.ts";
 import { check, validate, type Job, type RawAnswer } from "../src/judge.ts";
+import { servePage } from "../src/page/server.ts";
 import { Store } from "../src/store.ts";
 import type { AreaId, NewContext, NewFact } from "../src/types.ts";
 import { keep, pastView, view } from "../src/view.ts";
@@ -236,4 +237,20 @@ test("work stops being fresh when a finding or an answer from a later day comes 
   assert.ok(fresh(), "less than four weeks later");
   store.saveContext(PAY, "2099-02-20");
   assert.ok(!fresh(), "two months later it isn't new any more");
+});
+
+test("moving a choice up on the page works the advice out again, because the order is a priority", async (t) => {
+  const { store } = await setup(pick("proceed"), { before: (s) => s.confirm() });
+  store.saveChanges([{ title: "Bank payouts the same day", commits: [], date: "2099-01-01" }, { title: "A shorter first form", commits: [], date: "2099-01-01" }]);
+  const lines = store.current()!.choices;
+  const runner = fakeRunner((_, title) => { const line = lines[title.startsWith("Bank") ? 1 : 0]; return { verdict: "fits", line: line.id, quote: line.text, who: "Freelancers" }; }, undefined, undefined, undefined, bet, undefined, undefined, pick("proceed"));
+  await check(store, runner);
+  const page = await servePage(store, runner);
+  t.after(() => page.close());
+  const token = /name="token" content="([a-f0-9]+)"/.exec(await (await fetch(page.url)).text())![1];
+  const moved = await fetch(page.url + "api/move", { method: "POST", headers: { "x-tropis-token": token }, body: JSON.stringify({ id: "c2" }) });
+  assert.equal(moved.status, 200);
+  await page.idle();
+  assert.equal(view(store).strategy!.choices[0].id, "c2");
+  assert.equal(view(store).advice?.kind, "proceed", "without anyone asking for a check");
 });

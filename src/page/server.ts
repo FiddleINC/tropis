@@ -120,6 +120,7 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         if (input.use === true) inBackground();
       } else if (path === "/api/move") {
         store.moveChoice(String(input.id));
+        if (unsettled(store)) inBackground();
       } else if (path === "/api/better") {
         const s = view(store).strategy;
         const line = s && [...s.values, s.mission, s.goal, s.challenge, ...s.choices, ...s.wontDo, s.number].find((l) => l?.id === input.id);
