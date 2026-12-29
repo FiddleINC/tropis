@@ -90,6 +90,10 @@ function choiceState(line: Line, s: Strategy, versions: Strategy[], from: string
   return { kind: "forgotten", why: `${chosen} None of the ${work.all} new changes serve it.` };
 }
 
+/** Whether a change brought something new. "unclear" is work the checks couldn't place, or haven't yet. */
+export const kindOf = (c: { verdict: FitVerdict | null; uncovered?: boolean; open?: string | null }) =>
+  !c.verdict || (c.verdict === "cant_tell" && !c.uncovered && !c.open) ? "unclear" as const : c.verdict === "upkeep" ? "upkeep" as const : "new" as const;
+
 /** What the page shows. Confidence is worked out here, every time, from the stored runs. */
 export function view(store: Store) {
   const strategy = store.current();
@@ -148,7 +152,7 @@ export function view(store: Store) {
 
   const { counts, earlier, yours } = tally(strategy.choices, changes);
   const from = store.scope()?.from ?? changes.map((c) => c.date).sort()[0] ?? today();
-  const fresh = changes.filter((c) => c.verdict && c.verdict !== "upkeep" && !(c.verdict === "cant_tell" && !c.uncovered && !c.open));
+  const fresh = changes.filter((c) => kindOf(c) === "new");
   const state = (line: Line) => {
     const cites = (kind: string) => changes.filter((c) => c.verdict === kind && c.toolVerdict === kind && c.line === line.text).length;
     return choiceState(line, strategy, store.versions(), from, { serves: changes.filter((c) => (c.verdict === "fits" || c.open === "thin") && c.lineId?.startsWith("c") && c.line === line.text).length, breaks: cites("doesnt_fit"), all: fresh.length });
@@ -186,7 +190,7 @@ export function view(store: Store) {
       history: changed(store.versions(), (s) => [[TERMS.challenge.name, s.challenge ? [s.challenge] : []], [TERMS.choice.name, s.choices], [TERMS.wontDo.name, s.wontDo], [TERMS.number.name, s.number ? [s.number] : []]]),
       visionHistory: changed(store.visions(), (v) => [[TERMS.mission.name, [v.mission]], [TERMS.goal.name, v.goal ? [v.goal] : []], [TERMS.values.name, v.values]]),
     },
-    changes,
+    changes: changes.map((c) => ({ ...c, kind: kindOf(c) })),
     needsWontDo: !strategy.wontDo.length,
     score,
     earlier,
@@ -207,7 +211,7 @@ export function view(store: Store) {
 export function keep(store: Store, on?: string) {
   const now = view(store);
   if (!now.strategy || !now.changes.length || now.waiting) return;
-  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, ...finding }) => finding), questions: now.question ? [now.question.text] : [], context: store.context(), scope: store.scope(), spent: store.spent(), choice: now.openChoice, bets: now.bets }, on);
+  store.keepReview({ strategy: store.current()!, findings: now.changes.map(({ key: _, kind: _kind, ...finding }) => finding), questions: now.question ? [now.question.text] : [], context: store.context(), scope: store.scope(), spent: store.spent(), choice: now.openChoice, bets: now.bets }, on);
 }
 
 /** A kept review in the shape the page already knows. Nothing is judged or worked out again. */
@@ -225,7 +229,7 @@ export function pastView(review: Review & { id: string }) {
       choices: s.choices.map((c, i) => ({ ...shown(c), state: null, count: counts[i], offMission: false })), wontDo: s.wontDo.map((w) => ({ ...shown(w), state: null })),
       history: [], visionHistory: [],
     },
-    changes: findings.map((f) => ({ ...f, key: f.id })),
+    changes: findings.map((f) => ({ ...f, key: f.id, kind: kindOf(f) })),
     needsWontDo: false, score: null, earlier, yours, question: null, openChoice: review.choice ?? null, bets: review.bets ?? [], waiting: 0, thin: isThin(s), reviews: [], unreadable: 0, scope: review.scope ?? null, spent: review.spent ?? null, checking: false, problem: "",
   };
 }
