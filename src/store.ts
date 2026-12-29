@@ -551,8 +551,9 @@ export class Store {
   spent(): Spent | null { return this.read<{ spent?: Spent }>("check.json", {}).spent ?? null; }
   addSpent(more: Spent) {
     const now = this.read<{ started?: string; spent?: Spent }>("check.json", {});
-    const { runs, seconds, tokens } = now.spent ?? { runs: 0, seconds: 0, tokens: 0 };
-    this.write("check.json", { started: "", ...now, spent: { runs: runs + more.runs, seconds: seconds + more.seconds, tokens: tokens + more.tokens } });
+    const { runs, seconds, tokens, by } = now.spent ?? { runs: 0, seconds: 0, tokens: 0 } as Spent;
+    const who = [...new Set([...(by?.split(" and ") ?? []), ...(more.by ? [more.by] : [])])].join(" and ");
+    this.write("check.json", { started: "", ...now, spent: { runs: runs + more.runs, seconds: seconds + more.seconds, tokens: tokens + more.tokens, ...(who && { by: who }) } });
   }
 
   /** Every review that was kept, oldest first. A file that can't be read is counted and left alone. */

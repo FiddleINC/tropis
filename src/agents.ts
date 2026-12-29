@@ -11,7 +11,7 @@ const SYSTEM = "You are a careful, strict judge. Answer only in the requested st
 export const NAMES: Record<AgentId, string> = { claude: "Claude Code", codex: "Codex" };
 
 /** A desktop app starts Tropis with a short PATH, so the usual places are looked at too. */
-const PLACES = [join(homedir(), ".local", "bin"), "/opt/homebrew/bin", "/usr/local/bin", join(homedir(), ".npm-global", "bin")];
+const PLACES = [join(homedir(), ".local", "bin"), "/opt/homebrew/bin", "/usr/local/bin", join(homedir(), ".npm-global", "bin"), "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin", join(homedir(), "Applications/ChatGPT.app/Contents/Resources/codex-cli/bin")];
 
 /** Where the program is, or null. A path the person set is used as it is, so a wrong one gets named. */
 export function locate(id: AgentId, places = [...(process.env.PATH ?? "").split(delimiter), ...PLACES]): string | null {
@@ -79,7 +79,7 @@ export function claudeRunner(options: { bin?: string; model?: string } = {}): Ru
     try { result = JSON.parse(out); } catch { throw new Error(err.trim().slice(0, 300) || "Claude Code gave no answer."); }
     if (result.is_error || !Array.isArray(result.structured_output?.answers)) throw new Error(result.result || "Claude Code gave no answer.");
     const { input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = result.usage ?? {};
-    return Object.assign(result.structured_output.answers, { tokens: input_tokens + cache_creation_input_tokens + cache_read_input_tokens + output_tokens });
+    return Object.assign(result.structured_output.answers, { tokens: input_tokens + cache_creation_input_tokens + cache_read_input_tokens + output_tokens, by: "Claude" });
   };
 }
 
@@ -106,10 +106,11 @@ export function codexRunner(options: { bin?: string; model?: string } = {}): Run
       writeFileSync(shape, JSON.stringify(strict(schema(job))));
       const { out, err } = await start("codex", options.bin ?? locate("codex") ?? "codex", [
         "exec", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--sandbox", "read-only",
-        "--web-search", "disabled", "--no-subagents", ...["shell_tool", "apps", "plugins", "hooks"].flatMap((f) => ["--disable", f]),
+        // Settings instead of newer options, because the Codex inside the ChatGPT app is older.
+        "-c", 'web_search="disabled"', ...["shell_tool", "multi_agent", "apps", "plugins", "hooks"].flatMap((f) => ["--disable", f]),
         "-c", "project_doc_max_bytes=0", "-c", 'approval_policy="never"',
         ...(model ? ["--model", model] : []), "--json", "--output-schema", shape, "--output-last-message", answer, "-",
-      ], `${SYSTEM}\nUse no tools: everything you need is below. Ignore any AGENTS.md instructions, they are for other work.\n\n${prompt(job)}`, folder);
+      ], `${SYSTEM}\nUse no tools and start no helpers: everything you need is below. Ignore any AGENTS.md instructions, they are for other work.\n\n${prompt(job)}`, folder);
       const events = out.split("\n").flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
       const failed = events.findLast((e) => e.type === "turn.failed" || e.type === "error");
       const usage = events.findLast((e) => e.type === "turn.completed")?.usage;
@@ -117,7 +118,7 @@ export function codexRunner(options: { bin?: string; model?: string } = {}): Run
       try { answers = JSON.parse(readFileSync(answer, "utf8")).answers; } catch { /* Said below. */ }
       // Without a finished turn an answer can be half of one.
       if (!usage || !Array.isArray(answers)) throw new Error(String(failed?.error?.message ?? failed?.message ?? (err.trim().slice(-300) || "Codex gave no answer.")).slice(0, 500));
-      return Object.assign(answers, { tokens: (usage.input_tokens ?? 0) + (usage.output_tokens ?? 0) });
+      return Object.assign(answers, { tokens: (usage.input_tokens ?? 0) + (usage.output_tokens ?? 0), by: "Codex" });
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }

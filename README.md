@@ -57,7 +57,7 @@ Then open your project in the app and ask the question below. A chat app may not
 
 > Are we building the right things?
 
-1. **It gets to know your business.** Who uses it, who pays, what they value and where you are now. Claude reads your project, your public website and whatever business tools it can already use. Tropis connects to nothing itself.
+1. **It gets to know your business.** Who uses it, who pays, what they value and where you are now. Claude reads your project, your public website and whatever business tools it can already use. It asks before it searches your mail, chat, calendar, notes or drive. Tropis connects to nothing itself.
 2. **It drafts your strategy.** Claude reads your README, planning documents and Git history. Every line shows where it came from: words quoted from a file, or a guess from past work.
 3. **It checks the work of the last three months,** and the wording of the strategy itself. Claude groups related commits into changes, release by release, and Tropis has each change judged three times. This takes a few minutes. The next check starts where this one stopped.
 4. **You get one recommendation.** The page opens in your browser and starts with what your business needs next.
@@ -185,7 +185,7 @@ The first review goes back three months, or to the first commit of a younger pro
 
 **Tropis asks for the work that was left out.** Before it judges anything, it lists the commits that are in none of the changes and don't call themselves fixes or upkeep, if there are many. If much is still left out after that, the page and the answer in Claude Code say so first.
 
-**The page says what it can't show:** commits that are in none of the changes, work that is in no release yet, a project that doesn't mark its releases, or a copy with a cut-off history. It also counts the AI runs, time and tokens the check took. It never says how long something took to build, because commits don't show that.
+**The page says what it can't show:** commits that are in none of the changes, work that is in no release yet, a project that doesn't mark its releases, or a copy with a cut-off history. It also says whether Claude or Codex judged, and counts the runs, time and tokens the check took. It never says how long something took to build, because commits don't show that.
 
 ### How sure it is
 

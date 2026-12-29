@@ -28,6 +28,7 @@
 | Interview | Before a recommendation, Tropis asks about a gap only if the answer could change it, one question at a time. The founder may skip. This replaces "only after the first result". |
 | Usage counts | The maker needs to see how people use it. They are in the first public release (issue 34). |
 | Coding agents | Claude Code and Codex, both in the first public release (issue 33). On 29 December 2026 the owner put this first in line and added ChatGPT, the normal Claude app and other AI tools. |
+| Browser apps | claude.ai and chatgpt.com wait. The desktop apps and Codex come first, because they can start a local server and the strategy stays on the computer. The browser apps reach only servers on the internet (29 December 2026). |
 | Predictions | Kept light: the handover says what the founder expects to see and by when, and the next review compares it. The owner said "maybe", so this can still change (issues 14 and 16). |
 | Name | Tropis, Greek for a ship's keel. Trademarks still need checking before it is used in public. tropis.com and tropis.ai are taken, tropis.dev and tropis.io were free on 25 December 2026. |
 | Licence | AGPL, version 3, with a contributor agreement. The paid version can share the code. The agreement still has to be written. |
@@ -61,7 +62,7 @@
 | At most 30 changes a review, 60 before. The agent is asked for 20 | Three months would otherwise cost far more of the user's plan than two weeks did. |
 | A release counts as covered by one of its commits | Code can't tell which commit mattered most, so a small change can stand for a big release. The page shows how many commits are in no change. |
 | Work without a commit needs a date and the place it was seen, and is judged by the same rules as a feature. The judge is told it is outside the code | Otherwise a campaign for the wrong customer stays invisible. The judging rules themselves didn't change, so saved answers hold. |
-| The desktop apps come first, the web apps wait | The Claude and ChatGPT desktop apps can start a local server, so the strategy stays on the computer. claude.ai and chatgpt.com reach only servers on the internet, which would need a Tropis server or a tunnel. |
+| The agent asks before it searches mail, chat, calendar, notes or a drive | In the first real run Codex searched all connected accounts unasked. Those can hold an employer's or a customer's affairs. |
 | An app from Anthropic or OpenAI has the work judged only by its own maker's program | A strategy shouldn't reach a company the founder isn't already talking to. |
 | In an app that gives up on slow tools, a check answers after 45 seconds that it is still busy, and the agent asks again | The Claude desktop app stops a tool after four minutes and Codex after one, and a check takes longer. |
 | An app that can't open files gets the project's documents and commit titles from Tropis, never other files | A chat app would otherwise have nothing to base a review on. |

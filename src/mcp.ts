@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSyn
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, parse } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { McpServer } from "@modelcontextprotocol/server";
+import { CLIENT_INFO_META_KEY, McpServer, type ServerContext } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 import { missing, runnerFor } from "./agents.ts";
@@ -19,7 +19,7 @@ import { answerOf, keep, summary, view } from "./view.ts";
 export const HOW = `Tropis checks a product's recent work against its own strategy. When the person asks whether they are building the right things:
 1. Call read_strategy. It returns the strategy and what is known about the business, either of them null if there is none, and the period this review covers with the releases in it. Send the project's folder with every call. If you don't know it, ask the person which one it is. If "cantCheck" is there, tell the person what it says before you do anything else.
    - If you can't open files on this computer yourself, call read_strategy with "read": an empty list names the project's documents, and then you read them by name. "commits" is the list of commits. A long text comes in parts and says how to read on: read every part. Use what the person attached or told you as well.
-2. Understand the business before anything is judged, then call save_context. Read the project's documents, its public website if a document names it, and any CRM, analytics, payments, meeting notes or business documents you can already use here. Never ask the person to connect something. If something is out of reach, list it as not read: that says nothing about what is in it. Ask for a website address only if no document names one and it would help.
+2. Understand the business before anything is judged, then call save_context. Read the project's documents, its public website if a document names it, and any CRM, analytics, payments, meeting notes or business documents you can already use here. Never ask the person to connect something. Don't search their mail, chat, calendar, personal notes or shared drive unless they named it or said yes: those can hold other people's and other companies' affairs. Ask once whether you may, say which ones, and list them as not read if they don't want it. If something is out of reach, list it as not read: that says nothing about what is in it. Ask for a website address only if no document names one and it would help.
    - Say how you know each thing. "observed" is something you saw in a source, with its date. "stated" is the founder's own answer to you. Everything you conclude yourself is "inferred", also when you are sure. What the team built shows what it did, not why, and not that anyone wants it.
    - Quote the words that say what you found, not just any words from the same page. You can join short pieces with "…". A number in a finding must be in its quote.
    - Leave a subject empty when nothing says it. If a missing answer could change what you would advise, add the one question that would settle it. Don't ask it yet.
@@ -140,15 +140,15 @@ class Session {
   private page: Promise<Page> | null = null;
   private opened = false;
   private work: Promise<void> | null = null;
-  private readonly app: string | undefined;
+  /** The app that asked last. It decides who may judge. */
+  app: string | undefined;
 
-  constructor(folder: string, app: string | undefined) {
+  constructor(folder: string) {
     this.store = new Store(folder);
-    this.app = app;
   }
 
   async show(again = false) {
-    const running = await (this.page ??= servePage(this.store, runnerFor(this.app)));
+    const running = await (this.page ??= servePage(this.store, (job) => runnerFor(this.app)(job)));
     if (!this.opened || again) open(running.url);
     this.opened = true;
     return running;
@@ -179,12 +179,15 @@ export function serve(root?: string) {
 
   void serveStdio(() => {
     const server = new McpServer({ name: "tropis", version: "0.1.0" }, { instructions: HOW });
-    const app = () => server.server.getClientVersion()?.name;
-    const at = (given: string | undefined) => {
+    // Since the protocol of 2026-07-28 an app says its name with every call, and before that only once.
+    const app = (ctx: ServerContext) => ((ctx.mcpReq.envelope as Record<string, unknown> | undefined)?.[CLIENT_INFO_META_KEY] as { name?: string } | undefined)?.name ?? server.server.getClientVersion()?.name;
+    const at = (given: string | undefined, ctx: ServerContext) => {
       const path = projectFolder(given, root ?? here());
       if (given !== undefined) remember(path);
-      if (!sessions.has(path)) sessions.set(path, new Session(path, app()));
-      return sessions.get(path)!;
+      if (!sessions.has(path)) sessions.set(path, new Session(path));
+      const session = sessions.get(path)!;
+      session.app = app(ctx);
+      return session;
     };
     const waiting = async (session: Session) => text(`Still checking, which takes a few minutes. Call check_changes again now with only the folder, and nothing else, to wait for the result. There is no result to tell the person yet. They can follow it at ${(await session.show()).url}`);
 
@@ -195,15 +198,15 @@ export function serve(root?: string) {
         read: z.array(z.string()).max(10).optional().describe('Only if you can\'t open the project\'s files yourself. Empty to list its documents, otherwise their names, or "commits"'),
       }),
       annotations: { ...SAFE, readOnlyHint: true },
-    }, async (input) => {
-      const { store } = at(input.folder);
+    }, async (input, ctx) => {
+      const { store } = at(input.folder, ctx);
       if (input.read) return text(input.read.length ? Object.fromEntries(input.read.map((name) => [name, store.readOut(name)])) : { documents: store.documents() });
       const { from, to, idle, first, history, releases, commits } = store.period();
-      const cantCheck = missing(app());
+      const cantCheck = missing(app(ctx));
       return text({
         ...(cantCheck && { cantCheck }), folder: store.root, strategy: view(store).strategy, business: store.context(), period: { from, to, ...(idle && { idle }), first, history, releases: releases.map((r) => ({ name: r.name, date: r.date, commits: r.commits.length, ...(r.small && { small: true }) })), commits: commits.length },
         // Codex cuts a server's instructions short and other apps may not show them at all.
-        ...(app() !== "claude-code" && { how: HOW }),
+        ...(app(ctx) !== "claude-code" && { how: HOW }),
       });
     });
     server.registerTool(
@@ -223,8 +226,8 @@ export function serve(root?: string) {
           sources: z.array(z.object({ type, where: z.string(), read: z.boolean(), note: z.string().max(200).optional().describe("Why it could not be read") })).min(1).max(30).describe("Everything you read or tried to read for this review"),
         }),
       },
-      async ({ folder, ...input }) => {
-        const session = at(folder);
+      async ({ folder, ...input }, ctx) => {
+        const session = at(folder, ctx);
         const { store } = session;
         const ask = session.passed;
         session.passed = null;
@@ -251,8 +254,8 @@ export function serve(root?: string) {
           number: line.nullable().describe(`${TERMS.number.meaning} Null if nothing names one`),
         }),
       },
-      async ({ folder, ...draft }) => {
-        const session = at(folder);
+      async ({ folder, ...draft }, ctx) => {
+        const session = at(folder, ctx);
         const { store } = session;
         store.saveDraft(draft);
         const unread = store.unread();
@@ -272,8 +275,8 @@ export function serve(root?: string) {
           rest: z.string().max(300).optional().describe("Only after Tropis has listed work you left out: what the commits you still leave out are"),
         }),
       },
-      async ({ folder, changes, leftOut, rest }) => {
-        const session = at(folder);
+      async ({ folder, changes, leftOut, rest }, ctx) => {
+        const session = at(folder, ctx);
         const { store } = session;
         if (!changes && !(store.current() && store.run())) throw new Error("No check is running. Send the changes of the period.");
         if (changes) {
@@ -304,8 +307,8 @@ export function serve(root?: string) {
           answer: z.string().max(300).nullable().describe("Their own words, or the text of the option they picked. Null if they don't know or want to skip it"),
         }),
       },
-      async ({ folder, id, answer }) => {
-        const session = at(folder);
+      async ({ folder, id, answer }, ctx) => {
+        const session = at(folder, ctx);
         const { store } = session;
         reply(store, id, answer, false);
         if (!(await session.check(true))) return waiting(session);
@@ -315,7 +318,7 @@ export function serve(root?: string) {
         return text({ advice: advised(now.advice), ask: asked(now.ask), stillOpen: now.unanswered.length, strategyDraft: drafted(now, running.url) });
       },
     );
-    server.registerTool("open_page", { description: "Open the page with the strategy and the results.", annotations: SAFE, inputSchema: z.object({ folder }) }, async ({ folder }) => text((await at(folder).show(true)).url));
+    server.registerTool("open_page", { description: "Open the page with the strategy and the results.", annotations: SAFE, inputSchema: z.object({ folder }) }, async ({ folder }, ctx) => text((await at(folder, ctx).show(true)).url));
     return server;
   });
 }

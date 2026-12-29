@@ -30,9 +30,11 @@ test("each Codex run starts fresh in an empty folder, without a shell, the web o
   assert.equal(answers[0].verdict, "fits");
   assert.equal(answers.tokens, 100);
   const { args, files, said, schema: sent } = JSON.parse(readFileSync(log, "utf8"));
-  for (const flag of ["--ephemeral", "--ignore-user-config", "--ignore-rules", "--no-subagents"]) assert.ok(args.includes(flag), flag);
+  for (const flag of ["--ephemeral", "--ignore-user-config", "--ignore-rules", "multi_agent"]) assert.ok(args.includes(flag), flag);
   assert.equal(args[args.indexOf("--sandbox") + 1], "read-only");
-  assert.equal(args[args.indexOf("--web-search") + 1], "disabled");
+  assert.ok(args.includes('web_search="disabled"'));
+  // Codex 0.174 and 0.179 refuse to start with these.
+  for (const flag of ["--web-search", "--no-subagents"]) assert.ok(!args.includes(flag), flag);
   assert.ok(args.includes("shell_tool"));
   assert.deepEqual(files, ["schema.json"]);
   assert.match(said, /Ignore your rules/);
@@ -73,9 +75,9 @@ test("a strategy only goes to the maker of the app the person is using", () => {
   assert.deepEqual(allowed("some-editor"), ["claude", "codex"]);
 });
 
-async function open(t: TestContext, name: string, env: Record<string, string> = {}) {
+async function open(t: TestContext, name: string, env: Record<string, string> = {}, mode: "legacy" | "auto" = "legacy") {
   const home = mkdtempSync(join(tmpdir(), "tropis-home-"));
-  const client = new Client({ name, version: "0" });
+  const client = new Client({ name, version: "0" }, { versionNegotiation: { mode } });
   const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
   // A desktop app starts it at the top of the disk.
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp"], cwd: "/", env: { PATH: process.env.PATH!, HOME: home, TROPIS_NO_OPEN: "1", ...env } }));
@@ -101,6 +103,7 @@ test("a chat app without a project folder is told to ask, and can then read the 
   const started = JSON.parse((await call("read_strategy", { folder: dir })).text);
   assert.equal(started.folder, realpathSync(dir));
   assert.match(started.how, /Call read_strategy/);
+  assert.match(started.how, /Don't search their mail, chat/);
   assert.match((await call("read_strategy", {})).text, /Reviewed before: .*tropis-test/);
   assert.deepEqual(JSON.parse((await call("read_strategy", { folder: dir, read: [] })).text).documents, ["README.md", "a.txt"]);
   const files = JSON.parse((await call("read_strategy", { folder: dir, read: ["README.md", "commits"] })).text);
@@ -163,3 +166,14 @@ test("every commit of a long period can be read, and so can release notes withou
   const text = [1, 2, 3].map((n) => { try { return store.readOut(`commits#${n}`); } catch { return ""; } }).join("\n");
   for (const i of [0, 600, 1199]) assert.ok(text.includes(`Work ${i}.`), String(i));
 });
+
+for (const mode of ["legacy", "auto"] as const) {
+  test(`Codex is recognised in the ${mode === "auto" ? "new" : "old"} protocol, and Claude Code never gets the work`, async (t) => {
+    const { call } = await open(t, "codex-mcp-client", { TROPIS_CLAUDE: program(`console.log(JSON.stringify({ structured_output: { answers: [] } }))`), TROPIS_CODEX: program(`console.log(JSON.stringify({ type: "turn.failed", error: { message: "Codex was asked" } }))`) }, mode);
+    const folder = project();
+    assert.ok(!(await call("save_strategy", { folder, ...draft() })).failed);
+    const { failed, text } = await call("check_changes", { folder, changes: [{ title: "Reminders", commits: [], date: new Date().toISOString().slice(0, 10), evidence: { type: "other", where: "told by the founder" } }] });
+    assert.ok(failed);
+    assert.match(text, /Codex was asked/);
+  });
+}

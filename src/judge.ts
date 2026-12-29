@@ -3,7 +3,7 @@ import { decide, strength, type Grounds } from "./confidence.ts";
 import { AREA_IDS, AREAS, isBusiness, isOld, SOURCES, sourceName } from "./context.ts";
 import { define, TERMS, type TermId } from "./definitions.ts";
 import { hash, linesOf, ownerSays, today, type Store } from "./store.ts";
-import type { Advised, Answer, Bet, Candidate, Change, Critique, Fact, FactSource, FitVerdict, FoundBet, Line, OpenChoice, ProofVerdict, Shown, SourceTried, Strategy, Verdict, Weak } from "./types.ts";
+import type { Advised, Answer, Bet, Candidate, Change, Critique, Fact, FactSource, FitVerdict, FoundBet, Line, OpenChoice, ProofVerdict, Shown, SourceTried, Spent, Strategy, Verdict, Weak } from "./types.ts";
 
 export interface JobLine { id: string; kind: "mission" | "choice" | "wont" | "other"; text: string }
 export interface Job {
@@ -26,8 +26,8 @@ export interface Job {
 }
 export interface Evidence { id: string; what: "strategy" | "work" | "business"; text: string; known: "chosen" | "guess" | "seen" | "said by the founder"; about?: string; date?: string; who?: string; outcome?: string; facts?: string }
 export type RawAnswer = { item: string; verdict: Verdict; line?: string | null; quote?: string; against?: string; why?: string; who?: string; better?: string; changes?: string[]; options?: { text?: string; means?: string; line?: string; wont?: string; evidence?: string[] }[]; bets?: Partial<FoundBet>[]; change?: string; weak?: string[] } & Partial<Advised>
-/** Answers, and how many tokens they took if that is known. */
-export type Runner = (job: Job) => Promise<RawAnswer[] & { tokens?: number }>;
+/** Answers, how many tokens they took if that is known, and which program gave them. */
+export type Runner = (job: Job) => Promise<RawAnswer[] & { tokens?: number; by?: string }>;
 
 export const RUNS = [1, 2, 3];
 // The strategy's lines are few and short, so all of them fit in one run.
@@ -694,13 +694,13 @@ export function pendingJobs(store: Store): { job: Job; keys: Map<string, string>
 }
 
 export async function check(store: Store, runner: Runner, atOnce = 3): Promise<void> {
-  const spent = { runs: 0, seconds: 0, tokens: 0 };
+  const spent: Spent = { runs: 0, seconds: 0, tokens: 0 };
   const start = Date.now();
   try {
     await judge(store, async (job) => {
       const answers = await runner(job);
       // The demo's answers are written by hand and take nothing.
-      if (answers.tokens !== undefined) spent.runs++, (spent.tokens += answers.tokens);
+      if (answers.tokens !== undefined) spent.runs++, (spent.tokens += answers.tokens), (spent.by = answers.by);
       return answers;
     }, atOnce);
   } finally {
