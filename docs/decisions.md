@@ -66,6 +66,10 @@
 | Work that matches a guessed line is "Not chosen yet". Confirming the strategy makes it count, without judging again | Only the founder can turn a habit into a choice. |
 | A choice looks forgotten after five new changes with none for it, if it is older than the period. A "won't do" line looks forgotten after one change that did it | Fewer changes say little. The five is a guess to check on real projects. |
 | How long a written choice has stood comes from Git, by the day its words entered the file | The founder should see when they chose it. Without Git the page says the date is unknown. |
+| An open choice is shown only if code finds two or three directions that each have evidence of their own, beyond a guess, and at least one piece comes from outside the strategy | The AI would otherwise find a dilemma everywhere, or invent an alternative. |
+| It is worked out in one run, not three | It is a question with its evidence next to it, not a verdict, and it never changes an answer about the work. |
+| It is worked out again when the evidence changes, also when the founder corrects a finding or confirms the strategy. The work isn't judged again | A question about facts that have changed would mislead. It costs one short run. |
+| It can't be answered on the page before step 11 | The interview there takes the answer, dates it and asks what follows from it. |
 | A line is pointed out only when two of three runs say so and give a reason | One run alone would nag. |
 | A draft the owner uses isn't criticised again, and "Keep mine" holds until the words change | Otherwise it never ends. |
 | The old free vision sentence of a saved strategy becomes the big goal | Nothing is lost, and the wording check says so if it isn't one. |

@@ -114,6 +114,19 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
         const about = job.work!.filter((w) => w.title === "A dashboard of income by month").map((w) => w.id);
         return { item: item.id, verdict: about.length ? "ask" : "nothing", why: "You built a dashboard of income by month. Should Ledgerly also help people understand their income, not only get paid?", against: "A yes takes time from getting invoices paid faster.", better: EARNINGS, changes: about };
       }
+      if (job.task === "choice") {
+        const ids = (...texts: string[]) => job.evidence!.filter((e) => texts.includes(e.text)).map((e) => e.id);
+        const bookkeepers = ids("12 are paid by a bookkeeper for a client", "Bookkeepers sign up for several clients at once. Nothing was built for them", OUTSIDE);
+        if (!bookkeepers.length) return { item: item.id, verdict: "none" };
+        return {
+          item: item.id, verdict: "open", why: "Ledgerly is for people who work alone, but bookkeepers now pay for 12 of 41 accounts and you wrote to 40 more. Who comes first?",
+          against: "12 accounts in one month is a small sample, and nobody asked these bookkeepers what they need.",
+          options: [
+            { text: "People who work alone first", means: "You stop writing to bookkeepers and build nothing for them.", evidence: ids("Make the first invoice effortless", "29 of 41 paying accounts belong to the person who sends the invoices") },
+            { text: "Bookkeepers first", means: "An easy first invoice no longer comes first, because a bookkeeper sets it up.", evidence: bookkeepers },
+          ],
+        };
+      }
       let [, verdicts, id, why, against, who] = [...rows, ...earlier].find(([title]) => title === item.title)!;
       // The owner may say yes to the question, and then the dashboard has a choice to serve.
       const added = job.lines.find((l) => l.text === EARNINGS);

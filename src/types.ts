@@ -128,10 +128,11 @@ export type RunVerdict = FitVerdict | "uncovered";
 export type MissionVerdict = "serves" | "does_not" | "cant_tell";
 export type WordsVerdict = "meets" | "breaks" | "cant_tell";
 export type GapVerdict = "ask" | "nothing";
-export type Verdict = RunVerdict | MissionVerdict | WordsVerdict | GapVerdict;
+export type ChoiceVerdict = "open" | "none";
+export type Verdict = RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict;
 export type Confidence = "high" | "medium" | "low" | "none";
 
-export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[] }
+export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[]; /** The directions of an open choice, with the ids of what speaks for each. */ options?: { text: string; means: string; evidence: string[] }[] }
 
 /** What Tropis said about one change, and what the owner said back. */
 export interface Finding {
@@ -161,6 +162,14 @@ export interface Finding {
   open?: "unchosen" | "thin" | null;
 }
 
+/** A choice the company has to make and hasn't, with what really speaks for each side. */
+export interface OpenChoice {
+  question: string;
+  /** Why it may not have to be made now. */
+  against: string;
+  options: { text: string; /** What it takes to choose this. */ means: string; evidence: { text: string; from: string }[] }[];
+}
+
 /** What became of a choice. "unknown" is chosen, with too little to tell whether the work follows it. */
 export interface ChoiceState { kind: "chosen" | "forgotten" | "unchosen" | "unknown"; why: string }
 
@@ -185,4 +194,6 @@ export interface Review {
   /** Missing in reviews from before the period was chosen. */
   scope?: Scope | null;
   spent?: Spent | null;
+  /** Missing in reviews from before this was looked for. */
+  choice?: OpenChoice | null;
 }
