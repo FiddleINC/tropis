@@ -293,6 +293,11 @@ test("other advice doesn't wait for a question, and neither does a test of somet
   assert.deepEqual([view(store).bets[0].state, advice!.kind], ["untested", "test"]);
 });
 
+test("words that speak for it don't replace the place that couldn't be read", async () => {
+  const { store, advice } = await blind({ bets: (job) => ({ verdict: "bets", bets: [{ ...bet(job).bets![0], ask: "How many pay?", for: [{ id: job.evidence!.find((e) => e.text.startsWith("Freelancers send"))!.id, shows: "says" }] }] }) });
+  assert.deepEqual([view(store).bets[0].state, advice!.kind], ["untested", "ask"]);
+});
+
 test("advice doesn't wait when no question is left to ask", async () => {
   assert.equal((await blind({ bets: bet })).advice!.kind, "test");
 });

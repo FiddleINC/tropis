@@ -479,7 +479,7 @@ function workView() {
       S.past && S.past.asked.length ? h("div", { class: "card" }, h("h3", null, "What Tropis asked"), S.past.asked.map((q) => h("div", { class: "past" }, h("p", { class: "name" }, q.question), q.answer ? h("p", { class: "mut" }, `You said: ${q.answer}`) : null))) : null,
       S.problem ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "The check stopped"), h("p", null, S.problem), h("div", { class: "row foot" }, button("Try again", "retry", () => send("/api/check"), "go"))) : null,
       // One thing at a time: what could turn the direction around comes first.
-      draftCard() || (S.ask && ["customer", "choice"].includes(S.ask.kind) ? askCard() || choiceCard() : S.needsWontDo && !first ? null : questionCard(true) || askCard()),
+      draftCard() || (first || S.ask && ["customer", "choice"].includes(S.ask.kind) ? askCard() || choiceCard() : S.needsWontDo ? null : questionCard(true) || askCard()),
       S.strategyDraft || !(S.ask && S.ask.kind === "choice") ? choiceCard() : null,
       betsCard(),
       openCard(),

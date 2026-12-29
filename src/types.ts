@@ -261,6 +261,8 @@ export interface Bet extends Pick<FoundBet, "text" | "matters" | "limits" | "set
   for: Weighed[];
   against: Weighed[];
   accepted: { text: string; from: string } | null;
+  /** Nothing settles it, and a place that could show it wasn't read. Missing in earlier reviews. */
+  blind?: boolean;
   /** Missing in earlier reviews. */
   strength?: Strength;
   critique?: Critique;

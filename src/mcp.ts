@@ -91,6 +91,8 @@ export function serve(root: string) {
   let page: Promise<Page> | null = null;
   let opened = false;
   let listed = false;
+  /** The question the agent has just passed on. What the person says next is probably the answer. */
+  let passed: Ask | null = null;
   const show = async () => {
     const running = await (page ??= servePage(store, claudeRunner()));
     if (!opened) open(running.url);
@@ -121,6 +123,9 @@ export function serve(root: string) {
         }),
       },
       async (input) => {
+        const ask = passed;
+        passed = null;
+        if (ask && input.areas.some((a) => a.facts.some((f) => f.how.kind === "stated"))) throw new Error(`Nothing was saved yet. If this is their answer to “${ask.question}”, call answer_question with the id ${ask.id} and their own words. Only that brings back new advice. If it is about something else, call save_context again.`);
         store.saveContext(input);
         const unknown = view(store).context!.areas.filter((a) => !a.facts.length).map((a) => a.name);
         return text(`Saved.${unknown.length ? ` Not known: ${unknown.join(", ")}.` : ""}`);
@@ -171,6 +176,7 @@ export function serve(root: string) {
         }
         const running = await show();
         await running.check();
+        passed = view(store).ask;
         return text(result(store, running.url));
       },
     );
@@ -188,6 +194,7 @@ export function serve(root: string) {
         const running = await show();
         await running.check();
         const now = view(store);
+        passed = now.ask;
         return text({ advice: advised(now.advice), ask: asked(now.ask), stillOpen: now.unanswered.length, strategyDraft: now.strategyDraft && `Their answer would ${now.strategyDraft.there ? `put “${now.strategyDraft.choice}” first among` : `add “${now.strategyDraft.choice}” to`} their choices${now.strategyDraft.wont ? ` and “${now.strategyDraft.wont}” to what they won't do` : ""}. Only they can accept that, at ${running.url}` });
       },
     );

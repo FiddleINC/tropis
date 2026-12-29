@@ -64,7 +64,7 @@ test("an answer that changes the advice brings the new advice back with it", asy
   const dir = project();
   const store = new Store(dir);
   store.saveDraft(draft());
-  store.saveContext({ payer: "unknown", areas: [{ about: "traction", facts: [{ text: "Some of them pay", how: { kind: "inferred", because: "The README says so.", from: "README.md" } }] }], sources: [] });
+  store.saveContext({ payer: "unknown", areas: [{ about: "traction", facts: [{ text: "Some of them pay", how: { kind: "inferred", because: "The README says so.", from: "README.md" } }] }, { about: "stage", facts: [], question: "How far are you?" }], sources: [] });
   store.saveChanges([{ title: "Reminders by text message", commits: [], date: today() }]);
   await check(store, fakeRunner(() => ({ verdict: "fits", who: "Freelancers" })));
   const { ask } = view(store);
@@ -79,6 +79,14 @@ test("an answer that changes the advice brings the new advice back with it", asy
   const said = (result.content as { text: string }[])[0].text;
   assert.equal(JSON.parse(said).advice?.text, "Carry on", said);
   assert.equal(JSON.parse(said).stillOpen, 0, "a number, or the agent asks them all");
+  // Saved as a finding, the answer would leave the advice as it was.
+  const { ask: next } = JSON.parse(said);
+  assert.equal(next.question, "How far are you?");
+  const facts = { payer: "unknown", areas: [{ about: "stage", facts: [{ text: "300 people pay", how: { kind: "stated", date: today(), quote: "300 people pay" } }] }], sources: [{ type: "file", where: "README.md", read: true }] };
+  const save = async () => ((await client.callTool({ name: "save_context", arguments: facts })).content as { text: string }[])[0].text;
+  const stopped = await save();
+  assert.ok(stopped.includes(next.id) && /answer_question/.test(stopped), stopped);
+  assert.match(await save(), /^Saved/, "it may be something else they said");
 });
 
 test("the agent gets one question and what to say about the work that was left out", async () => {

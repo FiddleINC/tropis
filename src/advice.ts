@@ -97,7 +97,7 @@ export function advice(store: Store): Advice | null {
     }
     // Nobody could look it up, but the founder may know. Telling them to find out comes only after asking.
     const bet = v.candidate.kind === "test" ? picture(store).bets.find((b) => v.candidate.title === testOf(b.text)) : undefined;
-    if (bet?.state === "unknown" && comes(store, bet.ask)) return {
+    if (bet?.blind && comes(store, bet.ask)) return {
       kind: "ask", text: "Tropis needs an answer from you first", depends: "", rejected, next: "", means: "", evidence: [], second: null, open,
       why: "The advice depends on something Tropis couldn’t look up, and you may know it. If you don’t, say so. Then the advice is about how to find out.",
       runs: runs.map((r) => ({ text: r.advice?.text ?? "Nothing stands out", why: r.why ?? "", same: r.advice?.about === v.candidate.id })),
