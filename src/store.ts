@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import * as z from "zod/v4";
-import { AREA_IDS, clean, merge } from "./context.ts";
+import { AREA_IDS, clean, isBusiness, merge, sourceName } from "./context.ts";
 import { TERMS } from "./definitions.ts";
 import { cover, periodOf, type Period } from "./period.ts";
 import type { Answer, AreaId, Change, Context, Draft, FitVerdict, Line, NewChange, NewContext, Plan, Review, Saved, Scope, Source, Spent, Strategy, Vision } from "./types.ts";
@@ -44,6 +44,7 @@ const READABLE = z.looseObject({
   scope: z.looseObject({
     from: z.iso.date(), to: z.iso.date(), first: z.boolean(), history: z.string(), marks: z.boolean(), commits: z.number(), ungrouped: z.number(), tips: z.array(z.string()).optional(),
     releases: z.array(z.looseObject({ name: z.string(), date: z.string() })), leftOut: z.array(z.looseObject({ release: z.string(), why: z.string() })),
+    outside: z.looseObject({ changes: z.number(), read: z.array(z.string()), unread: z.array(z.string()) }).optional(),
   }).nullish(),
   spent: z.looseObject({ runs: z.number(), seconds: z.number(), tokens: z.number() }).nullish(),
   strategy: z.looseObject({
@@ -377,7 +378,12 @@ export class Store {
   /** Saves the work to judge, once it covers every release of the period. */
   startReview(changes: NewChange[], leftOut: Scope["leftOut"] = [], on = today()) {
     const { scope, releases } = cover(this.period(on), changes, leftOut, (...args) => this.git(...args));
-    this.saveChanges(changes, scope, releases);
+    // Sources of an earlier review say nothing about this one.
+    const context = this.context();
+    const tools = (context && context.date > scope.from || scope.first ? context?.sources ?? [] : []).filter((s) => isBusiness(s.type));
+    const names = (read: boolean) => tools.filter((s) => s.read === read).map((s) => sourceName(s.type, s.where));
+    const outside = { changes: changes.filter((c) => c.evidence && !c.commits.length).length, read: names(true), unread: names(false) };
+    this.saveChanges(changes, { ...scope, outside }, releases);
   }
 
   /** The judge reads what Git recorded, not only the agent's summary of it. */
@@ -395,11 +401,14 @@ export class Store {
       });
       const shared = changes.some((other) => other !== change && other.title !== change.title && other.commits.some((c) => change.commits.includes(c)));
       const part = shared ? `This commit holds other work too. Judge only: ${change.title.trim()}` : "";
-      const facts = [part, change.note?.trim().slice(0, 600), ...commits.map((c) => c.text)].filter(Boolean).join("\n\n").slice(0, 4000);
+      const seen = change.evidence && sourceName(change.evidence.type, change.evidence.where);
+      const outside = seen && !commits.length ? seen : undefined;
+      const where = seen && (outside ? `Work outside the code, seen in ${seen}.` : `Also seen in ${seen}.`);
+      const facts = [where, part, change.note?.trim().slice(0, 600), ...commits.map((c) => c.text)].filter(Boolean).join("\n\n").slice(0, 4000);
       const date = commits.map((c) => c.date).sort().at(-1) ?? change.date ?? today();
       const title = change.title.trim().slice(0, 160);
       // Everything that tells two changes apart is in the id, so one never receives the other's answers.
-      return { id: hash([change.commits, title, date, facts]), title, date, facts, ...(releases[i] !== undefined && { release: releases[i] }) };
+      return { id: hash([change.commits, title, date, facts]), title, date, facts, ...(releases[i] !== undefined && { release: releases[i] }), ...(outside && { outside }) };
     });
     const unique = [...new Map(saved.map((c) => [c.id, c])).values()];
     this.write("changes.json", unique.sort((a, b) => b.date.localeCompare(a.date)));

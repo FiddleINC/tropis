@@ -25,6 +25,9 @@ export function sourceName(type: FactSource, where: string) {
   return [SOURCES[type], place].filter(Boolean).join(", ") || type;
 }
 
+/** Where work outside the code shows up. */
+export const isBusiness = (type: FactSource) => !["file", "website", "git"].includes(type);
+
 /** Older than about half a year may no longer be true. */
 export const isOld = (date: string, on: string) => Date.parse(on) - Date.parse(date) > 183 * 86_400_000;
 
@@ -34,11 +37,15 @@ const AMERICAN = /(?:\(\d{3}\) ?|\b\d{3}[ .-])\d{3}[ .-]\d{4}\b/;
 /** Dates and amounts have digits too, so only what is dialled counts. */
 const hasContact = (text: string) => EMAIL.test(text) || AMERICAN.test(text) || (text.match(PHONE) ?? []).some((n) => !/\d{4}-\d{2}-\d{2}/.test(n) && n.replace(/\D/g, "").length >= 9);
 
+export function refuseContact(name: string, text: string) {
+  if (hasContact(text)) throw new Error(`${name} holds contact details. Save only what was found, never names, addresses or numbers of people.`);
+}
+
 /** Checks and tidies what the agent found. `verify` makes sure words quoted from a file are in it. */
 export function clean(input: NewContext, date: string, verify: (name: string, file: string, quote: string) => void): Omit<Context, "corrected"> {
   const tidy = (name: string, text: string, max = 300) => {
     const short = text.trim().slice(0, max);
-    if (hasContact(short)) throw new Error(`${name} holds contact details. Save only what was found, never names, addresses or numbers of people.`);
+    refuseContact(name, short);
     return short;
   };
   const place = (name: string, type: FactSource, where: string) => {

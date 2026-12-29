@@ -22,6 +22,8 @@ export const HOW = `Tropis checks a product's recent work against its own strate
 4. Collect the work of the whole period, not only the latest commits. The first review covers about three months, and a later one starts where the last one stopped. Go through every release in "period", its notes or changelog and its commits, and find what a customer could notice and what decided a direction. Then call check_changes:
    - One change is one thing that became different for someone, often many commits. Give it a plain title that says what a user would notice. When one commit holds unrelated work, make a change for each part and say in its note which part it is.
    - Aim for at most 20 changes, with the ones that matter most to customers or to the direction first in line. Put routine fixes and tidying together in one or two changes that name what they kept working. Anything about safety, security, law or a problem customers felt gets a change of its own.
+   - Add work outside the code that the sources you already read show: a price change, a sales campaign, a partnership, a decision to stop something. Say where you saw it under evidence, and leave out names. A customer conversation is not work done, unless it decided something, and what customers said belongs in save_context. If a commit and a business tool show the same work, it is one change. Never say what came of it unless a source does.
+   - If the person tells you about such work, use it, with "other" and "told by the founder" as the evidence. Don't ask them to list it.
    - Every release needs at least one change. List one under leftOut only if it holds nothing a customer would notice, and say why.
    - Say in the note what you don't know, such as whether it reached customers. Never say how long something took: commits don't show it.
    - Do not judge the changes yourself and do not say how sure anything is: the tool does both.
@@ -124,7 +126,7 @@ export function serve(root: string) {
       {
         description: "Judge the work of the period against the strategy in three separate runs. Takes a few minutes. The confidence is set by code.",
         inputSchema: z.object({
-          changes: z.array(z.object({ title: z.string(), commits: z.array(z.string()).describe("Commit ids from git log; empty for work outside the code"), note: z.string().optional(), date: z.iso.date().optional().describe("Needed for work without commits"), release: z.string().optional().describe("Only for work that a changelog names and no commit shows") })).min(1).max(30),
+          changes: z.array(z.object({ title: z.string(), commits: z.array(z.string()).describe("Commit ids from git log; empty for work outside the code"), note: z.string().optional(), date: z.iso.date().optional().describe("Needed for work without commits"), release: z.string().optional().describe("Only for work that a changelog names and no commit shows"), evidence: z.object({ type, where: z.string().describe("Name of the list, report or document") }).optional().describe("Where you saw work outside the code. Needed when there is no commit") })).min(1).max(30),
           leftOut: z.array(z.object({ release: z.string(), why: z.string().max(200) })).max(50).optional().describe("Releases with nothing a customer would notice"),
         }),
       },

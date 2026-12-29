@@ -92,8 +92,8 @@ export interface NewContext {
   sources: SourceTried[];
 }
 
-export interface NewChange { title: string; commits: string[]; note?: string; date?: string; /** For work that only a changelog names. */ release?: string }
-export interface Change { id: string; title: string; date: string; facts: string; /** Null if it is in no release yet, missing if that isn't known. */ release?: string | null }
+export interface NewChange { title: string; commits: string[]; note?: string; date?: string; /** For work that only a changelog names. */ release?: string; /** Where work outside the code was seen. */ evidence?: { type: FactSource; where: string } }
+export interface Change { id: string; title: string; date: string; facts: string; /** Null if it is in no release yet, missing if that isn't known. */ release?: string | null; /** Where it was seen, if no code shows it. */ outside?: string }
 
 export interface Release { name: string; date: string }
 /** What a review covers and what it can't show. */
@@ -113,6 +113,8 @@ export interface Scope {
   commits: number;
   /** Commits that are in none of the changes. */
   ungrouped: number;
+  /** Work without code, and the business tools that could have shown it. Missing in the first reviews with a scope. */
+  outside?: { changes: number; read: string[]; unread: string[] };
 }
 /** What the checks really took. */
 export interface Spent { runs: number; seconds: number; tokens: number }
@@ -148,6 +150,7 @@ export interface Finding {
   runs: { verdict: RunVerdict; why: string; who: string; line: string | null; against: string }[];
   mark: "right" | FitVerdict | null;
   release?: string | null;
+  outside?: string;
 }
 
 /**

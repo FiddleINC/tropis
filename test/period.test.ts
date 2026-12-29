@@ -236,13 +236,13 @@ test("without Git or releases it says so instead of guessing", async () => {
   const store = new Store(project());
   store.saveDraft(draft());
   store.confirm();
-  store.startReview([{ title: "A", commits: [], date: "2026-12-01" }], [], TODAY);
+  store.startReview([{ title: "A", commits: [], date: "2026-12-01", evidence: { type: "documents", where: "Plan" } }], [], TODAY);
   await review(store, TODAY);
   const { scope, changes } = view(store);
   assert.equal(scope!.history, "none");
   assert.deepEqual(scope!.releases, []);
   assert.equal(changes[0].release, undefined);
-  assert.throws(() => store.startReview([{ title: "Long ago", commits: [], date: "2025-12-01" }], [], TODAY), /Long ago/);
+  assert.throws(() => store.startReview([{ title: "Long ago", commits: [], date: "2025-12-01", evidence: { type: "documents", where: "Plan" } }], [], TODAY), /Long ago/);
 });
 
 test("a cut-off Git history is named", () => {
