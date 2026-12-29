@@ -1,4 +1,5 @@
 // node eval/advice.ts [times]    asks your own Claude Code for the open choice, the assumptions and the recommendation for ten made-up companies, about 350 short runs
+// node eval/advice.ts goals      only drafts their big goals, about ten short runs. Nothing scores these: read them
 // Every company is made up. The labels say what a careful adviser should answer, and were written before the first run.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -104,12 +105,13 @@ const companies: Company[] = [
 
 const claude = claudeRunner();
 /** Only the open choice, the assumptions and the recommendation are tried here. The rest is filled in. */
-const runner = (c: Company): Runner => async (job) => (job.task === "choice" || job.task === "bets" || job.task === "proof" || job.task === "challenge" || job.task === "advice" ? claude(job) : job.items.map((i) => ({
+const runner = (c: Company): Runner => async (job) => ((goalsOnly ? job.task === "goal" : job.task === "choice" || job.task === "bets" || job.task === "proof" || job.task === "challenge" || job.task === "advice") ? claude(job) : job.items.map((i) => ({
   item: i.id, verdict: job.task === "fit" ? "uncovered" as const : job.task === "gap" ? "nothing" as const : job.task === "words" ? "meets" as const : "cant_tell" as const,
   why: `${i.title}.`, who: c.work.find(([title]) => title === i.title)?.[1] ?? "",
 })));
 
-const times = Number(process.argv[2] ?? 3);
+const goalsOnly = process.argv[2] === "goals";
+const times = goalsOnly ? 1 : Number(process.argv[2] ?? 3);
 const score = { choice: 0, sides: 0, sidesOf: 0, named: 0, state: 0, false: 0, advice: 0, of: 0, then: 0, thenOf: 0 };
 const lines: string[][] = companies.map(() => []);
 async function one(c: Company, out: string[]) {
@@ -123,6 +125,7 @@ async function one(c: Company, out: string[]) {
   store.saveContext({ payer: "unknown", areas, sources: [...sources, { type: "file", where: "README.md", read: true }, ...(c.unread ?? []).map((type) => ({ type, where: "", read: false }))] }, DAY);
   store.startReview(c.work.map(([title]) => ({ title, commits: [], date: DAY, evidence: { type: "documents", where: "Release notes" } })), [], DAY);
   await check(store, runner(c));
+  if (goalsOnly) return void out.push(`  ${c.mission}`, ...view(store).strategy!.goalDrafts.map((g) => `  - ${g.text} (${g.evidence.map((e) => e.text).join(" / ")})`));
   const { openChoice, bets, advice } = view(store);
   const right = !!openChoice === !!c.open;
   const sides = !!openChoice && !!c.open && c.open.every((r) => openChoice.options.some((o) => r.test(o.text)));
