@@ -164,3 +164,23 @@ test("work the founder calls a detour no longer speaks for a direction", async (
   assert.ok(!asked()[1].evidence!.some((e) => e.what === "work"));
   assert.equal(view(store).openChoice, null);
 });
+
+test("an open choice carries its best case against, and most critics can stop it", async () => {
+  const critics = async (falls: number) => {
+    const store = new Store(project());
+    store.saveDraft(draft());
+    store.saveContext(context([seen("9 of 40 accounts are agencies")]), "2098-12-21");
+    store.saveChanges([{ title: "Shared client list", commits: [], date: "2099-01-01" }]);
+    const runner = fakeRunner(() => ({ verdict: "uncovered", who: "Agencies" }), undefined, undefined, freelancersOrAgencies, undefined, undefined, (job) => ({ verdict: job.run > falls ? "stands" : "falls", why: "One list serves both.", change: "Agencies leave." }));
+    await check(store, runner);
+    return { open: openChoice(store), runner };
+  };
+  const { open, runner } = await critics(1);
+  assert.deepEqual([open!.critique!.agree, open!.critique!.against, open!.critique!.change], [2, "One list serves both.", "Agencies leave."]);
+  assert.equal(open!.strength!.level, "thin");
+  assert.match(open!.strength!.limits[0], /for “Freelancers first” there is only what you plan, say or built/);
+  const seenByCritic = runner.jobs.filter((j) => j.task === "challenge");
+  assert.deepEqual(seenByCritic.map((j) => j.run), [1, 2, 3]);
+  assert.match(seenByCritic[0].items[0].facts, /9 of 40 accounts are agencies/);
+  assert.equal((await critics(2)).open, null);
+});

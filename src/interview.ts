@@ -53,7 +53,7 @@ function open(store: Store): Ask[] {
   const choice = openChoice(store);
   if (choice) list.push({ kind: "choice", about: "goals", question: choice.question, why: "Both sides have real evidence, and you can’t put both first.", options: choice.options.map(({ text, means, line, wont }) => ({ text, means, line, wont })), topics: choice.options.flatMap((o) => o.evidence.map((e) => e.text)) });
   for (const bet of bets(store)) {
-    if (!bet.ask || bet.accepted || bet.state === "supported") continue;
+    if (!bet.ask || bet.accepted || bet.state === "supported" || bet.critique!.agree < 2) continue;
     list.push({ kind: "bet", about: bet.about, question: bet.ask, why: `Your plan rests on this: “${bet.text}”. ${bet.why}`, options: [], topics: [...bet.rests, ...bet.for.map((e) => e.text), ...bet.against.map((e) => e.text)] });
   }
   for (const id of MATTERS) {

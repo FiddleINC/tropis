@@ -39,7 +39,7 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{border-top:1px solid var(--line)}
 .sq{display:inline-block;width:14px;height:14px;border-radius:5px;background:var(--ink);flex:none}
 .sq.upkeep{background:var(--mut);opacity:.55}.sq.doesnt_fit{background:none;border:1.5px dashed var(--ink)}.sq.cant_tell{background:linear-gradient(135deg,var(--ink) 50%,transparent 50%);border:1.5px solid var(--ink)}.sq.wait{background:var(--field)}
 .item{display:flex;flex-wrap:wrap;gap:2px 18px;padding:14px 0;align-items:center}.item .name{flex-basis:100%}.item>button{margin-left:auto}
-@media(min-width:860px){.item{display:grid;grid-template-columns:minmax(0,1fr) 11em 12em 6em;gap:6px 24px;padding:16px 0}.item>button{margin-left:0}.bet{grid-template-columns:minmax(0,1fr) 15em 6em}}
+@media(min-width:860px){.item{display:grid;grid-template-columns:minmax(0,1fr) 11em 12em 6em;gap:6px 24px;padding:16px 0}.item>button{margin-left:0}}
 .verdict,.conf{display:flex;align-items:center;gap:9px;font-size:15px}
 .bars{display:flex;gap:3px;align-items:flex-end}.bars i{width:5px;border-radius:2px;background:var(--line)}.bars i:nth-child(1){height:8px}.bars i:nth-child(2){height:11px}.bars i:nth-child(3){height:14px}.bars i.f{background:var(--ink)}
 .why{background:var(--field);border-radius:18px;padding:18px 20px;margin:0 0 18px}.why button,.side button{background:var(--card)}.why button.go{background:var(--ink)}.why button.txt{background:none}
@@ -74,6 +74,8 @@ const OPEN = { unchosen: "Not chosen yet", thin: "Not judged" };
 const verdictOf = (c) => OPEN[c.open && c.verdict === "cant_tell" ? c.open : ""] || (c.verdict === "cant_tell" && c.uncovered ? RUN.uncovered : WORDS[c.verdict]);
 const RUN = { ...WORDS, uncovered: "Not mentioned" };
 const ORDER = { doesnt_fit: 0, cant_tell: 1, fits: 2, upkeep: 3 };
+const STRONG = { strong: ["Strong evidence", 3], fair: ["Some evidence", 2], thin: ["Thin evidence", 1] };
+const PROOF = { shows: "shows it", hints: "points to it", contradicts: "shows the opposite", doubts: "raises doubt", silent: "says nothing about it" };
 const SURE = { high: ["High confidence", 3], medium: ["Medium confidence", 2], low: ["Low confidence", 1] };
 
 // S is what the page shows: today, or an earlier review that can only be read.
@@ -199,7 +201,26 @@ function choiceCard() {
       h("p", { class: "mut" }, "What speaks for it"), h("ul", null, o.evidence.map((e) => h("li", null, h("p", null, e.text), h("p", { class: "src" }, e.from)))),
       ask ? h("div", { class: "foot" }, button("Choose this", "pick-" + o.text, () => reply(ask.id, o.text), "", { "aria-label": "Choose: " + o.text })) : null))),
     c.against ? h("p", null, h("span", { class: "mut" }, "Why it may be able to wait: "), c.against) : null,
+    c.critique ? [h("div", null, button(open.has("choice") ? "Close" : "How sure is this?", "why-choice", () => { open.has("choice") ? open.delete("choice") : open.add("choice"); render(); }, "txt", { "aria-expanded": String(open.has("choice")) })),
+      open.has("choice") ? h("div", { class: "why" }, h("dl", null, trust(c, "choice"))) : null] : null,
     !ask ? null : editing === "ask-" + ask.id ? ownWords(ask) : h("div", { class: "row foot" }, writeOwn(ask), now ? button("Leave it open", "skip", () => reply(ask.id, null), "txt") : null));
+}
+
+const bars = ([word, n]) => [h("span", { class: "bars", "aria-hidden": "true" }, [1, 2, 3].map((i) => h("i", { class: i <= n ? "f" : "" }))), word];
+/** How far an assessment can be trusted: the evidence first, then whether the checks agree. These are two different things. */
+function trust(a, id, limits) {
+  const { strength: s, critique: c } = a, all = checks.has(id);
+  if (!s || !c) return limits ? [h("dt", null, "Weak point"), h("dd", null, limits)] : null;
+  const why = and(s.limits);
+  const read = [...(a.for ?? []), ...(a.against ?? [])].filter((e) => e.votes);
+  return [
+    h("dt", null, "How strong it is"), h("dd", null, `${STRONG[s.level] ? STRONG[s.level][0] : "No evidence yet"}${why ? ": " + why : ""}.${limits ? " " + limits : ""}`),
+    c.against ? [h("dt", null, "Case against"), h("dd", null, c.against)] : null,
+    c.change && !a.settle ? [h("dt", null, "Would change this"), h("dd", null, c.change)] : null,
+    h("dt", null, "Three checks"), h("dd", null, c.agree === 3 ? "All three made a case against it and still agree with it. That makes it stable, not proven." : c.agree === 2 ? "Two of three agree with it." : c.agree ? "Only one of three agrees with it." : "None of the three agrees with it.",
+      h("div", null, button(all ? "Hide the checks" : "Read each check", "checks-" + id, () => { all ? checks.delete(id) : checks.add(id); render(); }, "txt", { "aria-expanded": String(all) })),
+      all ? h("ol", { class: "checks" }, c.runs.map((r) => h("li", null, h("span", { class: "name" }, r.stands ? "Agrees" : "Doesn’t agree"), r.against ? h("p", null, r.against) : null)),
+        read.map((e) => h("li", null, h("span", { class: "name" }, `“${e.text}”`), h("p", null, new Set(e.votes).size === 1 ? `All three say that it ${PROOF[e.votes[0]]}.` : `Read three times: ${and(e.votes.map((v) => PROOF[v]))}.`)))) : null)];
 }
 
 const BET = { supported: ["fits", "Backed by evidence"], mixed: ["cant_tell", "Evidence on both sides"], contradicted: ["doesnt_fit", "Evidence against it"], untested: ["cant_tell", "Not tested yet"], unknown: ["wait", "Couldn’t be checked"] };
@@ -209,13 +230,14 @@ function betsCard() {
   const found = (title, list) => list.length ? [h("dt", null, title), h("dd", null, list.map((e) => h("div", { class: "found" }, e.text, h("div", { class: "src" }, e.from))))] : null;
   return h("div", { class: "card" }, h("h3", null, "What has to be true"), h("p", { class: "mut" }, "Your plan rests on these. If one is wrong, good work won’t save it."), h("ul", null, S.bets.map((b, i) => {
     const id = "bet-" + i, shown = open.has(id), [look, word] = BET[b.state] ?? BET.unknown;
-    return h("li", null, h("div", { class: "item bet" }, h("div", { class: "name", style: "font-size:17px" }, b.text),
+    return h("li", null, h("div", { class: "item" }, h("div", { class: "name", style: "font-size:17px" }, b.text),
       h("div", { class: "verdict" }, h("i", { class: "sq " + look, "aria-hidden": "true" }), word),
+      h("div", { class: "conf" }, b.strength && STRONG[b.strength.level] ? bars(STRONG[b.strength.level]) : null),
       button(shown ? "Close" : "Why", "why-" + id, () => { shown ? open.delete(id) : open.add(id); render(); }, "txt", { "aria-expanded": String(shown), "aria-label": (shown ? "Close: " : "Why: ") + b.text })),
       shown ? h("div", { class: "why" }, h("dl", null,
         h("dt", null, "What is known"), h("dd", null, b.why),
         found("Speaks for it", b.for), found("Speaks against it", b.against),
-        b.limits ? [h("dt", null, "Weak point"), h("dd", null, b.limits)] : null,
+        trust(b, id, b.limits),
         h("dt", null, "Why it matters"), h("dd", null, b.matters),
         h("dt", null, "Rests on it"), h("dd", null, b.rests.map((t) => `“${t}”`).join(", ")),
         b.settle ? [h("dt", null, "Would settle it"), h("dd", null, b.settle)] : null,
@@ -399,7 +421,7 @@ function item(c) {
     h("div", { class: "item" },
       h("div", { class: "name", style: "font-size:17px" }, c.title),
       h("div", { class: "verdict" }, h("i", { class: "sq " + (c.verdict || "wait"), "aria-hidden": "true" }), c.verdict ? verdictOf(c) : S.checking ? "Checking" : "Not checked"),
-      h("div", { class: "conf" }, sure ? [h("span", { class: "bars", "aria-hidden": "true" }, [1, 2, 3].map((i) => h("i", { class: i <= sure[1] ? "f" : "" }))), sure[0]] : null),
+      h("div", { class: "conf" }, sure ? bars(sure) : null),
       c.verdict ? button(shown ? "Close" : "Why", "why-" + c.id, () => { shown ? open.delete(c.id) : open.add(c.id); render(); }, "txt", { "aria-expanded": String(shown), "aria-label": (shown ? "Close: " : "Why: ") + c.title }) : h("span")),
     shown && c.verdict ? h("div", { class: "why" }, h("dl", null,
       c.why ? [h("dt", null, "Reason"), h("dd", null, c.why)] : null,

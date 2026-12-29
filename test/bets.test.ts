@@ -18,12 +18,12 @@ const say = (bet: Partial<Omit<Raw, "for" | "against" | "accepted">> & { for?: s
   return { verdict: "bets" as const, bets: [{ text: "Freelancers will pay for reminders", rests: ["c2"], matters: "Two of the last changes depend on it.", limits: "", settle: "Ask five users to pay.", ask: "Has anyone paid for this?", where: ["payments"], ...bet, for: read(bet.for), against: read(bet.against), accepted: (bet.accepted ?? []).map(id) }] as Raw[] };
 };
 
-async function setup(facts: NewContext | null, judge: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }, proof?: Parameters<typeof fakeRunner>[5]) {
+async function setup(facts: NewContext | null, judge: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }, proof?: Parameters<typeof fakeRunner>[5], critic?: Parameters<typeof fakeRunner>[6]) {
   const store = new Store(project());
   store.saveDraft(draft());
   if (facts) store.saveContext(facts, "2098-12-21");
   store.saveChanges([{ title: "Reminders by text message", commits: [], date: "2099-01-01" }]);
-  const runner = fakeRunner(() => ({ verdict: "fits", who: "Freelancers" }), undefined, undefined, undefined, judge, proof);
+  const runner = fakeRunner(() => ({ verdict: "fits", who: "Freelancers" }), undefined, undefined, undefined, judge, proof, critic);
   await check(store, runner);
   return { store, runner, asked: runner.jobs.filter((j) => j.task === "bets"), bet: view(store).bets[0] };
 }
@@ -68,16 +68,24 @@ test("evidence against a bet is shown with it, and both sides together are mixed
   assert.deepEqual([both.bet.state, both.bet.limits], ["mixed", "Three people is a small sample."]);
 });
 
-test("what people say on both sides is mixed, and what they do weighs more", async () => {
+test("what people say settles nothing on either side, and what they do weighs more", async () => {
   const facts = context([seen("12 people asked for reminders", "meetings"), seen("5 people said reminders annoy them", "meetings"), seen("20 people switched reminders off", "analytics")]);
   const words = await setup(facts, say({ for: ["s:12 people asked"], against: ["s:5 people said"] }));
-  assert.equal(words.bet.state, "mixed");
+  assert.equal(words.bet.state, "untested");
+  assert.match(words.bet.why, /different things/);
   const use = await setup(facts, say({ for: ["s:12 people asked"], against: ["d:20 people switched"] }));
   assert.equal(use.bet.state, "contradicted");
   assert.match(use.bet.why, /what people do/);
   const only = await setup(facts, say({ against: ["s:5 people said"] }));
-  assert.equal(only.bet.state, "contradicted");
+  assert.equal(only.bet.state, "untested");
   assert.match(only.bet.why, /nothing shows what they do/);
+});
+
+test("reading the Git history doesn't count as looking where customers would show it", async () => {
+  const facts = context([], [{ type: "git", where: "History", read: true }, { type: "payments", where: "", read: false }]);
+  const { bet } = await setup(facts, say({ where: ["git", "payments"] }));
+  assert.equal(bet.state, "unknown");
+  assert.match(bet.why, /could show in your payments, but/);
 });
 
 test("a finding named on both sides counts for neither", async () => {
@@ -191,4 +199,69 @@ test("nothing is shown or asked about an assumption until its evidence is checke
   await check(store, inner);
   assert.equal(bets(store)[0].state, "supported");
   assert.equal(inner.jobs.filter((j) => j.task === "bets").length, 1);
+});
+
+const judged = (facts: NewContext, bet: Parameters<typeof say>[0], proof?: Parameters<typeof fakeRunner>[5], critic?: Parameters<typeof fakeRunner>[6]) => setup(facts, say(bet), proof, critic);
+
+test("three checks that agree don't make weak evidence strong", async () => {
+  const one = await judged(context([seen("3 people pay for reminders")]), { for: ["d:3 people pay"] }, undefined, () => ({ verdict: "stands", weak: ["few"] }));
+  assert.equal(one.bet.critique!.agree, 3);
+  assert.deepEqual([one.bet.state, one.bet.strength!.level], ["supported", "thin"]);
+  assert.match(one.bet.strength!.limits.join(), /few people.*single finding/);
+  const words = await judged(context([seen("9 of 10 said they would pay", "meetings"), seen("40 people asked for it", "meetings")]), { for: ["s:9 of 10", "s:40 people"] });
+  assert.deepEqual([words.bet.strength!.level, words.bet.critique!.agree], ["thin", 3]);
+  const none = await judged(context([seen("40 people signed up")]), {});
+  assert.deepEqual(none.bet.strength, { level: "none", limits: [] });
+});
+
+test("evidence is strong only when nothing holds it back", async () => {
+  const two = [seen("300 people pay for reminders"), seen("240 of them renewed")];
+  const bet = { for: ["d:300 people", "d:240 of them"] };
+  const strong = await judged(context(two), bet);
+  assert.deepEqual(strong.bet.strength, { level: "strong", limits: [] });
+  const old = await judged(context([seen("300 people pay for reminders", "payments", "2020-01-01"), seen("240 of them renewed", "payments", "2020-01-02")]), bet);
+  assert.equal(old.bet.strength!.level, "fair");
+  assert.match(old.bet.strength!.limits[0], /half a year/);
+  const unread = await judged(context(two, [{ type: "payments", where: "Report", read: true }, { type: "crm", where: "", read: false }]), { ...bet, where: ["payments", "crm"] });
+  assert.equal(unread.bet.strength!.level, "fair");
+  assert.match(unread.bet.strength!.limits[0], /couldn’t be read/);
+  const clash = context(two);
+  clash.areas[0].conflict = "One report counts trials.";
+  assert.match((await judged(clash, bet)).bet.strength!.limits[0], /two sources/);
+  const both = await judged(context([...two, seen("60 cancelled in a month")]), { ...bet, against: ["d:60 cancelled"] });
+  assert.deepEqual([both.bet.state, both.bet.strength!.level], ["mixed", "fair"]);
+});
+
+test("the critics' case is shown, and what most of them reject isn't asked about", async () => {
+  // The customer is known, so the next question is about the assumption.
+  const facts = context([seen("40 people signed up")], undefined, "customer");
+  const critic = (left: number) => (job: Job) => ({ verdict: job.run > left ? "stands" as const : "falls" as const, why: job.run > left ? "It may be early." : "The plan doesn’t need it.", change: "Ten people pay." });
+  const one = await judged(facts, {}, undefined, critic(1));
+  assert.deepEqual([one.bet.critique!.agree, one.bet.critique!.against, one.bet.critique!.change], [2, "It may be early.", "Ten people pay."]);
+  assert.deepEqual(one.bet.critique!.runs.map((r) => r.stands), [false, true, true]);
+  assert.equal(view(one.store).ask?.kind, "bet");
+  const two = await judged(facts, {}, undefined, critic(2));
+  assert.deepEqual([two.bet.critique!.agree, two.bet.critique!.against], [1, "The plan doesn’t need it."]);
+  assert.notEqual(view(two.store).ask?.kind, "bet");
+  const silent = await judged(facts, {}, undefined, () => ({ verdict: "falls", why: "" }));
+  assert.equal(silent.bet.critique!.agree, 3, "a critic without a case can't make it fall");
+});
+
+test("a new main challenge has the critics look again, even when the assumption stays the same", async () => {
+  const { store, runner } = await judged(context([seen("40 people signed up")]), {});
+  const critics = () => runner.jobs.filter((j) => j.task === "challenge").length;
+  const before = critics();
+  store.editLine("h", "Freelancers don't trust us with their money yet", { fromToday: false });
+  await check(store, runner);
+  assert.equal(critics(), before + 3);
+});
+
+test("a kept review keeps the case against and how strong the evidence was, and older ones still open", async () => {
+  const { store, bet } = await judged(context([seen("3 people pay for reminders")]), { for: ["d:3 people pay"] });
+  keep(store);
+  const kept = store.reviews().all[0];
+  assert.deepEqual([pastView(kept).bets[0].strength, pastView(kept).bets[0].critique], [bet.strength, bet.critique]);
+  delete kept.bets![0].strength;
+  delete kept.bets![0].critique;
+  assert.equal(pastView(kept).bets[0].strength, undefined);
 });

@@ -34,6 +34,13 @@ const earlier: Row[] = [
   ["Fixed rounding on invoices with tax", f("upkeep"), null, "It makes a feature people already have correct.", "Nobody had reported it.", "People who charge tax"],
   ["Several people can edit one invoice", f("doesnt_fit"), "w2", "It is made for teams that share an account.", "A bookkeeper could check an invoice before it goes out.", "Teams"],
 ];
+/** The best case against each assessment. */
+const CRITICS: Record<string, { whys: string[]; change: string; weak: string[] }> = {
+  "Getting paid sooner is worth money to people who work alone": { whys: ["Everyone wants to be paid sooner, but nobody in those six calls said it is why they pay for Ledgerly.", "Six calls say little about the other paying accounts.", "People may ask twice less often because clients changed, not because of reminders."], change: "People who switch reminders on stay longer than people who don’t.", weak: ["few"] },
+  "Bookkeepers want one tool for all their clients": { whys: ["They already sign up for several clients at once, so the tool may be good enough for them as it is.", "Bookkeepers often work in the program their client chose.", "Nothing finished depends on it yet except one round of letters."], change: "Bookkeepers who replied ask for something Ledgerly can’t do yet.", weak: [] },
+  "People who send one invoice keep using Ledgerly": { whys: ["A second invoice can follow within days, so it doesn’t show that anyone stays for months.", "The number leaves out everyone who never sent a first invoice.", "Three of ten still stop after one invoice."], change: "Most of those people send nothing in the month after their second invoice.", weak: [] },
+  "": { whys: ["Both groups send the same invoices, so one product may serve them both for a while.", "A bookkeeper’s client may well be someone who works alone.", "One month of sign-ups can be chance."], change: "Bookkeepers stop signing up when nobody writes to them.", weak: ["early"] },
+};
 const OUTSIDE = "Wrote to 40 bookkeepers";
 const EARNINGS = "Help people see what they earn";
 
@@ -115,6 +122,10 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
         return { item: item.id, verdict: about.length ? "ask" : "nothing", why: "You built a dashboard of income by month. Should Ledgerly also help people understand their income, not only get paid?", against: "A yes takes time from getting invoices paid faster.", better: EARNINGS, changes: about };
       }
       if (job.task === "proof") return { item: item.id, ...(item.facts.startsWith("7 of 10 people") ? { verdict: "shows" } : { verdict: "hints", why: "It comes from what people said, not from what they pay for." }) };
+      if (job.task === "challenge") {
+        const { whys, ...rest } = CRITICS[item.title] ?? CRITICS[""];
+        return { item: item.id, verdict: job.run === 3 && item.title.startsWith("Bookkeepers want") ? "falls" : "stands", why: whys[job.run - 1], ...rest };
+      }
       if (job.task === "bets") {
         const ids = (...texts: string[]) => job.evidence!.filter((e) => texts.includes(e.text)).map((e) => e.id);
         const does = (...texts: string[]) => ids(...texts).map((id) => ({ id, shows: "does" as const }));

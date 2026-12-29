@@ -138,10 +138,24 @@ export type ChoiceVerdict = "open" | "none";
 export type BetsVerdict = "bets" | "none";
 /** What one finding shows about one assumption. */
 export type ProofVerdict = "shows" | "hints" | "contradicts" | "doubts" | "silent";
-export type Verdict = ProofVerdict | RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict | BetsVerdict;
+/** What a critic says about an assessment after making the best case against it. */
+export type ChallengeVerdict = "stands" | "falls";
+export type Verdict = ChallengeVerdict | ProofVerdict | RunVerdict | MissionVerdict | WordsVerdict | GapVerdict | ChoiceVerdict | BetsVerdict;
 export type Confidence = "high" | "medium" | "low" | "none";
 
-export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[]; /** The directions of an open choice, with the ids of what speaks for each. */ options?: { text: string; means: string; line: string; wont: string; evidence: string[] }[]; bets?: FoundBet[] }
+export interface Answer { verdict: Verdict; line: string | null; against: string; why?: string; /** Who the change is for. Empty when the facts don't say. */ who?: string; better?: string; /** The strategy as it was when a line was pointed out. */ context?: string; /** The changes a question is about. */ changes?: string[]; /** The directions of an open choice, with the ids of what speaks for each. */ options?: { text: string; means: string; line: string; wont: string; evidence: string[] }[]; bets?: FoundBet[]; /** What would turn an assessment round. */ change?: string; /** Few people, or too early. */ weak?: Weak[] }
+export type Weak = "few" | "early";
+
+/** How good the evidence is. That is something else than how many checks agree. */
+export interface Strength { level: "strong" | "fair" | "thin" | "none"; /** What holds it back, in words. */ limits: string[] }
+/** Three critics made the best case against an assessment, and then said whether it still stands. */
+export interface Critique {
+  against: string;
+  change: string;
+  /** How many of the three say it stands. */
+  agree: number;
+  runs: { stands: boolean; against: string }[];
+}
 
 /** What Tropis said about one change, and what the owner said back. */
 export interface Finding {
@@ -177,6 +191,9 @@ export interface OpenChoice {
   /** Why it may not have to be made now. */
   against: string;
   options: { text: string; /** What it takes to choose this. */ means: string; /** The choice as it would stand in the strategy, and what it turns down. */ line: string; wont: string; evidence: { text: string; from: string }[] }[];
+  /** Missing in earlier reviews. */
+  strength?: Strength;
+  critique?: Critique;
 }
 
 /** What someone did says more than what they said. */
@@ -202,14 +219,19 @@ export interface FoundBet {
   /** Where the founder says they take this risk on purpose. */
   accepted: string[];
 }
+/** A finding, with what each of the three checks said it shows. */
+export interface Weighed { text: string; from: string; votes?: ProofVerdict[] }
 /** The state is set by code from the evidence, never by the judge. "unknown" means the places that could show it weren't read. */
 export interface Bet extends Pick<FoundBet, "text" | "matters" | "limits" | "settle" | "ask" | "about"> {
   state: "supported" | "contradicted" | "mixed" | "untested" | "unknown";
   why: string;
   rests: string[];
-  for: { text: string; from: string }[];
-  against: { text: string; from: string }[];
+  for: Weighed[];
+  against: Weighed[];
   accepted: { text: string; from: string } | null;
+  /** Missing in earlier reviews. */
+  strength?: Strength;
+  critique?: Critique;
 }
 
 /** One question of the interview and what the founder said. A null answer means they left it open. */

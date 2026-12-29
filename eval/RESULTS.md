@@ -85,3 +85,22 @@ A review of the tool on four real projects came first. There, 6 of 12 assumption
 **The five misses are all too careful.** They say "Not tested yet" where we expected "Backed by evidence". Most are about why people do something or what they will do later, such as "schools will keep renewing", which past payments only point to.
 
 **Read this with care.** The maker wrote the companies and the labels. The instructions for weighing evidence were changed after seeing the first try on this same set, so the second try flatters them. A difference of one or two runs can be chance. A run counts as right when one assumption on the expected subject has an allowed label, so a wrong label next to it can go unseen.
+
+**The same four real projects again.** With these changes, 1 of 12 assumptions had a wrong label, against 6 of 12 before. A note that "nothing shows small teams have the problem" had counted as evidence against it. Since then, words alone never count as evidence against something, just as they never backed it. Each project was reviewed once, the maker judged the labels, and in one project the first review had been started in a slightly different way.
+
+### With the critics, 29 December 2026
+
+The same ten companies, run once more after two changes: what people only say no longer counts on either side, and three critics now argue against every open choice and assumption.
+
+| | Result |
+|---|---|
+| Right about whether a choice is open | 29 of 30 |
+| Named the assumption that matters | 30 of 30 |
+| Gave it a label we allow | 27 of 30 |
+| Called something backed that nothing backs | 1 of 30 |
+
+- **The one false "backed" was caught.** All three critics rejected it, so the page says so next to the label and doesn't ask about it.
+- **They rejected three assumptions in all, and no open choice.** The other two were "will keep renewing year after year" after one round of renewals, and "cities will pay" when two do. Both go further than the evidence, so we agree.
+- **Nothing was called strong.** Almost every finding in this set is about few people, too early or alone. So this shows that weak evidence isn't oversold. It doesn't show that strong evidence is recognised.
+- **The critics nearly always agree with the rest.** Some of their cases are thin, such as "this tells the founder nothing new". Read "three of three" as stable, not as proof.
+- **The three misses** say "Not tested yet" where we expected "Backed by evidence", as before. The missed choice was one company where the other two tries found it.

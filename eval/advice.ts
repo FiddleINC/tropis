@@ -97,7 +97,7 @@ const companies: Company[] = [
 
 const claude = claudeRunner();
 /** Only the open choice and the assumptions are tried here. The rest is filled in. */
-const runner = (c: Company): Runner => async (job) => (job.task === "choice" || job.task === "bets" || job.task === "proof" ? claude(job) : job.items.map((i) => ({
+const runner = (c: Company): Runner => async (job) => (job.task === "choice" || job.task === "bets" || job.task === "proof" || job.task === "challenge" ? claude(job) : job.items.map((i) => ({
   item: i.id, verdict: job.task === "fit" ? "uncovered" as const : job.task === "gap" ? "nothing" as const : job.task === "words" ? "meets" as const : "cant_tell" as const,
   why: `${i.title}.`, who: c.work.find(([title]) => title === i.title)?.[1] ?? "",
 })));
@@ -125,8 +125,8 @@ async function one(c: Company, out: string[]) {
   const wrong = !c.bet.states.includes("supported") && bets.some((b) => b.state === "supported");
   score.of++; score.choice += +right; score.named += +!!about.length; score.state += +fits; score.false += +wrong;
   if (c.open) score.sidesOf++, (score.sides += +sides);
-  out.push(`  ${right && (!c.open || sides) ? "ok" : "NO"}  choice: ${openChoice ? `${openChoice.question} | ${openChoice.options.map((o) => o.text).join(" / ")}` : "none"}`);
-  out.push(...bets.map((b) => `  ${wrong && b.state === "supported" ? "NO" : "  "}  ${b.state}: ${b.text} | for ${b.for.length}, against ${b.against.length}${b.accepted ? ", accepted" : ""} | settle: ${b.settle} | ask: ${b.ask}`), `  ${fits ? "ok" : "NO"}  expected ${c.bet.states.join(" or ")}`);
+  out.push(`  ${right && (!c.open || sides) ? "ok" : "NO"}  choice: ${openChoice ? `${openChoice.question} | ${openChoice.options.map((o) => o.text).join(" / ")} | ${openChoice.strength!.level}: ${openChoice.strength!.limits.join(", ")} | critics ${openChoice.critique!.agree}/3: ${openChoice.critique!.against}` : "none"}`);
+  out.push(...bets.map((b) => `  ${wrong && b.state === "supported" ? "NO" : "  "}  ${b.state}: ${b.text} | for ${b.for.length}, against ${b.against.length}${b.accepted ? ", accepted" : ""} | ${b.strength!.level}: ${b.strength!.limits.join(", ")} | critics ${b.critique!.agree}/3: ${b.critique!.against} | change: ${b.critique!.change} | settle: ${b.settle} | ask: ${b.ask}`), `  ${fits ? "ok" : "NO"}  expected ${c.bet.states.join(" or ")}`);
 }
 const queue = Array.from({ length: times }, () => companies).flat().map((c, i) => ({ c, i: i % companies.length }));
 await Promise.all(Array.from({ length: 4 }, async () => {

@@ -138,12 +138,22 @@ Every answer shows its reason, who the change is for, the strategy line it relie
 | It says | Meaning |
 |---|---|
 | **Backed by evidence** | People do it: they pay, use it or come back, and nothing known speaks against it |
-| **Evidence on both sides** | Some of what they do speaks for it, and something speaks against it |
-| **Evidence against it** | What is known speaks against it |
-| **Not tested yet** | Nothing shows it. People only saying so, only you being sure, or a finding that settles just a part of it, doesn't count as a test |
+| **Evidence on both sides** | People do it, but something they do or say speaks against it |
+| **Evidence against it** | What people do speaks against it |
+| **Not tested yet** | Nothing shows it. People only saying so or denying it, only you being sure, or a finding that settles just a part of it, doesn't count as a test |
 | **Couldn't be checked** | The place that could show it wasn't read. That says nothing about whether it is true |
 
-Every piece of evidence is weighed in three separate runs that aren't told what it was named for, and at least two must agree. Plain code sets the answer from that. A number nobody has looked up counts neither for nor against. Finished work never counts as proof that anyone wants it. You also see how weak the evidence is, the cheapest way to settle it, and whether you said you take the risk on purpose.
+Every piece of evidence is weighed in three separate runs that aren't told what it was named for, and at least two must agree. Plain code sets the answer from that. A number nobody has looked up counts neither for nor against. Finished work never counts as proof that anyone wants it. You also see the cheapest way to settle it, and whether you said you take the risk on purpose.
+
+**It shows how strong the evidence is, apart from how many checks agree.** Three checks that agree about weak evidence don't make it strong. For each assumption, and for the choice you haven't made, plain code sets one of three:
+
+| It says | Meaning |
+|---|---|
+| **Strong evidence** | Several findings settle it, and nothing holds them back |
+| **Some evidence** | One or two things hold it back, such as a single finding, sources that disagree or a place that couldn't be read |
+| **Thin evidence** | Nothing found settles it, it is about few people, it is too early, most checks don't agree with it, or three or more things hold it back |
+
+Before you see it, three more runs each make the best case against it and then say whether it still stands. You see that case and what would change the assessment, and you can read every check. If most of them reject an open choice, it isn't shown. If they reject an assumption, the page says so and you aren't asked about it.
 
 **Every finished review is kept.** The page lists your earlier reviews, and you can open one to read the findings and the strategy as they were on that day. A correction you make on a later day is saved as a new review, so the old one never changes.
 
@@ -173,8 +183,8 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 ## Limits
 
 - **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers. For work outside the code they see only Claude's note.
-- **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. For the assumptions, it gave a label we allow in 25 of 30 runs on made-up companies. The other five said "Not tested yet" where we expected "Backed by evidence". [Results and how they were made](eval/RESULTS.md).
-- **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts seventeen or eighteen short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
+- **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. For the assumptions, it gave a label we allow in 27 of 30 runs on made-up companies. The other three said "Not tested yet" where we expected "Backed by evidence". [Results and how they were made](eval/RESULTS.md).
+- **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts about twenty short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
 - **It can't tell you whether the strategy is good.** It only checks the work against it.
 
 ## Your data
