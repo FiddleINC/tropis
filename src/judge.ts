@@ -322,13 +322,13 @@ export const isChosen = (line: Line, s: Strategy) => s.confirmed || line.source.
 export const inWords = (date: string) => new Date(`${date}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 /** Everything an open choice can rest on, and where each piece comes from in the founder's words. Null while the work isn't judged yet. */
-export function known(store: Store): { evidence: Evidence[]; from: Map<string, string> } | null {
+export function known(store: Store, whole = false): { evidence: Evidence[]; from: Map<string, string> } | null {
   const s = store.current();
   if (!s || !store.changes().length) return null;
   const from = new Map<string, string>();
   const evidence: Evidence[] = [];
   const add = (e: Evidence, source: string) => { evidence.push(e); from.set(e.id, source); };
-  for (const line of [s.mission, ...s.choices, ...s.wontDo]) {
+  for (const line of whole ? linesOf(s) : [s.mission, ...s.choices, ...s.wontDo]) {
     const { source } = line;
     add({ id: line.id, what: "strategy", about: TERMS[termOf(line.id)].name, text: line.text, known: isChosen(line, s) ? "chosen" : "guess" },
       `Your strategy, ${source.kind === "written" ? `from ${source.file}` : isChosen(line, s) ? "chosen by you" : "a guess from past work"}`);
@@ -381,7 +381,7 @@ const betsKey = (s: Strategy, evidence: Evidence[], sources: SourceTried[]) => h
 function betsJob(store: Store): { job: Job; keys: Map<string, string> } | null {
   const s = store.current();
   const sources = store.context()?.sources;
-  const all = sources && known(store);
+  const all = sources && known(store, true);
   if (!s || !all) return null;
   const key = betsKey(s, all.evidence, sources);
   if (store.answers()[key]?.[1]) return null;
@@ -397,7 +397,7 @@ const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.
 export function bets(store: Store): Bet[] {
   const s = store.current();
   const sources = store.context()?.sources;
-  const all = sources && known(store);
+  const all = sources && known(store, true);
   const answer = s && all ? store.answers()[betsKey(s, all.evidence, sources)]?.[1] : null;
   if (!all || answer?.verdict !== "bets") return [];
   const at = new Map(all.evidence.map((e) => [e.id, e]));

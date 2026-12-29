@@ -132,3 +132,17 @@ test("when one of the last two runs fails, the other is finished and kept before
   assert.equal(bets(store).length, 1);
   assert.equal(inner.jobs.filter((j) => j.task === "bets").length, 1);
 });
+
+test("an assumption can rest on any line of the strategy, and a new main number has it worked out again", async () => {
+  const store = new Store(project());
+  store.saveDraft(draft());
+  store.saveContext(context([seen("40 people signed up")]), "2098-12-21");
+  store.saveChanges([{ title: "Reminders by text message", commits: [], date: "2099-01-01" }]);
+  const runner = fakeRunner(() => ({ verdict: "fits", who: "Freelancers" }), undefined, undefined, undefined, say({ rests: ["n"] }));
+  await check(store, runner);
+  assert.deepEqual(view(store).bets[0]?.rests, ["New users who send an invoice in their first week"]);
+  store.editLine("n", "Invoices paid within a week", { fromToday: false });
+  assert.deepEqual(view(store).bets, [], "what rested on the old number is not shown");
+  await check(store, runner);
+  assert.deepEqual(view(store).bets[0].rests, ["Invoices paid within a week"]);
+});
