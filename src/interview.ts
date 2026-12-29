@@ -21,18 +21,20 @@ export const MOST = 5;
 /** Subjects whose answer could change what Tropis advises. The rest can stay unknown. */
 const MATTERS: AreaId[] = ["buyer", "stage", "traction", "alternatives", "goals"];
 
-/** Two questions about the same thing, whatever their words. A gap in the picture rests on nothing, so there the subject counts. */
-const alike = (a: Asked, ask: Ask) => ask.kind === "area" ? a.kind === "area" && a.about === ask.about : ask.topics.filter((t) => a.topics.includes(t)).length * 2 > ask.topics.length;
+/** Two questions about the same thing, whatever their words. A gap in the picture rests on nothing, and several assumptions can rest on one line, so there the subject counts. */
+const alike = (a: Asked, ask: Ask) => ask.kind === "area" ? a.about === ask.about : (ask.kind !== "bet" || a.about === ask.about) && ask.topics.filter((t) => a.topics.includes(t)).length * 2 > ask.topics.length;
 
 /**
  * Whether the founder has dealt with this before. The AI words a question differently each time, so what it rests on counts.
  * It may come back only when it rests on something nobody knew then.
  */
-function before(store: Store, ask: Ask): Asked | undefined {
+function before(store: Store, ask: Ask, all: Ask[]): Asked | undefined {
+  // An entry that is word for word another open question is about that one.
+  const other = (a: Asked) => all.some((o) => o.id !== ask.id && o.kind === a.kind && flat(o.question) === flat(a.question));
   return store.interview().findLast((a) => {
     if (a.kind !== ask.kind) return false;
     if (flat(a.question) === flat(ask.question)) return !ask.topics.some((t) => !a.knew.includes(t));
-    return alike(a, ask) && !ask.topics.some((t) => !a.knew.includes(t));
+    return !other(a) && alike(a, ask) && !ask.topics.some((t) => !a.knew.includes(t));
   });
 }
 
@@ -64,16 +66,17 @@ export function nextAsk(store: Store): Ask | null {
   if (questionWaiting(store)) return null;
   const run = store.run();
   if (store.interview().filter((a) => a.run === run).length >= MOST) return null;
-  return open(store).find((ask) => !before(store, ask)) ?? null;
+  return open(store).find((ask, _, all) => !before(store, ask, all)) ?? null;
 }
 
 /** Skipped, and still unknown. The advice has to say so. */
-export const unanswered = (store: Store): Ask[] => open(store).filter((ask) => before(store, ask)?.answer === null);
+export const unanswered = (store: Store): Ask[] => open(store).filter((ask, _, all) => before(store, ask, all)?.answer === null);
 
 /** Whether the founder already said which side comes first. */
 export function settled(store: Store): boolean {
-  const ask = open(store).find((a) => a.kind === "choice");
-  return !!ask && !!before(store, ask)?.answer;
+  const all = open(store);
+  const ask = all.find((a) => a.kind === "choice");
+  return !!ask && !!before(store, ask, all)?.answer;
 }
 
 /** Saves what the founder said, or that they left it open. The strategy itself never changes here. */

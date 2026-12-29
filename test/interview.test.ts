@@ -264,3 +264,14 @@ test("a new line under won't do counts from today, also when the choice was ther
   store.undo();
   assert.deepEqual(store.versions(), was);
 });
+
+test("two assumptions that rest on the same line are two questions", async () => {
+  const two = (second: "traction" | "buyer") => (job: Job) => { const [b] = bet(job).bets!; return { verdict: "bets" as const, bets: [b, { ...b, text: "Freelancers move their clients over", ask: "Have freelancers moved their clients over?", about: second }] }; };
+  for (const second of ["traction", "buyer"] as const) {
+    const { store, look } = start(context([seen(WHO)]), { bets: two(second) });
+    await look();
+    reply(store, nextAsk(store)!.id, null, true);
+    assert.equal(nextAsk(store)!.question, "Have freelancers moved their clients over?", second);
+    assert.deepEqual(unanswered(store).map((a) => a.question), ["Has a freelancer paid for speed?"]);
+  }
+});
