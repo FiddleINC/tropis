@@ -105,14 +105,14 @@ export function advice(store: Store): Advice | null {
       second: second ? { text: second.title, why: a.secondWhy } : null, rejected,
       strength: strength({
         settling: seen.length, other: 1, bothSides: false, few: said.weak.has("few"), early: said.weak.has("early"), doubted: false,
-        old: seen.length > 0 && seen.every((e) => isOld(e.date!, today())), conflict: seen.some((e) => conflicts.has(e.about!)), unread: unread.length < 2 ? unread.join("") : `${unread.slice(0, -1).join(", ")} and ${unread.at(-1)}`, split: v.runs.length < 3,
+        old: seen.length > 0 && seen.every((e) => isOld(e.date!, today())), conflict: seen.some((e) => conflicts.has(e.about!)), unread: unread.length < 2 ? unread.join("") : `${unread.slice(0, -1).join(", ")} and ${unread.at(-1)}`, split: v.runs.length < 3, unknown: v.candidate.kind === "test",
       }, { unsettled: "it rests on plans, work or words, not on what customers do", split: "not all three advisers put it first" }),
       critique: said.critique,
       runs: runs.map((r) => ({ text: r.advice?.text ?? "Nothing stands out", why: r.why ?? "", same: r.advice?.about === v.candidate.id })), open,
     };
   }
   return {
-    kind: "unsure", text: "Nothing stands out clearly enough to recommend one thing", depends: "", rejected: null, next: "", means: "", evidence: [], second: null, open,
+    kind: "unsure", text: "Nothing stands out clearly enough to recommend one thing", depends: "", rejected, next: "", means: "", evidence: [], second: null, open,
     why: order.length ? "Three advisers looked, but what they recommended didn’t hold up when it was criticised." : "Three advisers looked at everything that is known, and none could name one thing that comes before the rest.",
     runs: runs.map((r) => ({ text: r.advice?.text ?? "Nothing stands out", why: r.why ?? "", same: false })),
   };

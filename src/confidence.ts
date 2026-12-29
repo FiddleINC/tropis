@@ -54,6 +54,8 @@ export interface Grounds {
   unread: string;
   /** Not all three checks read every finding the same way. */
   split: boolean;
+  /** It is about finding something out, so the point itself is still open. */
+  unknown?: boolean;
   /** Most critics say the assessment doesn't stand. */
   doubted: boolean;
 }
@@ -73,6 +75,7 @@ export function strength(g: Grounds, words = WORDS): Strength {
     g.conflict && "two sources don’t agree",
     g.old && "it is more than half a year old",
     g.split && words.split,
+    g.unknown && "what you would test isn’t known yet",
     g.unread && `${g.unread} couldn’t be read`,
   ].filter((l): l is string => !!l);
   // These alone are reason enough not to lean on it.

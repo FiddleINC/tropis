@@ -91,6 +91,7 @@ test("a recommendation the critics reject makes room for the next, and if none s
   assert.match(none.advice!.why, /didn’t hold up/);
   assert.deepEqual([none.advice!.next, none.advice!.evidence.length], ["", 0]);
   assert.equal(none.advice!.runs.length, 3, "what they said can still be read");
+  assert.equal(none.advice!.rejected!.against, "Something else matters more.", "and why it fell");
   assert.deepEqual(next.advice!.rejected, { text: "Do the proceed thing", against: "Something else matters more." }, "the page can say what most advisers wanted");
   assert.equal((await setup(pick("proceed"))).advice!.rejected, null);
 });
@@ -109,6 +110,9 @@ test("a number nobody found drops the advice, but a day and a real number may st
 test("it is strong only when customers do it and every adviser agrees", async () => {
   const strong = await setup(pick("proceed"), { before: (s) => s.confirm() });
   assert.equal(strong.advice!.strength!.level, "strong");
+  const test = await setup(pick("test"), { before: (s) => s.confirm() });
+  assert.equal(test.advice!.strength!.level, "fair", "what has to be tested is not known yet, however sure the rest is");
+  assert.deepEqual(test.advice!.strength!.limits, ["what you would test isn’t known yet"]);
   const plan = await setup(pick("proceed", { evidence: [] }));
   assert.equal(plan.advice!.strength!.level, "thin");
   assert.ok(plan.advice!.strength!.limits.includes("it rests on plans, work or words, not on what customers do"));

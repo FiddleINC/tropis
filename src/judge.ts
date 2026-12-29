@@ -115,13 +115,14 @@ Give one verdict for every item:
 An item is one of three kinds, and "facts" says which:
 - An assumption the plan rests on, with a label. It falls when the plan doesn't depend on it or the label is wrong. The label is honest when it says no more than the findings show. "Not tested yet" stands without any finding for or against.
 - A choice the company hasn't made. It falls when the same work can serve all directions, when one direction is only a trial the founder started on purpose, or when the founder has already chosen.
-- A recommendation for what comes next. It falls when it doesn't follow from the facts, when something else in the facts clearly matters more to the business, or when it is sure of something nobody has looked at.
+- A recommendation for what comes next. It falls when it doesn't follow from the facts, when something else in the facts clearly matters more to the business, or when it is sure of something nobody has looked at. Telling a company to test something first falls when its customers already pay and stay or their number grows, and nothing they do speaks against the plan. Telling the founder to make an open choice doesn't fall because it isn't known which side is better: that is why it is theirs to make.
 That the evidence is weak is not enough to make an item fall if the item doesn't hide it. That you would advise something else isn't either.
 Never invent a fact, a number or a customer. Something that isn't in the facts is unknown, not false.`,
   advice: `You advise the founder of this company, who has just finished a piece of work and wants to know what the business needs next. Everything has been worked out already: "evidence" is what is known, and "candidates" are the only things you can recommend.
 Pick the one candidate that matters most to whether this company gets closer to its mission. Think like a founder who has to live with the answer:
 - What would hurt most if it were ignored for the next month? A wrong customer or a need nobody has comes before work that is only untidy.
 - Carrying on as planned is a full recommendation. Pick it when the plan rests on what customers do and nothing found speaks against it. Never look for a fault to have something to say.
+- Every plan rests on something nobody has tested, and that alone is no reason to test it. Test first when nobody pays, uses it or comes back yet, or when something customers do speaks against the plan. When customers pay and stay or their number grows, and nothing speaks against the plan, carry on, and put what is untested in "depends".
 - Waiting is right when the answer is already on its way and acting sooner would teach nothing.
 - An unexpected success can matter more than the plan, but one number about a few people isn't a new direction yet.
 - For an open choice, recommend making it and name the sides. Which side wins is the founder's call.
