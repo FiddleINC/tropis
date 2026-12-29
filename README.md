@@ -225,7 +225,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 | `save_context` | Saves what is known about the business, with where each finding came from |
 | `save_strategy` | Saves a draft. It can't replace a strategy you confirmed or edited |
 | `check_changes` | Has the work of the period judged against the strategy, up to 30 changes |
-| `answer_question` | Passes on what you answered to the open question. It can't change your strategy |
+| `answer_question` | Passes on what you answered to the open question, and brings back the advice as it is now. It can't change your strategy |
 | `open_page` | Opens the page |
 
 No tool can confirm a strategy. Only you can, on the page.
