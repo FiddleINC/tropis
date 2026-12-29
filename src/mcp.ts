@@ -166,10 +166,10 @@ class Session {
     return running;
   }
 
-  /** Checks what is open. False if it takes longer than the app waits: the check goes on, and the next call waits again. */
+  /** Checks what is open, and shows the page when that is done, even if the app has stopped asking. False if it takes longer than the app waits: the check goes on, and the next call waits again. */
   async check(fresh: boolean): Promise<boolean> {
     const running = await this.serve();
-    if (fresh || !this.work) this.work = running.check();
+    if (fresh || !this.work) this.work = running.check().then(async () => { await this.show(); });
     const work = this.work;
     try {
       const done = await Promise.race([work.then(() => true), ...(this.app === "claude-code" ? [] : [sleep(PATIENCE, false, { ref: false })])]);

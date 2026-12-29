@@ -146,13 +146,17 @@ for (const [app, variable] of [["claude-ai", "TROPIS_CLAUDE"], ["codex-mcp-clien
       assert.equal(opened(), 0, "the page doesn't open before there is a result");
       last = await call("check_changes", { folder: dir });
     }
-    for (let i = 0; !opened() && i < 40; i++) await new Promise((done) => setTimeout(done, 50));
-    assert.equal(opened(), 1, "it opens once, with the result");
+    const seen = async (times: number) => { for (let i = 0; opened() < times && i < 200; i++) await new Promise((done) => setTimeout(done, 50)); return opened(); };
+    assert.equal(await seen(1), 1, "it opens once, with the result");
     assert.ok(waits > 0, "it had to wait");
     assert.match(last.text, /^\{/, last.text);
     const result = JSON.parse(last.text);
     assert.equal(result.changes[0].verdict, "fits", last.text);
     assert.equal(JSON.parse((await call("read_strategy", { folder: other })).text).strategy, null);
+    await call("save_strategy", { folder: other, ...draft() });
+    const left = await call("check_changes", { folder: other, changes: [{ title: "Reminders by text message", commits: [], date: new Date().toISOString().slice(0, 10), evidence: { type: "other", where: "told by the founder" } }] });
+    assert.match(left.text, /^Still checking/);
+    assert.equal(await seen(2), 2, "the page also opens when the app stops asking");
   });
 }
 
