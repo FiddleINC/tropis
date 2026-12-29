@@ -156,10 +156,14 @@ test("the page saves a correction and takes it back", async (t) => {
   t.after(() => page.close());
   const token = /name="token" content="(\w+)"/.exec(await (await fetch(page.url)).text())![1];
   const post = (body: object) => fetch(page.url + "api/fact", { method: "POST", headers: { "x-tropis-token": token }, body: JSON.stringify(body) });
-  assert.equal((await post({ about: "customer", id: area(store, "customer").facts[0].id, text: "Small clinics" })).status, 200);
+  assert.equal((await post({ about: "customer", id: "f1", was: "Hospitals", text: "Small clinics" })).status, 200);
   assert.equal(area(store, "customer").facts[0].text, "Small clinics");
   assert.equal((await post({ undo: true })).status, 200);
   assert.equal(area(store, "customer").facts[0].text, "Hospitals");
+  // The agent saved other findings while the page was open, so f1 is something else now.
+  store.saveContext(input([{ about: "customer", facts: [guess("Dentists")] }]), "2026-12-21");
+  assert.equal((await post({ about: "customer", id: "f1", was: "Hospitals", text: "Small clinics" })).status, 409);
+  assert.equal(area(store, "customer").facts[0].text, "Dentists");
   assert.equal((await post({ about: "weather", id: null, text: "Rain" })).status, 400);
 });
 

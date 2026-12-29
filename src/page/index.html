@@ -217,7 +217,7 @@ function subject(a) {
   const key = (id) => `fact-${a.id}-${id}`;
   const write = (id, text) => {
     const field = h("textarea", { "aria-label": a.name, maxlength: 300, "data-key": "field" }, text);
-    const save = (value) => send("/api/fact", { about: a.id, id, text: value }, "Saved.", undoFact);
+    const save = (value) => send("/api/fact", { about: a.id, id, was: text, text: value }, "Saved.", undoFact);
     return h("div", null, field, h("div", { class: "row", style: "margin:12px 0" }, button("Save", "save", () => save(field.value), "go"), id ? button("Remove", "remove", () => save(""), "txt") : null, button("Cancel", "cancel", () => { editing = null; load(true); }, "txt")));
   };
   const start = (id, word, label) => S.past ? null : button(word, key(id), () => { editing = key(id); render(); document.querySelector("[data-key=field]").focus(); }, "txt", { "aria-label": word + ": " + label });

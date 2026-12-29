@@ -103,6 +103,9 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         for (const answer of answers) store.judgeAnswer(answer.key, mark as Mark | null, answer.toolVerdict!);
         if (gapWaiting(store)) inBackground();
       } else if (path === "/api/fact") {
+        // A finding is numbered again when the agent saves, so its words must still be the ones on the page.
+        const shown = store.context()?.areas.find((a) => a.about === input.about)?.facts.find((f) => f.id === input.id);
+        if (input.undo !== true && input.id !== null && shown?.text !== input.was) return json(409, { error: "This has changed. Reload the page." });
         if (input.undo === true) store.undoFact();
         else store.editFact(String(input.about) as AreaId, input.id === null ? null : String(input.id), String(input.text ?? ""));
       } else if (path === "/api/better") {
