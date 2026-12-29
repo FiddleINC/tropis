@@ -104,7 +104,11 @@ test("a chat app without a project folder is told to ask, and can then read the 
   const files = JSON.parse((await call("read_strategy", { folder: dir, read: ["README.md", "commits"] })).text);
   assert.match(files["README.md"], /People who work alone/);
   assert.match(files.commits, /^[0-9a-f]{7,} \d{4}-\d\d-\d\d Reminders by text message$/);
-  for (const file of [".env", "hosts.md", "../x.md"]) assert.ok((await call("read_strategy", { folder: dir, read: [file] })).failed, file);
+  writeFileSync(join(dir, "plan.md"), `${"a".repeat(30_000)}\n## Not doing\nDesign tools`);
+  const read = async (name: string) => JSON.parse((await call("read_strategy", { folder: dir, read: [name] })).text)[name];
+  assert.match(await read("plan.md"), /Part 1 of 2\. Ask for "plan\.md#2"/);
+  assert.equal(await read("plan.md#2"), "\n## Not doing\nDesign tools");
+  for (const file of ["plan.md#3", ".env", "hosts.md", "../x.md"]) assert.ok((await call("read_strategy", { folder: dir, read: [file] })).failed, file);
 });
 
 test("without the program that judges, the agent hears it before it starts", async (t) => {

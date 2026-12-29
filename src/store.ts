@@ -210,8 +210,9 @@ export class Store {
     return files.sort().slice(0, 300);
   }
 
-  /** For an agent that can't open files itself. "commits" is the list of the period, anything else one of the documents. */
-  readOut(name: string, most = 30_000): string {
+  /** For an agent that can't open files itself. "commits" is the list of the period, anything else one of the documents. A long one comes in parts, and "name#2" is the second. */
+  readOut(asked: string, most = 30_000): string {
+    const [, name, number] = /^(.*?)(?:#(\d+))?$/s.exec(asked)!;
     let text;
     if (name === "commits") {
       const { commits } = this.period();
@@ -221,7 +222,9 @@ export class Store {
       if (!file) throw new Error(`${name} is not one of the project's documents.`);
       text = readFileSync(join(this.root, file), "utf8");
     }
-    return text.length > most ? `${text.slice(0, most)}\n[Cut here. ${text.length - most} more characters were not read.]` : text;
+    const [part, parts] = [Number(number ?? 1), Math.max(1, Math.ceil(text.length / most))];
+    if (part < 1 || part > parts) throw new Error(`${name} has ${parts === 1 ? "one part" : `${parts} parts`}.`);
+    return text.slice((part - 1) * most, part * most) + (part < parts ? `\n[Part ${part} of ${parts}. Ask for "${name}#${part + 1}" to read on.]` : "");
   }
 
   /** Headings that sound like a "won't do" list which no line of the draft quotes. Agents often stop reading early. */
