@@ -60,8 +60,8 @@ const measure = async (name: string, draft: Draft, labelOf: (text: string) => st
 
 const strip = (l: { text: string }) => line(l.text.slice(2));
 for (const d of mixed) {
-  const labels = new Map([...d.values, d.mission, d.goal!, d.challenge, ...d.choices, ...d.wontDo, d.number].map((l) => [l.text.slice(2), l.text[0]]));
-  const draft = { ...d, values: d.values.map(strip), mission: strip(d.mission), goal: strip(d.goal!), challenge: strip(d.challenge), choices: d.choices.map(strip), wontDo: d.wontDo.map(strip), number: strip(d.number) };
+  const labels = new Map([...d.values, d.mission, d.goal!, d.challenge!, ...d.choices, ...d.wontDo, d.number!].map((l) => [l.text.slice(2), l.text[0]]));
+  const draft = { ...d, values: d.values.map(strip), mission: strip(d.mission), goal: strip(d.goal!), challenge: strip(d.challenge!), choices: d.choices.map(strip), wontDo: d.wontDo.map(strip), number: strip(d.number!) };
   await measure(`${d.company}, good and weak lines`, draft, (text) => labels.get(text)!);
 }
 if (process.argv[2] !== "mixed") {
@@ -69,7 +69,7 @@ if (process.argv[2] !== "mixed") {
   // The demo's answers are written by hand, so its lines are asked again for real.
   const s = (await demo()).store.current()!;
   const to = (l: { text: string }) => line(l.text);
-  await measure("The demo company", { company: s.company, values: s.values.map(to), mission: to(s.mission), goal: s.goal && to(s.goal), challenge: to(s.challenge), choices: s.choices.map(to), wontDo: s.wontDo.map(to), number: to(s.number) }, () => "M");
+  await measure("The demo company", { company: s.company, values: s.values.map(to), mission: to(s.mission), goal: s.goal && to(s.goal), challenge: to(s.challenge!), choices: s.choices.map(to), wontDo: s.wontDo.map(to), number: to(s.number!) }, () => "M");
 }
 console.log(`${right} of ${total} lines were judged as labelled`);
 console.log(`${drafted} of ${weak} weak lines came with a better draft`);

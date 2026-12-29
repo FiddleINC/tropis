@@ -158,12 +158,12 @@ const fitLines = (s: Strategy): JobLine[] => [
 ];
 
 /** A change and the strategy it is judged by. What the owner said about an answer is kept under this. */
-export const fitKey = (change: Change, s: Strategy) => hash(["fit", change.title, change.facts, s.challenge.text, fitLines(s)]);
+export const fitKey = (change: Change, s: Strategy) => hash(["fit", change.title, change.facts, (s.challenge?.text ?? ""), fitLines(s)]);
 /** Look-alike changes share the judges' answers, but what the owner says is about one change. */
 export const markKey = (change: Change, s: Strategy) => hash([change.id, fitKey(change, s)]);
 /** An answer is reused while the change, its strategy and the rules for judging stay the same. */
 export const answerKey = (change: Change, s: Strategy) => hash([INSTRUCTIONS.fit, ASK.fit, fitKey(change, s)]);
-export const missionKey = (choice: string, s: Strategy) => hash(["mission", choice, s.mission.text, s.challenge.text, s.company]);
+export const missionKey = (choice: string, s: Strategy) => hash(["mission", choice, s.mission.text, (s.challenge?.text ?? ""), s.company]);
 
 const termOf = (id: string): TermId => ({ v: "values", m: "mission", g: "goal", h: "challenge", c: "choice", w: "wontDo", n: "number" } as const)[id[0] as "m"];
 /** A line is checked again when its words or the definition change. */
@@ -186,7 +186,7 @@ function uncovered(store: Store): Open[] {
     return [{ change, why: decision.why, by, answered: !!ownerSays(marks[markKey(change, by)], decision.verdict as FitVerdict) }];
   });
 }
-const gapKey = (s: Strategy, changes: Change[]) => hash([INSTRUCTIONS.gap, s.company, s.challenge.text, fitLines(s), changes.map((c) => c.id)]);
+const gapKey = (s: Strategy, changes: Change[]) => hash([INSTRUCTIONS.gap, s.company, (s.challenge?.text ?? ""), fitLines(s), changes.map((c) => c.id)]);
 
 /** One direction at a time. A question the owner has answered makes room for one about the work it left out. */
 function gapState(store: Store): { asked: Answer | null; open: Open[] | null } {
@@ -221,7 +221,7 @@ function gapJob(store: Store): { job: Job; keys: Map<string, string> } | null {
   if (!latest || !open) return null;
   return {
     job: {
-      task: "gap", run: 1, company: latest.company, context: latest.challenge.text, lines: fitLines(latest),
+      task: "gap", run: 1, company: latest.company, context: latest.challenge?.text ?? "", lines: fitLines(latest),
       items: [{ id: "gap", title: "Work the strategy doesn't mention", facts: "" }],
       work: open.map(({ change, why, by }) => ({ id: change.id, title: change.title, facts: `${why}\n\n${change.facts}`, ...(hash(fitLines(by)) !== hash(fitLines(latest)) && { older: true }) })),
     },
@@ -233,21 +233,20 @@ interface Pending { key: string; job: Omit<Job, "items" | "run">; item: Job["ite
 
 export function pendingJobs(store: Store): { job: Job; keys: Map<string, string> }[] {
   const latest = store.current();
-  // Without a "won't do" list almost everything fits, so nothing is judged.
-  if (!latest || !latest.wontDo.length) return [];
+  if (!latest) return [];
   const pending: Pending[] = [];
   for (const change of store.changes()) {
     const s = store.strategyOf(change)!;
-    pending.push({ key: answerKey(change, s), job: { task: "fit", company: s.company, context: s.challenge.text, lines: fitLines(s) }, item: { id: change.id, title: change.title, facts: change.facts } });
+    pending.push({ key: answerKey(change, s), job: { task: "fit", company: s.company, context: (s.challenge?.text ?? ""), lines: fitLines(s) }, item: { id: change.id, title: change.title, facts: change.facts } });
   }
   for (const choice of latest.choices) {
-    pending.push({ key: missionKey(choice.text, latest), job: { task: "mission", company: latest.company, context: latest.challenge.text, lines: [{ id: "m", kind: "mission", text: latest.mission.text }] }, item: { id: choice.id, title: choice.text, facts: "" } });
+    pending.push({ key: missionKey(choice.text, latest), job: { task: "mission", company: latest.company, context: latest.challenge?.text ?? "", lines: [{ id: "m", kind: "mission", text: latest.mission.text }] }, item: { id: choice.id, title: choice.text, facts: "" } });
   }
   const all = linesOf(latest).map((l): JobLine => ({ id: l.id, kind: "other", text: `${TERMS[termOf(l.id)].name}: ${l.text}` }));
   for (const line of linesOf(latest)) {
     // Tropis wrote this one and the owner chose it. Criticising it again would never end.
     if (line.source.kind === "suggested") continue;
-    pending.push({ key: wordsKey(line), job: { task: "words", company: latest.company, context: latest.challenge.text, lines: all }, item: { id: line.id, title: line.text, facts: TERMS[termOf(line.id)].name } });
+    pending.push({ key: wordsKey(line), job: { task: "words", company: latest.company, context: latest.challenge?.text ?? "", lines: all }, item: { id: line.id, title: line.text, facts: TERMS[termOf(line.id)].name } });
   }
   const done = store.answers();
   const context = wordsContext(latest);

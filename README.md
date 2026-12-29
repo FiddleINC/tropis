@@ -8,7 +8,7 @@ Tropis is an [MCP](https://modelcontextprotocol.io/docs/getting-started/intro) s
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="design/readme/result-dark.png">
-  <img src="design/readme/result-light.png" alt="The Tropis page for a made-up invoicing company. The title says: 6 of your last 14 changes serve your strategy, 2 don't. Below it is a question about a dashboard the strategy doesn't mention, and the number of changes per strategy choice.">
+  <img src="design/readme/result-light.png" alt="The Tropis page for a made-up invoicing company. The title says: 5 of your last 14 changes serve your strategy, 1 doesn't. Below it is a question about a dashboard the strategy doesn't mention, and the number of changes per strategy choice.">
 </picture>
 
 *A made-up company, from the demo below.*
@@ -57,7 +57,7 @@ Then open Claude Code in your project and ask:
 3. **It checks the work of the last three months,** and the wording of the strategy itself. Claude groups related commits into changes, release by release, and Tropis has each change judged three times. This takes a few minutes. The next check starts where this one stopped.
 4. **You confirm or correct it.** The page opens in your browser. Once you confirm, Tropis checks again whatever your edits affect.
 
-If nothing says what you turn down, the page asks you first. Without that list almost any change would seem to fit, so Tropis judges nothing until it has one.
+If nothing says what you turn down, the page asks you first. Without that list almost any change would seem to fit, so Tropis doesn't say what does. It still shows what the work was, who it was for and what you seem to be betting on.
 
 ### What the words mean
 
@@ -83,6 +83,17 @@ Vision, core values and the big goal follow Jim Collins and Jerry Porras, who ca
 
 **What lasts and what changes are kept apart.** Once you confirm, a new mission, value or big goal needs a reason. A choice can change from today, and work you already shipped is still judged by the old one. Either way you can fix the wording without calling it a change. The page shows what changed, when, why and what it said before.
 
+**A guess never counts as a choice.** A strategy can have no choices at all, and then the page says there is no clear strategy yet. For each choice you see one of four things:
+
+| It says | Meaning |
+|---|---|
+| **Chosen**, with its date | Someone wrote it or said it, or you confirmed it. You see how many changes serve it |
+| **Looks forgotten** | It was chosen, but at least five new changes went by and none serve it. For a line under "won't do": some work did it anyway |
+| **Never chosen** | It is only a guess from past work, so the work can't prove itself right |
+| **Too recent, too little new work, or no known date** | It is too early to tell, or the work may be older than the line |
+
+Rules for contributors, such as "no new dependencies", are not business choices and aren't used as such.
+
 ### How it sees your business
 
 The page shows what Tropis knows about your business and how it knows it:
@@ -106,6 +117,8 @@ This picture doesn't change the answers about your work yet.
 | **Doesn't fit** | It is something you said you won't do. Once you confirm the strategy, also new work that none of your choices ask for |
 | **Upkeep** | Nobody can do anything new. It keeps the product working: security, bug fixes, legal duties, tidying |
 | **Not mentioned** | It is new, and your draft strategy says nothing about work like it |
+| **Not chosen yet** | It matches a line that is only a guess. Once you confirm the strategy, it counts |
+| **Not judged** | It matches a choice, but the strategy doesn't say what you turn down |
 | **Can't tell** | The judges disagree, the facts are too thin, or an answer came without a reason. It says which |
 
 Every answer shows its reason, who the change is for, the strategy line it relies on and the best argument against it. If the facts don't say who it is for, it says "Unknown" instead of guessing. You can read each of the three checks on its own. If an answer is wrong, choose **Not right** and correct it.

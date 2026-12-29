@@ -1,5 +1,5 @@
 export type Source =
-  | { kind: "written"; file: string; quote: string }
+  | { kind: "written"; file: string; quote: string; /** The day these words first appeared, if Git knows. */ since?: string }
   | { kind: "web"; url: string; quote: string }
   | { kind: "guessed"; note: string }
   | { kind: "answered"; quote: string }
@@ -22,22 +22,25 @@ export interface Plan {
   version: number;
   date: string;
   reason: string;
-  challenge: Line;
+  /** Missing until someone names one, like the main number. */
+  challenge: Line | null;
   choices: Line[];
   wontDo: Line[];
-  number: Line;
+  number: Line | null;
 }
 
 /** What strategy.json holds. The vision and the strategy each have their own dated history, oldest first. */
 export interface Saved {
   company: string;
   confirmed: boolean;
+  confirmedOn?: string;
   vision: Vision[];
   strategy: Plan[];
 }
 
 /** Both as they stood at one moment. The version, date and reason are the strategy's. */
 export interface Strategy extends Plan, Omit<Vision, "date" | "reason"> {
+  confirmedOn?: string;
   confirmed: boolean;
   company: string;
 }
@@ -48,10 +51,10 @@ export interface Draft {
   values: NewLine[];
   mission: NewLine;
   goal: NewLine | null;
-  challenge: NewLine;
+  challenge: NewLine | null;
   choices: NewLine[];
   wontDo: NewLine[];
-  number: NewLine;
+  number: NewLine | null;
 }
 
 export type AreaId = "customer" | "buyer" | "nonCustomer" | "value" | "stage" | "traction" | "goals" | "alternatives" | "outside" | "tension" | "surprise";
@@ -151,7 +154,15 @@ export interface Finding {
   mark: "right" | FitVerdict | null;
   release?: string | null;
   outside?: string;
+  /**
+   * Why there is no verdict although the judges saw a link to `line`: nobody chose that line,
+   * or the strategy says too little to check anything against.
+   */
+  open?: "unchosen" | "thin" | null;
 }
+
+/** What became of a choice. "unknown" is chosen, with too little to tell whether the work follows it. */
+export interface ChoiceState { kind: "chosen" | "forgotten" | "unchosen" | "unknown"; why: string }
 
 /**
  * One review as it stood on its date, in a file of its own under .tropis/reviews.

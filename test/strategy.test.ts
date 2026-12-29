@@ -25,10 +25,10 @@ test("a source outside the project folder is refused", () => {
   assert.throws(() => new Store(project()).saveDraft(bad), /outside the project/);
 });
 
-test("a strategy needs three to five choices", () => {
+test("a strategy has at most five choices", () => {
   const bad = draft();
-  bad.choices = bad.choices.slice(0, 2);
-  assert.throws(() => new Store(project()).saveDraft(bad), /three to five/);
+  bad.choices = [...bad.choices, ...bad.choices];
+  assert.throws(() => new Store(project()).saveDraft(bad), /at most five/);
 });
 
 test("the agent cannot replace a confirmed strategy", () => {

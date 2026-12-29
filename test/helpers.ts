@@ -28,6 +28,8 @@ We will not build design tools.
 
 const written = (quote: string) => ({ kind: "written" as const, file: "README.md", quote });
 const guessed = { kind: "guessed" as const, note: "Most commits are about this." };
+/** Chosen, so work can be checked against it. What a guess does is in chosen.test.ts. */
+const answered = (quote: string) => ({ kind: "answered" as const, quote });
 
 export const draft = (): Draft => ({
   company: "Ledgerly",
@@ -36,9 +38,9 @@ export const draft = (): Draft => ({
   goal: null,
   challenge: { text: "New users give up before the first invoice.", source: guessed },
   choices: [
-    { text: "Make the first invoice effortless", source: guessed },
-    { text: "Get invoices paid faster", source: guessed },
-    { text: "Remove steps before adding features", source: guessed },
+    { text: "Make the first invoice effortless", source: answered("Make the first invoice effortless") },
+    { text: "Get invoices paid faster", source: answered("Get invoices paid faster") },
+    { text: "Remove steps before adding features", source: answered("Remove steps before adding features") },
   ],
   wontDo: [{ text: "Design tools", source: written("We will not build design tools.") }],
   number: { text: "New users who send an invoice in their first week", source: guessed },

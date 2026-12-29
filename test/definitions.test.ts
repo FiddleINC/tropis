@@ -103,7 +103,7 @@ test("the wording check adds one run of Claude per round", async () => {
 test("the demo company has every part, and none of its lines is pointed out", async () => {
   const s = view((await demo()).store).strategy!;
   assert.ok(s.values.length >= 3 && s.goal);
-  for (const line of [s.mission, s.goal!, s.challenge, s.number, ...s.values, ...s.choices, ...s.wontDo]) assert.equal(line.weak, null, line.text);
+  for (const line of [s.mission, s.goal!, s.challenge, s.number, ...s.values, ...s.choices, ...s.wontDo]) assert.equal(line!.weak, null, line!.text);
 });
 
 /** A mission and a choice that are both pointed out, each with a draft. */

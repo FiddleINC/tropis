@@ -40,14 +40,14 @@ test("an answer that misquotes its line does not count", async () => {
   assert.equal(view(store).changes[0].verdict, "cant_tell");
 });
 
-test("without a won't do list nothing is judged and the page asks for one", async () => {
+test("without a won't do list nothing is called fitting and the page asks for one", async () => {
   const dir = project();
   const store = new Store(dir);
   store.saveDraft({ ...draft(), wontDo: [] });
   store.saveChanges([{ title: "Anything", commits: [] }]);
   const runner = fakeRunner(() => ({ verdict: "fits" }));
   await check(store, runner);
-  assert.equal(runner.jobs.length, 0);
+  assert.equal(view(store).changes[0].verdict, "cant_tell");
   assert.equal(view(store).needsWontDo, true);
 });
 
