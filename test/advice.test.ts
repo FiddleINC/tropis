@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { candidates } from "../src/advice.ts";
 import { demo } from "../src/demo.ts";
+import { reply } from "../src/interview.ts";
 import { check, validate, type Job, type RawAnswer } from "../src/judge.ts";
 import { servePage } from "../src/page/server.ts";
 import { Store } from "../src/store.ts";
@@ -262,4 +263,36 @@ test("a direction that wasn't found is no fact about the company", async () => {
   assert.match(facts, /may have chosen one/);
   assert.doesNotMatch(facts, /nobody/i);
   assert.match(view(store).strategy!.choices[0].state.why, /^Nothing Tropis read says you chose this/);
+});
+
+/** Payments couldn't be read, so nothing says whether anyone pays. */
+const blind = (more: Parameters<typeof setup>[1] = {}) => setup(pick("test"), { context: { payer: "unknown", areas: [{ about: "customer", facts: [{ ...seen("Freelancers send the invoices"), how: { kind: "observed", from: "crm", where: "List", date: "2098-12-20" } }] }], sources: [{ type: "payments", where: "Report", read: false }] }, bets: (job) => ({ verdict: "bets", bets: [{ ...bet(job).bets![0], ask: "How many freelancers pay for reminders?" }] }), ...more });
+
+test("what the founder may know is asked before they are told to find it out", async () => {
+  const { store, runner, advice } = await blind();
+  assert.equal(view(store).bets[0].state, "unknown");
+  assert.deepEqual([advice!.kind, advice!.next, advice!.evidence.length], ["ask", "", 0]);
+  assert.match(advice!.why, /couldn’t look up[^]*If you don’t/);
+  assert.equal(view(store).ask!.question, "How many freelancers pay for reminders?");
+  reply(store, view(store).ask!.id, null, true);
+  await check(store, runner);
+  assert.deepEqual([view(store).advice!.kind, view(store).ask], ["test", null], "they don't know either, so finding out is the advice");
+});
+
+test("an answer has the advice worked out again with it", async () => {
+  const { store, runner } = await blind();
+  reply(store, view(store).ask!.id, "About 300 freelancers pay", true);
+  await check(store, runner);
+  assert.ok(runner.jobs.findLast((j) => j.task === "advice")!.evidence!.some((e) => e.text.includes("300 freelancers")));
+  assert.notEqual(view(store).advice!.kind, "ask");
+});
+
+test("other advice doesn't wait for a question, and neither does a test of something that was looked up", async () => {
+  assert.equal((await setup(pick("wait"), { context: { payer: "unknown", areas: [{ about: "customer", facts: [seen("Freelancers send the invoices")] }], sources: [{ type: "payments", where: "Report", read: false }] }, bets: (job) => ({ verdict: "bets", bets: [{ ...bet(job).bets![0], ask: "How many pay?" }] }) })).advice!.kind, "wait");
+  const { store, advice } = await setup(pick("test"), { bets: (job) => ({ verdict: "bets", bets: [{ ...bet(job).bets![0], ask: "How many pay?" }] }) });
+  assert.deepEqual([view(store).bets[0].state, advice!.kind], ["untested", "test"]);
+});
+
+test("advice doesn't wait when no question is left to ask", async () => {
+  assert.equal((await blind({ bets: bet })).advice!.kind, "test");
 });

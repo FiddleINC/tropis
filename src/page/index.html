@@ -348,7 +348,7 @@ function businessView() {
 /** The one thing Tropis recommends. It is the title of the page, and this card says why. */
 function adviceCard() {
   const a = S.advice;
-  if (!a) return null;
+  if (!a || a.kind === "ask") return null;
   const shown = open.has("advice"), all = checks.has("advisers");
   const parts = [a.open.draft ? "your strategy is still a draft" : null, a.open.questions.length ? count(a.open.questions.length, "question is", "questions are") + " still open" : null].filter(Boolean);
   const level = a.strength && STRONG[a.strength.level];
@@ -464,6 +464,8 @@ function workView() {
   const complete = S.changes.length && S.changes.every((c) => c.verdict);
   const forgotten = [...s.choices, ...s.wontDo].filter((c) => c.state && c.state.kind === "forgotten");
   const sorted = [...S.changes].sort((a, b) => (ORDER[a.verdict] ?? 4) - (ORDER[b.verdict] ?? 4));
+  // The advice waits for this answer, so nothing else is asked before it.
+  const first = !S.past && S.advice && S.advice.kind === "ask" && S.ask;
   const wontField = h("textarea", { "aria-label": "Things you won’t do, one per line", placeholder: "One per line, for example: accounts for large teams", "data-key": "field" });
   wontField.addEventListener("focus", () => (editing = "wont"));
   wontField.addEventListener("blur", () => { if (!wontField.value) editing = null; });
@@ -471,17 +473,18 @@ function workView() {
     S.past ? pastBar() : null,
     h("h1", null, S.advice ? S.advice.text + "." : headline()),
     S.partial ? h("p", { class: "partial" }, S.partial) : null,
+    S.advice && S.advice.kind === "ask" ? h("p", { class: "partial" }, S.advice.why) : null,
     h("div", { class: "grid" },
       adviceCard(),
       S.past && S.past.asked.length ? h("div", { class: "card" }, h("h3", null, "What Tropis asked"), S.past.asked.map((q) => h("div", { class: "past" }, h("p", { class: "name" }, q.question), q.answer ? h("p", { class: "mut" }, `You said: ${q.answer}`) : null))) : null,
       S.problem ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "The check stopped"), h("p", null, S.problem), h("div", { class: "row foot" }, button("Try again", "retry", () => send("/api/check"), "go"))) : null,
       // One thing at a time: what could turn the direction around comes first.
-      draftCard() || (S.ask && ["customer", "choice"].includes(S.ask.kind) ? askCard() || choiceCard() : S.needsWontDo ? null : questionCard(true) || askCard()),
+      draftCard() || (S.ask && ["customer", "choice"].includes(S.ask.kind) ? askCard() || choiceCard() : S.needsWontDo && !first ? null : questionCard(true) || askCard()),
       S.strategyDraft || !(S.ask && S.ask.kind === "choice") ? choiceCard() : null,
       betsCard(),
       openCard(),
       S.waiting && !S.checking && !S.problem ? h("div", { class: "row" }, button("Check them now", "rest", () => send("/api/check"), "go")) : null,
-      S.needsWontDo && !S.past && !S.strategyDraft && !(S.ask && ["customer", "choice"].includes(S.ask.kind)) ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "Name what you won’t do, even if it’s a good idea"), h("p", null, "Without this almost everything fits, so Tropis can’t say what does."), wontField,
+      S.needsWontDo && !S.past && !S.strategyDraft && !first && !(S.ask && ["customer", "choice"].includes(S.ask.kind)) ? h("div", { class: "card" }, h("div", { class: "tag" }, "Needs you"), h("h2", null, "Name what you won’t do, even if it’s a good idea"), h("p", null, "Without this almost everything fits, so Tropis can’t say what does."), wontField,
         h("div", { class: "row foot" }, button("Save", "savewont", async () => {
           for (const text of wontField.value.split("\n").map((t) => t.trim()).filter(Boolean).slice(0, 10)) await send("/api/line", { id: "w+", text, fromToday: false });
           await send("/api/check");
