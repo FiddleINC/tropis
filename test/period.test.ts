@@ -125,6 +125,34 @@ test("patch and trial releases are not asked for", () => {
   store.startReview([{ title: "A", commits: [a] }], [], TODAY);
 });
 
+test("a project with only trial releases isn't asked for them", () => {
+  const { store, ship, tag } = repo();
+  ship("2026-11-01");
+  tag("v1.0.0-beta.1", "2026-11-01");
+  const later = ship("2026-11-20");
+  assert.deepEqual(store.period(TODAY).releases, []);
+  store.startReview([{ title: "Later work", commits: [later] }], [], TODAY);
+  assert.equal(store.changes().length, 1);
+});
+
+test("a release of older work can't be missed in the first review, and its work can be judged", () => {
+  const { store, ship, tag } = repo();
+  const before = ship("2026-05-01", "Earlier release");
+  tag("v1.0.0", "2026-05-01");
+  const old = ship("2026-08-10", "Pay by card");
+  tag("v2.0.0", "2026-11-10");
+  const recent = ship("2026-12-10", "Fix");
+  const period = store.period(TODAY);
+  assert.deepEqual(period.releases.map((r) => [r.name, r.small, r.commits]), [["v2.0.0", false, [old]]]);
+  assert.throws(() => store.startReview([{ title: "Fix", commits: [recent] }], [], TODAY), /v2\.0\.0/);
+  // The release before it is not part of this review.
+  assert.throws(() => store.startReview([{ title: "Earlier", commits: [before] }], [], TODAY), /before/);
+  store.startReview([{ title: "Clients can pay by card", commits: [old] }, { title: "Fix", commits: [recent] }], [], TODAY);
+  assert.deepEqual(store.changes().map((c) => c.release), [null, "v2.0.0"]);
+  // Both grouped commits are counted, also the one from before the period.
+  assert.deepEqual([store.scope()!.commits, store.scope()!.ungrouped], [2, 0]);
+});
+
 test("a release from a branch that was never merged is seen", () => {
   const { store, ship, tag, git } = repo();
   const main = ship("2026-11-01");
