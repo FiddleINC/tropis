@@ -41,7 +41,7 @@ function brief(store: Store) {
   const list = candidates(store);
   if (!all || !list.length) return null;
   const questions = stillOpen(store).map((a) => a.question);
-  return { s, all, list, questions, key: hash([INSTRUCTIONS.advice, ASK.advice, s.company, s.challenge?.text ?? "", all.evidence, list, questions]) };
+  return { s, all, list, questions, key: hash([INSTRUCTIONS.advice, ASK.advice, s.company, s.challenge?.text ?? "", all.evidence, list, questions, store.context()!.sources]) };
 }
 
 type Voted = Answer & { advice: Advised };

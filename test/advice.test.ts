@@ -195,3 +195,10 @@ test("every question without an answer is named, also when no more are asked", a
   const { store } = await setup(pick("proceed"), { context: { payer: "unknown", areas: [{ about: "buyer", facts: [], question: "Who pays?" }, { about: "stage", facts: [], question: "How far are you?" }], sources: [] } });
   assert.deepEqual(view(store).advice!.open.questions, ["Who is this for first, and who is it not for?", "Who pays?", "How far are you?"]);
 });
+
+test("a source that opens up has the advice worked out again, even with the same findings", async () => {
+  const { store, runner } = await setup(pick("proceed"), { context: { ...PAY, sources: [...PAY.sources, { type: "crm", where: "Deals", read: false }] } });
+  store.saveContext({ ...PAY, sources: [...PAY.sources, { type: "crm", where: "Deals", read: true }] }, "2098-12-21");
+  await check(store, runner);
+  assert.equal(runner.jobs.filter((j) => j.task === "advice").length, 6);
+});
