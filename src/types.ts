@@ -105,6 +105,8 @@ export interface Scope {
   to: string;
   first: boolean;
   head: string | null;
+  /** Where releases from other branches ended, so their work isn't reviewed twice. */
+  tips?: string[];
   /** "cut" is a copy that holds only the latest part. */
   history: "git" | "cut" | "none";
   /** Whether the project marks its releases at all. */
