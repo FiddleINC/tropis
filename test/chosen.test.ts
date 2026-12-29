@@ -61,6 +61,17 @@ test("a strategy can have no choices, no challenge and no number", async () => {
   assert.throws(() => store({ ...draft(), choices: Array(6).fill(said("One more")) }), /five/);
 });
 
+test("work the checks can't place isn't called new", async () => {
+  const s = store({ ...draft(), wontDo: [] });
+  s.startReview(work(3), [], "2099-03-02");
+  await check(s, fakeRunner((run, title) => (title === "Change 1" ? { verdict: "uncovered" } : title === "Change 2" ? { verdict: "upkeep" } : { verdict: (["upkeep", "uncovered", "cant_tell"] as const)[run % 3] })));
+  const kinds = (changes: { title: string; kind: string }[]) => Object.fromEntries(changes.map((c) => [c.title, c.kind]));
+  const expected = { "Change 1": "new", "Change 2": "upkeep", "Change 3": "unclear" };
+  assert.deepEqual(kinds(view(s).changes), expected);
+  keep(s, "2099-03-02");
+  assert.deepEqual(kinds(pastView(s.reviews().all[0]).changes), expected);
+});
+
 test("without anything turned down there is no verdict, but still what the work was and who it is for", async () => {
   const s = store({ ...draft(), wontDo: [] });
   s.confirm();
