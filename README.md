@@ -132,7 +132,7 @@ Every answer shows its reason, who the change is for, the strategy line it relie
 - **You see the reason, the first step, what it takes time from and what comes second.** Also what it rests on with sources and dates, the best case against it and what would change it.
 - **Three critics argue against it first.** If two of them reject it, the next pick gets its turn. If none stands, the page says that nothing stands out.
 - **A number that isn't in the findings is refused.** So is a direction nobody found evidence for.
-- **It says when it can still turn round,** because your strategy is a draft or a question is open.
+- **It says when it can still turn round,** because your strategy is a draft or questions are open.
 - **It needs to know something about your business.** Without that you see only where the work went.
 
 It changes nothing itself. Your strategy stays as it is until you change it.

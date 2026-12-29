@@ -1,7 +1,7 @@
 import { strength } from "./confidence.ts";
 import { isBusiness, isOld, SOURCES } from "./context.ts";
-import { nextAsk, stillOpen, unanswered } from "./interview.ts";
-import { ASK, conflicting, criticise, critique, INSTRUCTIONS, known, LABEL, questionWaiting, rotate, RUNS, type Assessed, type Job } from "./judge.ts";
+import { stillOpen } from "./interview.ts";
+import { ASK, conflicting, criticise, critique, deeds, INSTRUCTIONS, known, LABEL, questionWaiting, rotate, RUNS, type Assessed, type Job } from "./judge.ts";
 import { hash, today, type Store } from "./store.ts";
 import type { Advice, Advised, Answer, Candidate } from "./types.ts";
 import { picture } from "./view.ts";
@@ -80,8 +80,7 @@ export function advice(store: Store): Advice | null {
   const { s, all, list, key } = now;
   const runs = Object.values(store.answers()[key] ?? {});
   if (runs.length < RUNS.length) return null;
-  const pending = nextAsk(store);
-  const open = { draft: !s.confirmed, questions: [...(pending ? [pending.question] : []), ...unanswered(store).map((a) => a.question)] };
+  const open = { draft: !s.confirmed, questions: now.questions };
   const order = voted(list, runs);
   for (const v of order) {
     const said = critique(store, item(v, list, all.evidence));
@@ -89,7 +88,8 @@ export function advice(store: Store): Advice | null {
     if (said.agree < 2) continue;
     const { advice: a, why } = v.runs[0];
     const cited = all.evidence.filter((e) => a.evidence.includes(e.id));
-    const seen = cited.filter((e) => e.what === "business" && e.known === "seen");
+    const did = deeds(store);
+    const seen = cited.filter((e) => e.what === "business" && e.known === "seen" && did.has(e.text));
     const conflicts = conflicting(store);
     const unread = [...new Set(store.context()!.sources.filter((x) => !x.read && isBusiness(x.type)).map((x) => SOURCES[x.type] || "another source"))];
     const second = list.find((c) => c.id === a.second);
@@ -99,7 +99,7 @@ export function advice(store: Store): Advice | null {
       strength: strength({
         settling: seen.length, other: 1, bothSides: false, few: said.weak.has("few"), early: said.weak.has("early"), doubted: false,
         old: seen.length > 0 && seen.every((e) => isOld(e.date!, today())), conflict: seen.some((e) => conflicts.has(e.about!)), unread: unread.length < 2 ? unread.join("") : `${unread.slice(0, -1).join(", ")} and ${unread.at(-1)}`, split: v.runs.length < 3,
-      }, { unsettled: "it rests on your plan and your work, not on what customers do", split: "not all three advisers put it first" }),
+      }, { unsettled: "it rests on plans, work or words, not on what customers do", split: "not all three advisers put it first" }),
       critique: said.critique,
       runs: runs.map((r) => ({ text: r.advice?.text ?? "Nothing stands out", why: r.why ?? "", same: r.advice?.about === v.candidate.id })), open,
     };

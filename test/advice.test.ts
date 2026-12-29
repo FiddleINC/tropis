@@ -23,13 +23,13 @@ const pick = (kind: string, more: Partial<RawAnswer> = {}) => (job: Job): Say =>
 const byRun = (...kinds: string[]) => (job: Job) => pick(kinds[job.run - 1])(job);
 const bet = (job: Job): Say => ({ verdict: "bets", bets: [{ text: "Freelancers will pay for reminders", rests: ["c2"], matters: "Two changes depend on it.", limits: "", settle: "Ask five users to pay.", ask: "", where: ["payments"], for: [], against: [], accepted: [] }] });
 
-async function setup(adviser: (job: Job) => Say, { context = PAY, critic, bets = bet, before, date = "2099-01-01" }: { context?: NewContext | null; critic?: (job: Job, title: string) => Say; bets?: (job: Job) => Say; before?: (store: Store) => void; date?: string } = {}) {
+async function setup(adviser: (job: Job) => Say, { context = PAY, critic, bets = bet, before, date = "2099-01-01", adviserFacts }: { adviserFacts?: string[]; context?: NewContext | null; critic?: (job: Job, title: string) => Say; bets?: (job: Job) => Say; before?: (store: Store) => void; date?: string } = {}) {
   const store = new Store(project());
   store.saveDraft(draft());
   if (context) store.saveContext(context, "2098-12-21");
   before?.(store);
   store.saveChanges([{ title: "Reminders by text message", commits: [], date }]);
-  const runner = fakeRunner(() => ({ verdict: "fits", who: "Freelancers" }), undefined, undefined, undefined, bets, undefined, critic, adviser);
+  const runner = fakeRunner(() => ({ verdict: "fits", who: "Freelancers" }), undefined, undefined, undefined, bets, undefined, critic, adviserFacts ? (job) => ({ ...adviser(job), evidence: job.evidence!.filter((e) => adviserFacts.some((t) => e.text.startsWith(t))).map((e) => e.id) }) : adviser);
   await check(store, runner);
   return { store, runner, advice: view(store).advice, asked: runner.jobs.filter((j) => j.task === "advice") };
 }
@@ -109,7 +109,7 @@ test("it is strong only when customers do it and every adviser agrees", async ()
   assert.equal(strong.advice!.strength!.level, "strong");
   const plan = await setup(pick("proceed", { evidence: [] }));
   assert.equal(plan.advice!.strength!.level, "thin");
-  assert.ok(plan.advice!.strength!.limits.includes("it rests on your plan and your work, not on what customers do"));
+  assert.ok(plan.advice!.strength!.limits.includes("it rests on plans, work or words, not on what customers do"));
 });
 
 test("a draft strategy and an open question are named as what can still change it", async () => {
@@ -178,4 +178,20 @@ test("guesses alone ask for a direction, and carrying on isn't offered", async (
 test("something under won't do that was done anyway is drift", async () => {
   const { store } = await demo();
   assert.match(candidates(store).find((c) => c.kind === "drift")!.title, /Design tools/);
+});
+
+test("what customers only said doesn't make advice strong, unless a check found that they did it", async () => {
+  const from = (text: string, from: "meetings" | "documents"): NewFact => ({ text, how: { kind: "observed", from, where: "Notes", date: "2098-12-20" } });
+  const said = await setup(pick("proceed"), { context: facts({ customer: [seen("Freelancers send the invoices")], traction: [from("Seven of eight would pay", "meetings"), from("Two said they need it", "meetings")] }), adviserFacts: ["Seven", "Two"] });
+  assert.equal(said.advice!.strength!.level, "thin");
+  const did = await setup(pick("proceed"), {
+    context: facts({ customer: [seen("Freelancers send the invoices")], traction: [from("Nine signed and paid at the fair", "documents")] }), adviserFacts: ["Nine"],
+    bets: (job) => { const [raw] = bet(job).bets!; return { verdict: "bets", bets: [{ ...raw, for: [{ id: job.evidence!.find((e) => e.text.startsWith("Nine"))!.id, shows: "does" }] }] }; },
+  });
+  assert.equal(did.advice!.strength!.level, "fair", "one finding that settles it");
+});
+
+test("every question without an answer is named, also when no more are asked", async () => {
+  const { store } = await setup(pick("proceed"), { context: { payer: "unknown", areas: [{ about: "buyer", facts: [], question: "Who pays?" }, { about: "stage", facts: [], question: "How far are you?" }], sources: [] } });
+  assert.deepEqual(view(store).advice!.open.questions, ["Who is this for first, and who is it not for?", "Who pays?", "How far are you?"]);
 });

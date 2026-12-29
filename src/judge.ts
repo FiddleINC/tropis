@@ -571,7 +571,7 @@ function proofJobs(store: Store): { job: Job; keys: Map<string, string> }[] {
 }
 
 /** What the plan rests on, and what is known about it. The judges weigh the evidence, and only code says what it adds up to. */
-function weighedBets(store: Store): { bet: Bet; grounds: Omit<Grounds, "few" | "early" | "doubted"> }[] {
+function weighedBets(store: Store): { bet: Bet; grounds: Omit<Grounds, "few" | "early" | "doubted">; settling: string[] }[] {
   const now = found(store);
   if (!now || proofJobs(store).length) return [];
   const { all, sources } = now;
@@ -624,8 +624,14 @@ function weighedBets(store: Store): { bet: Bet; grounds: Omit<Grounds, "few" | "
     };
     const weighed = (e: (typeof all)[number]) => ({ ...shown(e.id), votes: e.votes });
     const bet: Bet = { text: b.text, matters: b.matters, limits: b.limits || [...b.for, ...b.against].find((e) => e.leaves)?.leaves || "", settle: b.settle, ask: b.ask, about: b.about, state, why, rests: b.rests.map((id) => at.get(id)!.text), for: b.for.map(weighed), against: b.against.map(weighed), accepted: accepted ? shown(accepted) : null };
-    return { bet, grounds };
+    return { bet, grounds, settling: settling.map((e) => at.get(e.id)!.text) };
   });
+}
+
+/** Findings that show what people do. Payments and use only record deeds. Anywhere else can hold mere words, so there a check has to have settled it. */
+export function deeds(store: Store): Set<string> {
+  const recorded = store.context()?.areas.flatMap((a) => a.facts).filter((f) => f.how.kind === "observed" && ["payments", "analytics"].includes(f.how.from)).map((f) => f.text) ?? [];
+  return new Set([...recorded, ...weighedBets(store).flatMap((w) => w.settling)]);
 }
 
 /** The assumptions with their label, how strong the evidence is and the best case against. Nothing is shown before the critics have answered. */
