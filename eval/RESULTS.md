@@ -161,3 +161,11 @@ It showed two more faults, both fixed since: a first review now goes back from t
 - Another real company: **it still advised to count who pays,** because its website holds words that speak for the plan. And Claude saved the founder's answer as a finding instead of passing it on, so no new advice came. Both are fixed since.
 
 **Read this with care.** Single runs are a small test, Claude may have known how these companies did, and no founder was there to answer.
+
+## Drafts of a big goal, 29 December 2026
+
+`node eval/advice.ts goals`, one run each on the ten made-up companies, read by Claude and scored by nobody. No founder has seen them.
+
+- **First rules:** 19 drafts. Many were the mission with "every" in front, and a few named the product or worked in something the company won't do.
+- **Rules as they are now:** 24 drafts. Most name something a stranger could check, such as "No one who drives for a living pays tax on money they spent earning it".
+- **Still weak:** a few describe the product, two pairs say nearly the same, and one adds a detail nobody gave ("in our country"). The rules weren't tuned further, because the founder picks or changes a draft.
