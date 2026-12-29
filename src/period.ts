@@ -72,8 +72,13 @@ export function periodOf(root: string, git: Git, to: string, last: { to: string;
     if (start > from) from = start;
   }
 
-  const tags = lines(run("for-each-ref", "refs/tags", "--sort=creatordate", "--format=%(refname:short)%09%(creatordate:short)")).map((l) => { const [name, date] = l.split("\t"); return { name, date, tag: true }; });
-  const named = [...tags, ...changelog(root).filter((r) => !tags.some((t) => sameRelease(t.name, r.name))).map((r) => ({ ...r, tag: false }))];
+  const written = changelog(root);
+  const tags = lines(run("for-each-ref", "refs/tags", "--sort=creatordate", "--format=%(refname:short)%09%(creatordate:short)%09%(objecttype)")).map((l) => {
+    const [name, date, type] = l.split("\t");
+    // A plain tag has no date of its own, only the date of its commit. The changelog knows the day of the release.
+    return { name, date: (type === "commit" && written.find((r) => sameRelease(r.name, name))?.date) || date, tag: true };
+  });
+  const named = [...tags, ...written.filter((r) => !tags.some((t) => sameRelease(t.name, r.name))).map((r) => ({ ...r, tag: false }))];
   const real = named.filter((r) => !TRIAL.test(r.name));
   const seen = last?.scope?.releases ?? [];
   const inPeriod = real.filter((r) => r.date >= from && r.date <= to && !seen.some((s) => sameRelease(s.name, r.name))).sort((a, b) => a.date.localeCompare(b.date));

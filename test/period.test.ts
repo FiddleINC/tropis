@@ -165,6 +165,17 @@ test("a release from a branch that was never merged is seen", () => {
   store.startReview([{ title: "Main", commits: [main] }, { title: "Side", commits: [side] }], [], TODAY);
 });
 
+test("a plain tag on older work takes the day of its release from the changelog", () => {
+  const { store, ship, git, dir } = repo();
+  const old = ship("2026-08-10", "Pay by card");
+  git("", "tag", "v1.0.0");
+  const recent = ship("2026-12-10", "Fix");
+  assert.deepEqual(store.period(TODAY).releases, []);
+  writeFileSync(join(dir, "CHANGELOG.md"), "## [1.0.0] - 2026-11-10\n");
+  assert.deepEqual(store.period(TODAY).releases.map((r) => [r.name, r.date, r.commits]), [["v1.0.0", "2026-11-10", [old]]]);
+  assert.throws(() => store.startReview([{ title: "Fix", commits: [recent] }], [], TODAY), /v1\.0\.0/);
+});
+
 test("work of a release that is in no change is counted, also when it is older than the period", () => {
   const { store, ship, tag } = repo();
   ship("2026-05-01");
