@@ -1,0 +1,107 @@
+import type { AreaId, Context, Fact, FactSource, NewContext } from "./types.ts";
+
+/** What Tropis needs to know about a business before it can advise. The main challenge is a line of the strategy, so it isn't repeated here. */
+export const AREAS: Record<AreaId, { name: string; ask: string }> = {
+  customer: { name: "Who uses it", ask: "The people the product is for, and who actually uses it" },
+  buyer: { name: "Who pays", ask: "Who pays for it, if anyone does" },
+  nonCustomer: { name: "Who it’s not for", ask: "Who could use it but doesn't, or is turned away" },
+  value: { name: "What they value", ask: "What the people it is for care about, in their own terms, not the features they get" },
+  stage: { name: "Where the business is now", ask: "What is true today, such as no users yet, a few who pay, growing or shrinking. Describe it, don't pick a label" },
+  traction: { name: "Signs that customers want it", ask: "What people do, pay, come back for or leave over. Shipped work is not a sign" },
+  goals: { name: "Goals and limits", ask: "Goals the company has set, and limits such as money, time, people or law" },
+  alternatives: { name: "What it must do better", ask: "What people would use instead, doing nothing included, and what has to be better than that" },
+  outside: { name: "What is changing outside", ask: "Changes in the market, the technology, the law or people's habits that matter to it" },
+  tension: { name: "Where the work and the strategy disagree", ask: "Where the stated strategy and the actual work or evidence pull apart" },
+  surprise: { name: "What nobody expected", ask: "Unexpected successes and failures, and uses nobody planned for" },
+};
+export const AREA_IDS = Object.keys(AREAS) as AreaId[];
+
+export const SOURCES: Record<FactSource, string> = {
+  file: "", website: "", git: "the Git history", crm: "your CRM", analytics: "your analytics", payments: "your payments", meetings: "your meeting notes", documents: "your documents", other: "",
+};
+/** A source in words, such as "your CRM, Deals list". */
+export function sourceName(type: FactSource, where: string) {
+  const place = type === "website" ? where.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : where;
+  return [SOURCES[type], place].filter(Boolean).join(", ") || type;
+}
+
+/** Older than about half a year may no longer be true. */
+export const isOld = (date: string, on: string) => Date.parse(on) - Date.parse(date) > 183 * 86_400_000;
+
+const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
+const PHONE = /(?:\+|\b0)\d[\d ().\/-]{6,}\d/g;
+const AMERICAN = /(?:\(\d{3}\) ?|\b\d{3}[ .-])\d{3}[ .-]\d{4}\b/;
+/** Dates and amounts have digits too, so only what is dialled counts. */
+const hasContact = (text: string) => EMAIL.test(text) || AMERICAN.test(text) || (text.match(PHONE) ?? []).some((n) => !/\d{4}-\d{2}-\d{2}/.test(n) && n.replace(/\D/g, "").length >= 9);
+
+/** Checks and tidies what the agent found. `verify` makes sure words quoted from a file are in it. */
+export function clean(input: NewContext, date: string, verify: (name: string, file: string, quote: string) => void): Omit<Context, "corrected"> {
+  const tidy = (name: string, text: string, max = 300) => {
+    const short = text.trim().slice(0, max);
+    if (hasContact(short)) throw new Error(`${name} holds contact details. Save only what was found, never names, addresses or numbers of people.`);
+    return short;
+  };
+  const place = (name: string, type: FactSource, where: string) => {
+    if (type !== "website") return tidy(name, where, 200);
+    let url: URL;
+    try { url = new URL(where); } catch { throw new Error(`${name}: ${where} is not a web address.`); }
+    if (!/^https?:$/.test(url.protocol)) throw new Error(`${name}: ${where} is not a web address.`);
+    // What follows the path can hold a key.
+    return tidy(name, url.origin + url.pathname, 200);
+  };
+  const areas = input.areas.map(({ about, facts, conflict, question }) => {
+    const { name } = AREAS[about];
+    const found = facts.map(({ text, how }, i): Fact => {
+      const what = tidy(name, text);
+      if (!what) throw new Error(`${name}: a finding is empty.`);
+      const id = `f${i + 1}`;
+      if (how.kind === "inferred") {
+        const because = tidy(name, how.because), from = tidy(name, how.from, 200);
+        if (!because || !from) throw new Error(`${name}: say why you think so and where you saw it.`);
+        return { id, text: what, how: { kind: "inferred", because, from, date } };
+      }
+      if (how.date > date) throw new Error(`${name}: ${how.date} is in the future.`);
+      const quote = how.quote ? tidy(name, how.quote) : "";
+      if (how.kind === "stated") {
+        if (!quote) throw new Error(`${name}: give the founder's own words, or save it as inferred.`);
+        return { id, text: what, how: { kind: "stated", date: how.date, quote } };
+      }
+      const where = place(name, how.from, how.where);
+      if (how.from === "file") verify(name, where, quote);
+      if (how.from === "website" && !quote) throw new Error(`${name}: quote the words from ${where}.`);
+      // Words from private sources stay there. Only the finding is kept.
+      const keep = how.from === "file" || how.from === "website";
+      return { id, text: what, how: { kind: "observed", from: how.from, where, date: how.date, ...(keep && { quote }) } };
+    });
+    if (conflict && found.length < 2) throw new Error(`${name}: sources can only disagree about two findings or more. Save both.`);
+    return { about, facts: found, ...(conflict && { conflict: tidy(name, conflict) }), ...(question && { question: tidy(name, question) }) };
+  });
+  if (new Set(areas.map((a) => a.about)).size !== areas.length) throw new Error("Each subject can be sent once.");
+  const sources = input.sources.map((s) => ({ type: s.type, where: s.where ? place("Sources", s.type, s.where) : "", read: s.read, ...(s.note && { note: tidy("Sources", s.note, 200) }) }));
+  return { date, payer: input.payer, areas, sources };
+}
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * A repeat review sends only what changed. The rest stays as it was, with its own dates.
+ * The founder's own words stay until the founder changes them, and so does what a source said that can't be read now.
+ */
+export function merge(before: Context | null, now: Omit<Context, "corrected">): Context {
+  const corrected = before?.corrected ?? [];
+  const lost = (f: Fact) => f.how.kind === "observed" && now.sources.some((s) => !s.read && f.how.kind === "observed" && s.type === f.how.from && (!s.where || s.where === f.how.where));
+  const areas = AREA_IDS.flatMap((about) => {
+    const old = before?.areas.find((a) => a.about === about);
+    const sent = now.areas.find((a) => a.about === about);
+    if (!sent) return old ? [old] : [];
+    const own = (old?.facts ?? []).filter((f) => f.how.kind === "stated" && f.how.own);
+    const facts = sent.facts.filter((f) => !corrected.some((c) => c.about === about && same(c.text, f.text)) && !own.some((o) => same(o.text, f.text)));
+    const stay = (old?.facts ?? []).filter((f) => own.includes(f) || (lost(f) && !facts.some((n) => same(n.text, f.text))));
+    const all = [...facts, ...stay].map((f, i) => ({ ...f, id: `f${i + 1}` }));
+    const { conflict, question } = sent;
+    return [{ about, facts: all, ...(conflict && all.length > 1 && { conflict }), ...(question && !all.length && { question }) }];
+  });
+  const paid = areas.some((a) => a.about === "buyer" && a.facts.length);
+  if (now.payer !== "unknown" && !paid && !now.areas.some((a) => a.about === "buyer" && a.facts.length)) throw new Error("Say who pays before saying whether they also use it, or leave that unknown.");
+  return { date: now.date, payer: paid ? now.payer : "unknown", areas, sources: now.sources, corrected };
+}

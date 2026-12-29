@@ -35,6 +35,7 @@ npm run eval:words  # tries the wording check on made-up lines, fifteen short ru
 |---|---|
 | `src/mcp.ts` | The MCP tools, and what the agent is told to do |
 | `src/definitions.ts` | What every strategy term means, for the agent, the judges, the page and the README |
+| `src/context.ts` | What Tropis needs to know about a business, and what it refuses to save |
 | `src/judge.ts` | What the judges are asked, and the three runs |
 | `src/confidence.ts` | How the three answers become one, with a confidence |
 | `src/store.ts` | The files in `.tropis/` |

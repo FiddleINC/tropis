@@ -5,11 +5,25 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { fileURLToPath } from "node:url";
 import { project } from "./helpers.ts";
 
-test("the server offers at most six tools and none that confirms the strategy", async () => {
+test("the server offers at most six tools and none that confirms the strategy", async (t) => {
   const client = new Client({ name: "test", version: "0" });
   const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp"], cwd: project() }));
+  t.after(() => client.close());
   const names = (await client.listTools()).tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ["check_changes", "open_page", "read_strategy", "save_strategy"]);
-  await client.close();
+  assert.deepEqual(names, ["check_changes", "open_page", "read_strategy", "save_context", "save_strategy"]);
+});
+
+test("what the agent saves about the business comes back with the strategy", async (t) => {
+  const client = new Client({ name: "test", version: "0" });
+  const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp"], cwd: project() }));
+  t.after(() => client.close());
+  const read = async () => JSON.parse(((await client.callTool({ name: "read_strategy", arguments: {} })).content as { text: string }[])[0].text);
+  assert.deepEqual(await read(), { strategy: null, business: null });
+  const how = { kind: "inferred", because: "The README only speaks to them.", from: "README.md" };
+  const saved = await client.callTool({ name: "save_context", arguments: { payer: "unknown", areas: [{ about: "customer", facts: [{ text: "People who work alone", how }] }], sources: [{ type: "crm", where: "", read: false, note: "Not connected" }] } });
+  assert.match((saved.content as { text: string }[])[0].text, /Not known: Who pays/);
+  const { business } = await read();
+  assert.equal(business.areas[0].facts[0].text, "People who work alone");
 });

@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import * as z from "zod/v4";
+import { AREA_IDS, clean, merge } from "./context.ts";
 import { TERMS } from "./definitions.ts";
-import type { Answer, Change, Draft, FitVerdict, Line, NewChange, Plan, Review, Saved, Source, Strategy, Vision } from "./types.ts";
+import type { Answer, AreaId, Change, Context, Draft, FitVerdict, Line, NewChange, NewContext, Plan, Review, Saved, Source, Strategy, Vision } from "./types.ts";
 
 export type Mark = "right" | FitVerdict;
 
@@ -26,9 +27,19 @@ const source = z.union([
 ]);
 const line = z.looseObject({ id: z.string(), text: z.string(), source });
 const answer = z.enum(["fits", "doesnt_fit", "upkeep", "cant_tell"]);
+const how = z.union([
+  z.looseObject({ kind: z.literal("observed"), from: z.string(), where: z.string(), date: z.string() }),
+  z.looseObject({ kind: z.literal("stated"), date: z.string(), quote: z.string() }),
+  z.looseObject({ kind: z.literal("inferred"), because: z.string(), from: z.string(), date: z.string() }),
+]);
+const context = z.looseObject({
+  date: z.string(), payer: z.string(),
+  areas: z.array(z.looseObject({ about: z.string(), facts: z.array(z.looseObject({ id: z.string(), text: z.string(), how })) })),
+  sources: z.array(z.looseObject({ type: z.string(), where: z.string(), read: z.boolean() })),
+});
 /** Everything the page reads from a kept review. One damaged file must not stop the page. */
 const READABLE = z.looseObject({
-  format: z.literal(1), date: z.iso.date(), run: z.string(), questions: z.array(z.string()),
+  format: z.literal(1), date: z.iso.date(), run: z.string(), questions: z.array(z.string()), context: context.nullish(),
   strategy: z.looseObject({
     company: z.string(), confirmed: z.boolean(), version: z.number(), date: z.string(),
     values: z.array(line), mission: line, goal: line.nullable(), challenge: line, choices: z.array(line), wontDo: z.array(line), number: line,
@@ -186,12 +197,15 @@ export class Store {
   }
 
   private verify(name: string, source: Source) {
-    if (source.kind !== "written") return;
-    const path = resolve(this.root, source.file);
+    if (source.kind === "written") this.verifyQuote(name, source.file, source.quote, "or mark the line as guessed. Leave out a core value or big goal that nothing says.");
+  }
+
+  private verifyQuote(name: string, file: string, quote: string, otherwise: string) {
+    const path = resolve(this.root, file);
     const inside = existsSync(path) && realpathSync(path).startsWith(this.root + sep);
-    if (!inside) throw new Error(`${name}: ${source.file} is missing or outside the project.`);
-    if (statSync(path).size > 2_000_000 || !flat(source.quote) || !flat(readFileSync(path, "utf8")).includes(flat(source.quote))) {
-      throw new Error(`${name}: the quoted words are not in ${source.file}. Quote the file exactly, or mark the line as guessed. Leave out a core value or big goal that nothing says.`);
+    if (!inside) throw new Error(`${name}: ${file} is missing or outside the project.`);
+    if (statSync(path).size > 2_000_000 || !flat(quote) || !flat(readFileSync(path, "utf8")).includes(flat(quote))) {
+      throw new Error(`${name}: the quoted words are not in ${file}. Quote the file exactly, ${otherwise}`);
     }
   }
 
@@ -286,6 +300,61 @@ export class Store {
     this.write("kept.json", keep ? [...rest, keptKey(line)] : rest);
   }
 
+  /** Every dated picture of the business, oldest first. */
+  contexts(): Context[] { return this.read<Context[]>("context.json", []); }
+  context(): Context | null { return this.contexts().at(-1) ?? null; }
+
+  /** One picture a day. An earlier day's is never written again. */
+  private keepContext(next: Context) {
+    const all = this.contexts();
+    this.write("context.json", [...(all.at(-1)?.date === next.date ? all.slice(0, -1) : all), next]);
+  }
+
+  saveContext(input: NewContext, on = today()): Context {
+    const before = this.context();
+    // A clock set back must not put a newer picture before an older one.
+    const date = before && before.date > on ? before.date : on;
+    const next = merge(before, clean(input, date, (name, file, quote) => this.verifyQuote(name, file, quote, "or save it as inferred.")));
+    this.keepContext(next);
+    // Undo belongs to the picture the founder was looking at.
+    rmSync(join(this.dir, "context.undo.json"), { force: true });
+    return next;
+  }
+
+  /** The founder corrects a finding, removes it with an empty text, or fills in something unknown (id null). */
+  editFact(about: AreaId, id: string | null, text: string, on = today()) {
+    const before = this.contexts();
+    const next = structuredClone(before.at(-1));
+    if (!next || !AREA_IDS.includes(about)) throw new Error("There is nothing to change here.");
+    next.date = [next.date, on].sort()[1];
+    let area = next.areas.find((a) => a.about === about);
+    if (!area) next.areas.push((area = { about, facts: [] }));
+    const clean = text.trim().slice(0, 300);
+    const at = id === null ? area.facts.length : area.facts.findIndex((f) => f.id === id);
+    if (at < 0) throw new Error("This has changed. Reload the page.");
+    if (id === null && !clean) throw new Error("Write something first.");
+    const was = area.facts[at];
+    if (was?.text === clean) return;
+    if (was) next.corrected.push({ about, text: was.text });
+    // Their own words are never held back, even if they removed the same ones before.
+    next.corrected = next.corrected.filter((c) => c.about !== about || c.text !== clean);
+    const n = Math.max(0, ...area.facts.map((f) => Number(f.id.slice(1)))) + 1;
+    area.facts.splice(at, 1, ...(clean ? [{ id: `f${n}`, text: clean, how: { kind: "stated" as const, date: on, quote: "", own: true as const } }] : []));
+    // They have settled it.
+    delete area.conflict;
+    if (area.facts.length) delete area.question;
+    if (about === "buyer" && !area.facts.length) next.payer = "unknown";
+    this.write("context.undo.json", before);
+    this.keepContext(next);
+  }
+
+  undoFact() {
+    const before = this.read<Context[] | null>("context.undo.json", null);
+    if (!before) throw new Error("There is nothing to undo.");
+    this.write("context.json", before);
+    rmSync(join(this.dir, "context.undo.json"));
+  }
+
   private git(...args: string[]) {
     return execFileSync("git", ["-C", this.root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 10_000_000 });
   }
@@ -340,7 +409,7 @@ export class Store {
    * Keeps a finished review. On its own day a review still follows the owner's corrections.
    * After that its file is never written again: a different outcome of the same work becomes a new, dated review.
    */
-  keepReview(found: Pick<Review, "strategy" | "findings" | "questions">, on?: string) {
+  keepReview(found: Pick<Review, "strategy" | "findings" | "questions" | "context">, on?: string) {
     const run = this.run();
     const last = this.reviews().all.findLast((r) => r.run === run);
     const days = found.findings.map((f) => f.date).sort();
@@ -350,7 +419,8 @@ export class Store {
     // A clock set back must not file a newer outcome before an older one.
     const date = last && last.date > now ? last.date : now;
     const review: Review = { format: 1, date, run, period: { from: days[0], to: days.at(-1)! }, ...found, questions: [...new Set([...(last?.questions ?? []), ...found.questions])] };
-    const said = ({ strategy, findings, questions }: typeof found) => JSON.stringify([strategy, findings, questions]);
+    // What is learned about the business on a later day belongs to the next review, not to this work.
+    const said = ({ strategy, findings, questions, context }: typeof found) => JSON.stringify([strategy, findings, questions, last?.date === date ? context : null]);
     if (last && said(last) === said(review)) return;
     mkdirSync(join(this.dir, "reviews"), { recursive: true });
     let id = last?.date === date ? last.id : date;

@@ -46,6 +46,8 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{border-top:1px solid var(--line)}
 .hint{margin:16px 0 0}li .hint{margin:0 0 18px}.hint .name{font-size:16px}.part{margin-top:clamp(18px,3vw,34px)}.part:first-child{margin-top:0}.part p{margin-top:8px}.card>h3+.mut{margin-top:6px}
 .past-bar{margin-top:clamp(28px,4.5vw,52px)}.past-bar p{margin:0}.past-bar+h1{margin-top:20px}.past{padding:16px 0}.past p{margin-top:4px}.src{color:var(--mut);font-size:14px}.checks{margin:4px 0 8px;padding:0;list-style:none}.checks li{padding:12px 0}.checks li:first-child{border:0}.checks .name{font-size:16px}.checks p{margin-top:2px}
 dl{display:grid;gap:4px 16px;margin:0 0 14px;font-size:15px}dt{color:var(--mut)}dd{margin:0 0 8px}@media(min-width:620px){dl{grid-template-columns:9em minmax(0,1fr)}dd{margin:0 0 4px}}
+.subject{padding:18px 0;display:grid;gap:6px 24px}.subject>.mut{margin:0}.subject ul{margin:0}.fact{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:flex-start;justify-content:space-between}.fact>div{flex:1 1 260px}.fact .src{margin-top:4px}.fact button{padding-top:3px;min-height:44px;margin-top:-8px}li.fact{padding:14px 0}li.fact:first-child{padding-top:0}li.fact:last-child{padding-bottom:0}.clash{background:var(--field);border-radius:18px;padding:14px 18px;margin-top:14px}.clash .name{font-size:16px}
+@media(min-width:760px){.subject{grid-template-columns:13em minmax(0,1fr)}}
 .need{margin:clamp(28px,4.5vw,52px) 0 0}h1.ask{margin-top:6px;margin-bottom:20px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--on);border-radius:26px;padding:4px 10px 4px 22px;display:flex;gap:14px;align-items:center}#toast button{background:none;color:inherit;text-decoration:underline}
 @media(max-width:480px){nav{width:100%}nav button{flex:1}}
@@ -207,6 +209,43 @@ function strategyView() {
   ];
 }
 
+const KIND = { observed: "", stated: "", inferred: "A guess. " };
+const PAYER = { same: "The people who use it also pay for it.", different: "The people who use it don’t pay for it. Someone else does.", mixed: "Some of the people who use it pay for it themselves. For others, someone else pays." };
+const undoFact = () => send("/api/fact", { undo: true });
+/** One subject: what is known and how, or that nobody knows it yet. */
+function subject(a) {
+  const key = (id) => `fact-${a.id}-${id}`;
+  const write = (id, text) => {
+    const field = h("textarea", { "aria-label": a.name, maxlength: 300, "data-key": "field" }, text);
+    const save = (value) => send("/api/fact", { about: a.id, id, was: text, text: value }, "Saved.", undoFact);
+    return h("div", null, field, h("div", { class: "row", style: "margin:12px 0" }, button("Save", "save", () => save(field.value), "go"), id ? button("Remove", "remove", () => save(""), "txt") : null, button("Cancel", "cancel", () => { editing = null; load(true); }, "txt")));
+  };
+  const start = (id, word, label) => S.past ? null : button(word, key(id), () => { editing = key(id); render(); document.querySelector("[data-key=field]").focus(); }, "txt", { "aria-label": word + ": " + label });
+  const facts = a.facts.map((f) => editing === key(f.id) ? h("li", null, write(f.id, f.text)) : h("li", { class: "fact" },
+    h("div", null, h("p", { class: "name" }, f.text), h("p", { class: "src" }, KIND[f.kind] + f.from + (f.old ? ". This is old and may have changed." : "")), f.quote ? h("p", { class: "src" }, `“${f.quote}”`) : null),
+    start(f.id, "Change", f.text)));
+  return h("li", { class: "subject" }, h("p", { class: "mut" }, a.name), h("div", null, facts.length ? h("ul", null, facts) :
+    editing === key(null) ? write(null, "") : h("div", { class: "fact" }, h("p", { class: "name mut" }, "Not known"), start(null, "Add it", a.name)),
+    a.conflict ? h("p", { class: "clash" }, h("span", { class: "name" }, "These don’t agree. "), a.conflict) : null));
+}
+function businessView() {
+  const b = S.context;
+  const part = (title, ids, ...more) => h("div", { class: "card" }, h("h3", null, title), more, h("ul", null, b.areas.filter((a) => ids.includes(a.id)).map(subject)));
+  return [
+    S.past ? pastBar() : null,
+    h("h1", null, S.past ? `How ${S.strategy.company} looked on that day.` : S.strategy ? `This is how Tropis sees ${S.strategy.company}.` : "This is how Tropis sees your business."),
+    h("div", { class: "grid" },
+      part("What doesn’t add up", ["tension", "surprise"]),
+      part("The people", ["customer", "buyer", "nonCustomer", "value"], PAYER[b.payer] ? h("p", null, PAYER[b.payer]) : null),
+      part("The business", ["stage", "traction", "goals"]),
+      part("The world around it", ["alternatives", "outside"]),
+      b.unread.length ? h("div", { class: "card" }, h("h3", null, "What Tropis couldn’t read"), h("ul", null, b.unread.map((u) => h("li", { class: "past" }, h("p", { class: "name" }, u.name), u.note ? h("p", { class: "mut" }, u.note + ".") : null))), h("p", { class: "mut" }, "What it holds may answer some of this. Not reading it doesn’t mean there is nothing there.")) : null,
+      b.history.length ? h("div", { class: "sheet" }, h("h3", null, "What changed"), h("ul", null, b.history.map((c) => h("li", { class: "past" }, h("p", { class: "name" }, day(c.date)),
+        c.was.map((w) => h("p", null, h("span", { class: "mut" }, `${w.name}, before: `), `“${w.text}”`)), c.added.length ? h("p", null, h("span", { class: "mut" }, "Newly known: "), c.added.join(". ") + ".") : null)))) : null,
+      h("p", { class: "mut" }, `As of ${day(b.date)}. Quotes from files are checked word for word. The rest is as your coding agent read it.`)),
+  ];
+}
+
 function headline() {
   const done = S.changes.filter((c) => c.verdict);
   if (S.needsWontDo) return "What do you turn down?";
@@ -302,16 +341,17 @@ function workView() {
 function render() {
   const key = document.activeElement && document.activeElement.dataset.key;
   const main = $("main"), nav = $("nav");
-  if (!S.strategy) {
+  if (!S.strategy && !S.context) {
     nav.hidden = true;
     const ask = "Are we building the right things?";
     main.replaceChildren(h("h1", null, "Ask your coding agent one question."), h("div", { class: "card" }, h("h2", null, `“${ask}”`), h("div", { class: "row foot" }, button("Copy", "copy", () => navigator.clipboard.writeText(ask).then(() => toast("Copied.")), "go"))));
     return;
   }
-  const view = tab || (S.strategy.confirmed || S.needsWontDo ? "work" : "strategy");
+  const pages = [["work", "The work", S.strategy], ["strategy", "Strategy", S.strategy], ["business", "Business", S.context]].filter(([, , there]) => there);
+  const view = pages.some(([id]) => id === tab) ? tab : !S.strategy ? "business" : S.strategy.confirmed || S.needsWontDo ? "work" : "strategy";
   nav.hidden = false;
-  nav.replaceChildren(...[["work", "The work"], ["strategy", "Strategy"]].map(([id, label]) => button(label, "nav-" + id, () => { tab = id; editing = null; render(); scrollTo(0, 0); }, "", { "aria-current": view === id ? "page" : null })));
-  main.replaceChildren(...(view === "work" ? workView() : strategyView()).flat().filter(Boolean));
+  nav.replaceChildren(...pages.map(([id, label]) => button(label, "nav-" + id, () => { tab = id; editing = null; render(); scrollTo(0, 0); }, "", { "aria-current": view === id ? "page" : null })));
+  main.replaceChildren(...({ work: workView, strategy: strategyView, business: businessView })[view]().flat().filter(Boolean));
   if (key) { const el = document.querySelector(`[data-key="${CSS.escape(key)}"]`); if (el) el.focus(); }
 }
 load();

@@ -54,6 +54,44 @@ export interface Draft {
   number: NewLine;
 }
 
+export type AreaId = "customer" | "buyer" | "nonCustomer" | "value" | "stage" | "traction" | "goals" | "alternatives" | "outside" | "tension" | "surprise";
+export type FactSource = "file" | "website" | "git" | "crm" | "analytics" | "payments" | "meetings" | "documents" | "other";
+
+/** How Tropis knows something. A guess never looks like something that was seen. */
+export type How =
+  | { kind: "observed"; from: FactSource; where: string; /** The day it was true or written. */ date: string; quote?: string }
+  | { kind: "stated"; date: string; quote: string; /** Written on the page by the founder. */ own?: true }
+  | { kind: "inferred"; because: string; from: string; date: string };
+export interface Fact { id: string; text: string; how: How }
+export interface Area {
+  about: AreaId;
+  /** Empty when it isn't known. */
+  facts: Fact[];
+  /** How the sources disagree, if they do. */
+  conflict?: string;
+  /** What to ask the founder, because the answer could change the advice. */
+  question?: string;
+}
+export interface SourceTried { type: FactSource; where: string; read: boolean; note?: string }
+
+/** The business as it was understood on one day. */
+export interface Context {
+  date: string;
+  /** Whether the people who pay are the people who use it. */
+  payer: "same" | "different" | "mixed" | "unknown";
+  areas: Area[];
+  sources: SourceTried[];
+  /** Findings the founder replaced or removed, so the agent doesn't bring them back. */
+  corrected: { about: AreaId; text: string }[];
+}
+
+export interface NewFact { text: string; how: Extract<How, { kind: "observed" }> | { kind: "stated"; date: string; quote: string } | { kind: "inferred"; because: string; from: string } }
+export interface NewContext {
+  payer: Context["payer"];
+  areas: (Omit<Area, "facts"> & { facts: NewFact[] })[];
+  sources: SourceTried[];
+}
+
 export interface NewChange { title: string; commits: string[]; note?: string; date?: string }
 export interface Change { id: string; title: string; date: string; facts: string }
 
@@ -105,4 +143,6 @@ export interface Review {
   findings: Finding[];
   /** What Tropis asked about work the strategy doesn't mention, answered or not, in order. */
   questions: string[];
+  /** What was known about the business that day. Missing in reviews from before this was kept. */
+  context?: Context | null;
 }
