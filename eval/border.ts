@@ -1,11 +1,12 @@
 // node eval/border.ts    tries the hard cases with your own Claude Code, about twelve short runs
+// TROPIS_AGENT=codex tries them with your own Codex instead
 // "who" says who a change is for, or null when the facts don't say, so naming someone would be a guess.
 // Every company is made up. The labels say what one run should answer, and were written before the first run.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decide } from "../src/confidence.ts";
-import { claudeRunner } from "../src/agents.ts";
+import { runnerFor } from "../src/agents.ts";
 import { answerKey, check, type Runner } from "../src/judge.ts";
 import { Store } from "../src/store.ts";
 import type { RunVerdict } from "../src/types.ts";
@@ -82,8 +83,8 @@ const companies: Company[] = [
   },
 ];
 
-const claude = claudeRunner();
-const runner: Runner = async (job) => (job.task === "fit" || job.task === "gap" ? claude(job) : job.items.map((i) => ({ item: i.id, verdict: "cant_tell" })));
+const judge = runnerFor();
+const runner: Runner = async (job) => (job.task === "fit" || job.task === "gap" ? judge(job) : job.items.map((i) => ({ item: i.id, verdict: "cant_tell" })));
 const line = (text: string) => ({ text, source: { kind: "guessed" as const, note: "eval" } });
 
 let right = 0;
