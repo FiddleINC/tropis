@@ -91,6 +91,10 @@ function choiceState(line: Line, s: Strategy, versions: Strategy[], from: string
   return { kind: "forgotten", why: `${chosen} None of the ${work.all} new changes serve it.` };
 }
 
+/** The answer as the agent reads it. What the founder said counts above what the checks saw. */
+export const answerOf = (c: { verdict: FitVerdict | null; uncovered: boolean; open: string | null }) =>
+  c.verdict !== "cant_tell" ? c.verdict : c.open === "unchosen" ? "serves only a guess, not a choice" : c.open === "thin" ? "nothing to check against" : c.uncovered ? "not in the strategy" : c.verdict;
+
 /** Whether a change brought something new. "unclear" is work the checks couldn't place, or haven't yet. */
 export const kindOf = (c: { verdict: FitVerdict | null; uncovered?: boolean; open?: string | null }) =>
   !c.verdict || (c.verdict === "cant_tell" && !c.uncovered && !c.open) ? "unclear" as const : c.verdict === "upkeep" ? "upkeep" as const : "new" as const;
