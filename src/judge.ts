@@ -263,7 +263,7 @@ export function rotate<T>(list: T[], run: number): T[] {
   return [...list.slice(at), ...list.slice(0, at)];
 }
 
-const numbers = (text: string) => text.replace(DAY, "").match(/\d+(?:[.,]\d+)*/g) ?? [];
+const numbers = (text: string): string[] => text.match(/\d+(?:[.,]\d+)*/g) ?? [];
 export const flat = (text: string) => text.replace(/\s+/g, " ").replace(/^["“'\s]+|["”'.\s]+$/g, "").toLowerCase();
 
 /** A text that runs on ends with a whole sentence, or else with a whole word. */
@@ -299,8 +299,9 @@ export function validate(job: Job, raw: RawAnswer): Answer {
     const text = of(raw.text, 200).replace(/\.$/, "");
     const said = [text, why, of(raw.next), of(raw.means), of(raw.secondWhy), of(raw.depends)];
     // A number nobody found is made up, however good the advice sounds.
-    const found = new Set([...job.evidence!.map((e) => e.text), ...job.candidates!.flatMap((c) => [c.title, c.facts])].flatMap(numbers));
-    const whole = raw.verdict === "one" && real(raw.about) && text && why && text.length <= 160 && said.flatMap(numbers).every((n) => found.has(n));
+    const counts = (t: string) => numbers(t.replace(DAY, ""));
+    const found = new Set([...job.evidence!.map((e) => e.text), ...job.candidates!.flatMap((c) => [c.title, c.facts])].flatMap(counts));
+    const whole = raw.verdict === "one" && real(raw.about) && text && why && text.length <= 160 && said.flatMap(counts).every((n) => found.has(n));
     if (!whole) return { verdict: "none", line: null, against: "" };
     const second = real(raw.second) && raw.second !== raw.about && said[4] ? raw.second! : null;
     return { verdict: "one", line: null, against: "", why, advice: { about: raw.about!, text, depends: said[5], next: said[2], means: said[3], second, secondWhy: second ? said[4] : "", evidence: [...new Set(raw.evidence ?? [])].filter((id) => job.evidence!.some((e) => e.id === id)).slice(0, 4) } };

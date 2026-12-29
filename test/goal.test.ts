@@ -67,6 +67,7 @@ test("a goal with an invented number, without a ground of its own, or that repea
   ] };
   const kept = (goals: Goals) => validate(job, { item: "goal", verdict: "goals", goals }).goals?.map((g) => g.text) ?? [];
   assert.deepEqual(kept([{ text: "A million people are paid on time", evidence: ["m"] }, { text: "3000 cities pay on time", evidence: ["m"] }]), ["A million people are paid on time"]);
+  assert.deepEqual(kept([{ text: "By 1 January 2045 nobody waits to be paid", evidence: ["m"] }]), []);
   assert.deepEqual(kept([{ text: "Everyone gets reminders", evidence: ["c1"] }, { text: "Everyone is happy", evidence: ["made-up"] }]), []);
   assert.deepEqual(kept([{ text: "So people get paid without fear", evidence: ["m"] }]), []);
   assert.deepEqual(kept(["One", "Two", "Three", "Four", "Two"].map((text) => ({ text, evidence: ["m"] }))), ["One", "Two", "Three"]);
