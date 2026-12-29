@@ -293,7 +293,8 @@ function known(store: Store): { evidence: Evidence[]; from: Map<string, string> 
     const decision = decide(Object.values(answers[answerKey(change, by)] ?? {}), () => by.confirmed);
     if (!decision) return null;
     // Work that only keeps things running says nothing about a direction.
-    if ((ownerSays(marks[markKey(change, by)], decision.verdict as FitVerdict) ?? decision.verdict) === "upkeep") continue;
+    const said = ownerSays(marks[markKey(change, by)], decision.verdict as FitVerdict);
+    if ((said && said !== "right" ? said : decision.verdict) === "upkeep") continue;
     add({ id: change.id, what: "work", text: change.title, known: "seen", date: change.date, ...(decision.who && { who: decision.who }), outcome: decision.why }, `${change.outside ? `Work seen in ${change.outside}` : "Finished work"}, ${inWords(change.date)}`);
   }
   return { evidence, from };
