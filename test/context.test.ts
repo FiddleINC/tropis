@@ -58,7 +58,7 @@ test("something seen can't be dated in the future", () => {
 
 test("contact details are refused, and dates and amounts are not", () => {
   const store = open();
-  for (const text of ["Ask anna@example.com", "Call +49 170 1234567", "Call 0170 123 45 67"]) {
+  for (const text of ["Ask anna@example.com", "Call +49 170 1234567", "Call 0170 123 45 67", "Call (415) 555-1234", "Call 415-555-1234", "Call 1 415.555.1234"]) {
     assert.throws(() => store.saveContext(input([{ about: "traction", facts: [crm(text)] }]), DAY), /contact details/, text);
   }
   store.saveContext(input([{ about: "traction", facts: [crm("From 2026-01-05 to 2026-02-03 revenue rose from 10 000 to 1 200 000 euros")] }]), DAY);
@@ -113,6 +113,15 @@ test("what the founder corrects is theirs: dated, undoable and not overwritten b
   store.editFact("customer", area(store, "customer").facts[1].id, "", "2026-12-22");
   assert.deepEqual(area(store, "customer").facts.map((f) => f.text), ["Dentists"]);
   store.undoFact();
+  assert.deepEqual(area(store, "customer").facts.map((f) => f.text), ["Dentists", "Small clinics"]);
+});
+
+test("a source that says the same doesn't take a line away from the founder", () => {
+  const store = open();
+  store.saveContext(input([{ about: "customer", facts: [guess("Hospitals")] }]), DAY);
+  store.editFact("customer", "f1", "Small clinics", DAY);
+  store.saveContext(input([{ about: "customer", facts: [crm("Small clinics")] }]), "2026-12-21");
+  store.saveContext(input([{ about: "customer", facts: [crm("Dentists")] }]), "2026-12-22");
   assert.deepEqual(area(store, "customer").facts.map((f) => f.text), ["Dentists", "Small clinics"]);
 });
 
