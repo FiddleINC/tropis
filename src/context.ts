@@ -25,6 +25,12 @@ export function sourceName(type: FactSource, where: string) {
   return [SOURCES[type], place].filter(Boolean).join(", ") || type;
 }
 
+/** What a claim that something wasn't found rests on. */
+export function whatWasRead(context: Pick<Context, "sources"> | null) {
+  const read = [...new Set((context?.sources ?? []).filter((s) => s.read).map((s) => sourceName(s.type, s.where)))];
+  return read.length ? `what it read: ${read.slice(0, 4).join("; ")}${read.length > 4 ? ` and ${read.length - 4} more` : ""}` : "what it read";
+}
+
 /** Where work outside the code shows up. */
 export const isBusiness = (type: FactSource) => !["file", "website", "git"].includes(type);
 
@@ -72,6 +78,24 @@ export function refuseContact(name: string, text: string) {
   if (hasContact(text)) throw new Error(`${name} holds contact details. Save only what was found, never names, addresses or numbers of people.`);
 }
 
+/** The numbers in a text with what they are worth, so 1,250 and 1250.00 are the same and 1.50 is not 150. Three digits after a separator are thousands. */
+const numbers = (text: string) => [...text.matchAll(/(\d{1,3}(?:[.,’' \u00a0\u202f]\d{3})+(?!\d))(?:[.,](\d+))?|\d+(?:[.,]\d+)*/g)].map(([said, thousands, rest]) => {
+  const plain = thousands ? `${thousands.replace(/\D/g, "")}.${rest ?? 0}` : said.replace(",", ".");
+  return { said, worth: String(Number.isNaN(Number(plain)) ? said : Number(plain)) };
+});
+const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December";
+/** The day it was seen says itself where it comes from. */
+const DATES = new RegExp(`\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2} (?:${MONTHS})(?: \\d{4})?\\b`, "g");
+/** A quote that exists can still be about something else. A number in the finding has to be in the words quoted for it. */
+function backed(name: string, text: string, quote: string, date: string) {
+  const there = new Set(numbers(quote).map((n) => n.worth));
+  const year = date.slice(0, 4);
+  // Only where it can be nothing but a year: "in 2026." is one, "2026 euros" and "in 2026 cities" are amounts.
+  const asYear = new RegExp(`\\b(?:(?:[Ii]n|[Ss]ince|until|during) |(?:${MONTHS}) )${year}(?=$|[.,;:)](?!\\d))`, "g");
+  const missing = numbers(text.replace(DATES, "").replace(asYear, "")).filter((n) => !there.has(n.worth)).map((n) => n.said);
+  if (missing.length) throw new Error(`${name}: ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not in the words you quoted. Go back to the page or file and quote the words with ${missing.length > 1 ? "those numbers" : "that number"}. You can join short pieces of it with “…”, such as “Small € 18 … Large € 29”. If you can’t find it there, leave the number out and quote words that say the rest.`);
+}
+
 /** Checks and tidies what the agent found. `verify` makes sure words quoted from a file are in it. */
 export function clean(input: NewContext, date: string, verify: (name: string, file: string, quote: string) => void): Omit<Context, "corrected"> {
   const tidy = (name: string, text: string, max = 300) => {
@@ -103,7 +127,8 @@ export function clean(input: NewContext, date: string, verify: (name: string, fi
       }
       const where = place(name, how.from, how.where);
       if (how.from === "file") verify(name, where, quote);
-      if (how.from === "website" && !quote) throw new Error(`${name}: quote the words from ${where}.`);
+      if (how.from === "website" && !quote) throw new Error(`${name}: quote the words from ${where} that say this, not just any words from the page. If none do, save it as inferred.`);
+      if (how.from === "file" || how.from === "website") backed(name, what, quote, how.date);
       // Words from private sources stay there. Only the finding is kept.
       const keep = how.from === "file" || how.from === "website";
       return { id, text: what, how: { kind: "observed", from: how.from, where, date: how.date, ...(keep && { quote }) } };

@@ -412,7 +412,7 @@ export class Store {
     const before = this.context();
     // A clock set back must not put a newer picture before an older one.
     const date = before && before.date > on ? before.date : on;
-    const next = merge(before, clean(input, date, (name, file, quote) => this.verifyQuote(name, file, quote, "or save it as inferred.")));
+    const next = merge(before, clean(input, date, (name, file, quote) => { for (const piece of quote.split(/…|\.{3}/).filter((p, _, all) => p.trim() || all.every((other) => !other.trim()))) this.verifyQuote(name, file, piece, "or save it as inferred."); }));
     this.keepContext(next);
     // Undo belongs to the picture the founder was looking at.
     rmSync(join(this.dir, "context.undo.json"), { force: true });

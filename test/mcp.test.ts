@@ -6,6 +6,7 @@ import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { check } from "../src/judge.ts";
+import { result } from "../src/mcp.ts";
 import { threeMonthsBefore } from "../src/period.ts";
 import { Store, today } from "../src/store.ts";
 import { view } from "../src/view.ts";
@@ -77,4 +78,22 @@ test("an answer that changes the advice brings the new advice back with it", asy
   const result = await client.callTool({ name: "answer_question", arguments: { id: ask!.id, answer: "People who work alone" } });
   const said = (result.content as { text: string }[])[0].text;
   assert.equal(JSON.parse(said).advice?.text, "Carry on", said);
+  assert.equal(JSON.parse(said).stillOpen, 0, "a number, or the agent asks them all");
+});
+
+test("the agent gets one question and what to say about the work that was left out", async () => {
+  const dir = project();
+  const ids = Array.from({ length: 8 }, (_, i) => commit(dir, `New report ${i}`, `r${i}.txt`));
+  const store = new Store(dir);
+  store.saveDraft(draft());
+  store.saveContext({ payer: "unknown", areas: [{ about: "customer", facts: [{ text: "Some of them pay", how: { kind: "observed", from: "crm", where: "List", date: today() } }] }], sources: [] });
+  store.startReview([{ title: "A report", commits: [ids[0]] }], [], undefined, "Mostly routine fixes");
+  await check(store, fakeRunner(() => ({ verdict: "fits", who: "Freelancers" }), undefined, undefined, undefined, () => ({ verdict: "bets", bets: ["Has one paid?", "Has one stayed?"].map((ask, i) => ({ text: `They pay ${i}`, rests: [["c1"], ["c2"]][i], matters: "Now.", limits: "", settle: "", ask, where: [], about: "traction" as const, for: [], against: [], accepted: [] })) })));
+  assert.equal(view(store).bets.length, 2);
+  const said = result(store, "http://127.0.0.1:1/");
+  const text = JSON.stringify(said);
+  assert.equal(["Has one paid?", "Has one stayed?"].filter((q) => text.includes(q)).length, 1, "only the question that is asked now");
+  assert.doesNotMatch(text, /Mostly routine fixes/, "the agent's own words don't come back as a finding");
+  assert.match(said.partial!, /7 are in none of the changes/);
+  assert.match(said.say, /"partial" word for word/);
 });

@@ -308,3 +308,16 @@ test("every commit id that doesn't exist is named at once", () => {
   const real = ship("2026-12-01", "Pay by card");
   assert.throws(() => store.startReview([{ title: "A", commits: [real, "deadbeef"] }, { title: "B", commits: ["cafebabe"] }], [], TODAY), /deadbeef.*cafebabe.*git log/s);
 });
+
+test("after a pause the first review covers the last three months of work, and says so", async () => {
+  const { store, ship } = repo();
+  ship("2026-03-01", "Too old");
+  const last = ["2026-07-10", "2026-08-28"].map((day) => ship(day, `Report of ${day}`));
+  const period = store.period(TODAY);
+  assert.deepEqual([period.from, period.to, period.commits.length], ["2026-05-28", TODAY, 2]);
+  store.startReview([{ title: "Reports", commits: last }], [], TODAY);
+  await review(store, TODAY);
+  assert.equal(view(store).scope!.idle, "2026-08-28");
+  // The next one starts where this one stopped, as always.
+  assert.equal(store.period("2027-01-20").from, TODAY);
+});

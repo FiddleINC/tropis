@@ -125,3 +125,33 @@ The same ten companies, run once more after two changes: what people only say no
 **The four labels on assumptions in the third run** all say "Not tested yet" where we expected "Backed by evidence". That is the safer mistake.
 
 **Read this with care.** The rules were changed after seeing these same ten companies, so 29 of 30 says less than it would on companies nobody has tuned for. The results move by a few from run to run. The maker wrote the cases and the labels, and no founder has said whether the advice helped.
+
+## Three companies nobody tuned for, 29 December 2026
+
+Three public open source companies that Tropis had never been tried on. A good and a bad answer were written down for each before the first run. One run each at d0cb59c with Sonnet, and nothing was changed in between.
+
+| Company | Advice | As expected |
+|---|---|---|
+| A settled one with public income | Carry on | Yes |
+| One that closed soon after the date it was read | See how many people use it, then whether the free version can be paid for | Yes |
+| One that had written down who comes first, on a page Claude didn't read | Test whether people pay for the largest plan | **No** |
+
+**What went wrong.** Tropis said that nobody had chosen a direction, when it only hadn't found one. Quotes were real but about something else, so true numbers looked badly supported. Claude called left-out work routine when most of it wasn't, and added questions of its own.
+
+**What changed since.** Tropis now says where it looked and asks. A number has to be in the words quoted for it. Claude gets only the one question to ask. A wrong quote without a number can still get through.
+
+**Second try, at f35e8dc.** The company that missed, and two that Tropis had never seen.
+
+| Company | Result |
+|---|---|
+| The one that missed | Fixed: it found the written choice for larger organisations and no longer says that nobody chose |
+| A new one without a written direction | As expected: it says where it looked and asks what was decided |
+| A new one with no public work since August | **No answer**, because the last three months were empty |
+
+It showed two more faults, both fixed since: a first review now goes back from the last commit after a pause, and a missing number no longer turns something on the page into a guess. The ten made-up companies gave 27 of 30 sensible recommendations, against 29 before. What the advisers are told is the same for those companies, so we read that as the spread between runs.
+
+**Third try, at 8dcda48.** The one that missed and the one without an answer. Both fixes held: the paused company got a review of the three months before its last commit, and nothing on a page became a guess. One finding lost its numbers, because Claude dropped them instead of quoting them.
+
+**Still open.** Payments and usage couldn't be read for any of the three companies, and each time the recommendation was to find out who pays or switches. A founder may know that by heart, and one of these companies says in public that thousands of customers pay. The critics said so themselves and still let it stand. In the third try the open question asked for the same thing as the first step.
+
+**Read this with care.** Single runs are a small test, Claude may have known how these companies did, and no founder was there to answer.

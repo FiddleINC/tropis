@@ -1,4 +1,5 @@
-import { bets, flat, known, openChoice, questionWaiting } from "./judge.ts";
+import { whatWasRead } from "./context.ts";
+import { bets, flat, isChosen, known, openChoice, questionWaiting } from "./judge.ts";
 import { hash, today, type Store } from "./store.ts";
 import type { AreaId, Asked } from "./types.ts";
 
@@ -52,6 +53,11 @@ function open(store: Store): Ask[] {
   }
   const choice = openChoice(store);
   if (choice) list.push({ kind: "choice", about: "goals", question: choice.question, why: "Both sides have real evidence, and you can’t put both first.", options: choice.options.map(({ text, means, line, wont }) => ({ text, means, line, wont })), topics: choice.options.flatMap((o) => o.evidence.map((e) => e.text)) });
+  // Nothing found is no proof that nobody chose, and the founder knows.
+  else if (!store.interview().some((a) => a.kind === "choice" && a.answer) && !store.current()!.choices.some((c) => isChosen(c, store.current()!))) {
+    const guess = store.current()!.choices[0]?.text;
+    list.push({ kind: "choice", about: "goals", options: [], topics: [], question: "What have you decided to put first, and for whom?", why: `Tropis found no chosen direction in ${whatWasRead(context)}.${guess ? ` It only has a guess from past work: “${guess}”.` : ""}` });
+  }
   for (const bet of bets(store)) {
     if (!bet.ask || bet.accepted || bet.state === "supported" || bet.critique!.agree < 2) continue;
     list.push({ kind: "bet", about: bet.about, question: bet.ask, why: `Your plan rests on this: “${bet.text}”. ${bet.why}`, options: [], topics: [...bet.rests, ...bet.for.map((e) => e.text), ...bet.against.map((e) => e.text)] });

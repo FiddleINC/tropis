@@ -90,7 +90,7 @@ Vision, core values and the big goal follow Jim Collins and Jerry Porras, who ca
 |---|---|
 | **Chosen**, with its date | Someone wrote it or said it, or you confirmed it. You see how many changes serve it |
 | **Looks forgotten** | It was chosen at least four weeks ago, but five or more new changes went by and none serve it. For a line under "won't do": some work did it anyway |
-| **Never chosen** | It is only a guess from past work, so the work can't prove itself right |
+| **Nothing says you chose this** | It is a guess from past work, so the work can't prove itself right. You may have chosen it without writing it down, so Tropis asks |
 | **Too recent, too little new work, or no known date** | It is too early to tell, or the work may be older than the line |
 
 Rules for contributors, such as "no new dependencies", are not business choices and aren't used as such.
@@ -106,7 +106,7 @@ The page shows what Tropis knows about your business and how it knows it:
 | **A guess** | Claude worked it out. It says from what |
 | **Not known** | Nothing says it. If a source couldn't be read, the page names it, because that isn't proof that nothing is there |
 
-People who use your product and people who pay for it are kept apart. If two sources disagree, you see both, and anything older than half a year is marked. You can change every line, and Claude can't put back the words you replaced. The next review updates only what changed, and earlier reviews keep the picture of their day.
+People who use your product and people who pay for it are kept apart. A number from a file or website is saved only if it is in the words quoted for it. If two sources disagree, you see both, and anything older than half a year is marked. You can change every line, and Claude can't put back the words you replaced. The next review updates only what changed, and earlier reviews keep the picture of their day.
 
 This picture doesn't change the answers about your work. It is used to find the choice you haven't made and what your plan rests on.
 
@@ -139,7 +139,7 @@ It changes nothing itself. Your strategy stays as it is until you change it.
 
 **It shows the choice you haven't made.** If two or three directions pull against each other, such as two kinds of customer, the page puts them side by side. You see what speaks for each, with its source and date, what choosing it would cost you, and why it may be able to wait. Tropis doesn't pick one. A direction without evidence of its own is left out, work you called a detour speaks for nothing, and a trial you started on purpose isn't an open choice.
 
-**It asks you only what could change the advice.** One question at a time, at most five in a review, and none if enough is known. It starts with who the product is for if nothing says so, then the choice you haven't made, then what your plan rests on. Each question says why it matters. You can answer on the page or in Claude Code, say you don't know, or stop and go on later.
+**It asks you only what could change the advice.** One question at a time, at most five in a review, and none if enough is known. It starts with who the product is for if nothing says so, then the choice you haven't made, or what you put first if Tropis found no chosen direction, then what your plan rests on. Each question says why it matters. You can answer on the page or in Claude Code, say you don't know, or stop and go on later.
 
 - What you leave open stays on the page under "Still open", because the advice has a gap there.
 - A question comes back only when it rests on something new, not because it is worded differently.
@@ -171,7 +171,7 @@ Before you see it, three more runs each make the best case against it and then s
 
 ### What a review covers
 
-The first review goes back three months, or to the first commit of a younger project. It also takes in older work that was released in that time. Later ones start at the commit where the last one stopped.
+The first review goes back three months, or to the first commit of a younger project. If nothing happened in that time, it covers the three months up to the last commit. It also takes in older work that was released in that time. Later ones start at the commit where the last one stopped.
 
 **No release is missed.** Tropis finds the releases itself, from your Git tags and changelog. If a release has no change in the review, nothing is judged until Claude adds one or says why it can be left out. Trial versions are ignored, and small fix releases such as 2.0.1 are optional.
 
@@ -195,7 +195,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 ## Limits
 
 - **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers. For work outside the code they see only Claude's note.
-- **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. For the assumptions, it gave a label we allow in 26 of 30 runs on made-up companies. The other four said "Not tested yet" where we expected "Backed by evidence". The one recommendation was one a careful adviser could make in 29 of 30 runs, after we had changed the rules on those same companies. No founder has told us yet whether the advice helped. [Results and how they were made](eval/RESULTS.md).
+- **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. For the assumptions, it gave a label we allow in 26 of 30 runs on made-up companies. The other four said "Not tested yet" where we expected "Backed by evidence". The one recommendation was one a careful adviser could make in 27 of 30 runs, and in 29 the time before, after we had changed the rules on those same companies. When it can't read payments or usage, it tends to recommend finding out who pays, which you may already know. No founder has told us yet whether the advice helped. [Results and how they were made](eval/RESULTS.md).
 - **It uses your Claude plan.** A review holds at most 30 changes. A first one of 20 usually starts about thirty short Claude Code runs. Answers are saved and reused until the change or the strategy it was judged by changes.
 - **It can't tell you whether the strategy is good.** It checks the work against it, and shows what is known for and against what it rests on.
 
