@@ -37,7 +37,38 @@ const AMERICAN = /(?:\(\d{3}\) ?|\b\d{3}[ .-])\d{3}[ .-]\d{4}\b/;
 /** Dates and amounts have digits too, so only what is dialled counts. */
 const hasContact = (text: string) => EMAIL.test(text) || AMERICAN.test(text) || (text.match(PHONE) ?? []).some((n) => !/\d{4}-\d{2}-\d{2}/.test(n) && n.replace(/\D/g, "").length >= 9);
 
+/** Two letters and digits can be anything. A real bank account number passes its own check. */
+const isAccount = (text: string) => {
+  const code = text.replace(/ /g, "");
+  let rest = 0;
+  for (const c of code.slice(4) + code.slice(0, 4)) for (const d of String(parseInt(c, 36))) rest = (rest * 10 + Number(d)) % 97;
+  return code.length >= 15 && rest === 1;
+};
+/** A word in capitals can follow the number, so every part up to a space is tried. */
+const holdsAccount = (found: string) => found.split(" ").some((_, i, words) => isAccount(words.slice(0, i + 1).join(" ")));
+const ACCOUNT = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/g;
+const KEY = /https?:\/\/[^\s/@]*:[^\s/@]*@|[?&#][\w-]*(?:key|token|secret|sig|signature|password|auth)=[^\s&]{6,}|\b(?:sk|pk|rk|ghp|gho|github_pat|xox[abp])[-_][\w-]{12,}/i;
+
+/** All problems at once, so whoever saves can fix them in one go. */
+export function collect() {
+  const problems: string[] = [];
+  return {
+    try<T>(step: () => T): T | null { try { return step(); } catch (error) { problems.push((error as Error).message); return null; } },
+    done() { if (problems.length) throw new Error(`Nothing was saved. ${problems.length > 1 ? `${problems.length} things to fix:\n- ` : ""}${problems.join("\n- ")}`); },
+  };
+}
+
+/** A web address without what follows the path, because that can hold a key. */
+export function webAddress(name: string, where: string): string {
+  let url: URL | null = null;
+  try { url = new URL(/^[\w-]+(\.[\w-]+)+([/:?#]|$)/.test(where.trim()) ? `https://${where.trim()}` : where); } catch { /* Said below. */ }
+  if (!url || !/^https?:$/.test(url.protocol)) throw new Error(`${name}: ${where} is not a web address.`);
+  return url.origin + url.pathname.replace(/^\/$/, "");
+}
+
 export function refuseContact(name: string, text: string) {
+  if ((text.match(ACCOUNT) ?? []).some(holdsAccount)) throw new Error(`${name} holds a bank account number. Save only what was found.`);
+  if (KEY.test(text)) throw new Error(`${name} holds a key or a link with one. Leave it out.`);
   if (hasContact(text)) throw new Error(`${name} holds contact details. Save only what was found, never names, addresses or numbers of people.`);
 }
 
@@ -50,15 +81,12 @@ export function clean(input: NewContext, date: string, verify: (name: string, fi
   };
   const place = (name: string, type: FactSource, where: string) => {
     if (type !== "website") return tidy(name, where, 200);
-    let url: URL;
-    try { url = new URL(where); } catch { throw new Error(`${name}: ${where} is not a web address.`); }
-    if (!/^https?:$/.test(url.protocol)) throw new Error(`${name}: ${where} is not a web address.`);
-    // What follows the path can hold a key.
-    return tidy(name, url.origin + url.pathname, 200);
+    return tidy(name, webAddress(name, where), 200);
   };
+  const all = collect();
   const areas = input.areas.map(({ about, facts, conflict, question }) => {
     const { name } = AREAS[about];
-    const found = facts.map(({ text, how }, i): Fact => {
+    const found = facts.flatMap(({ text, how }, i) => all.try((): Fact => {
       const what = tidy(name, text);
       if (!what) throw new Error(`${name}: a finding is empty.`);
       const id = `f${i + 1}`;
@@ -79,12 +107,13 @@ export function clean(input: NewContext, date: string, verify: (name: string, fi
       // Words from private sources stay there. Only the finding is kept.
       const keep = how.from === "file" || how.from === "website";
       return { id, text: what, how: { kind: "observed", from: how.from, where, date: how.date, ...(keep && { quote }) } };
-    });
-    if (conflict && found.length < 2) throw new Error(`${name}: sources can only disagree about two findings or more. Save both.`);
-    return { about, facts: found, ...(conflict && { conflict: tidy(name, conflict) }), ...(question && { question: tidy(name, question) }) };
+    }) ?? []);
+    if (conflict && facts.length < 2) all.try(() => { throw new Error(`${name}: sources can only disagree about two findings or more. Save both.`); });
+    return { about, facts: found, ...(conflict && { conflict: all.try(() => tidy(name, conflict)) ?? "" }), ...(question && { question: all.try(() => tidy(name, question)) ?? "" }) };
   });
   if (new Set(areas.map((a) => a.about)).size !== areas.length) throw new Error("Each subject can be sent once.");
-  const sources = input.sources.map((s) => ({ type: s.type, where: s.where ? place("Sources", s.type, s.where) : "", read: s.read, ...(s.note && { note: tidy("Sources", s.note, 200) }) }));
+  const sources = input.sources.flatMap((s) => all.try(() => ({ type: s.type, where: s.where ? place("Sources", s.type, s.where) : "", read: s.read, ...(s.note && { note: tidy("Sources", s.note, 200) }) })) ?? []);
+  all.done();
   return { date, payer: input.payer, areas, sources };
 }
 

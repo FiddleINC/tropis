@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import * as z from "zod/v4";
-import { AREA_IDS, clean, isBusiness, merge, sourceName } from "./context.ts";
+import { AREA_IDS, clean, collect, isBusiness, merge, sourceName, webAddress } from "./context.ts";
 import { TERMS } from "./definitions.ts";
 import { cover, periodOf, type Period } from "./period.ts";
 import type { Answer, Asked, AreaId, Change, Context, Draft, FitVerdict, Line, NewChange, NewContext, Plan, Review, Saved, Scope, Source, Spent, Strategy, Vision } from "./types.ts";
@@ -43,7 +43,7 @@ const context = z.looseObject({
 const READABLE = z.looseObject({
   format: z.literal(1), date: z.iso.date(), run: z.string(), questions: z.array(z.string()), context: context.nullish(),
   scope: z.looseObject({
-    from: z.iso.date(), to: z.iso.date(), first: z.boolean(), history: z.string(), marks: z.boolean(), commits: z.number(), ungrouped: z.number(), tips: z.array(z.string()).optional(),
+    from: z.iso.date(), to: z.iso.date(), first: z.boolean(), history: z.string(), marks: z.boolean(), commits: z.number(), ungrouped: z.number(), routine: z.number().optional(), news: z.number().optional(), rest: z.string().optional(), tips: z.array(z.string()).optional(),
     releases: z.array(z.looseObject({ name: z.string(), date: z.string() })), leftOut: z.array(z.looseObject({ release: z.string(), why: z.string() })),
     outside: z.looseObject({ changes: z.number(), read: z.array(z.string()), unread: z.array(z.string()) }).optional(),
   }).nullish(),
@@ -154,12 +154,13 @@ export class Store {
     // Every change made on the page leaves this file. After that the draft is the owner's, removals included.
     if (existsSync(join(this.dir, "strategy.undo.json"))) throw new Error("The owner has edited this draft on the page, so it can't be replaced. Tell them what you found and they can add it there.");
     if (draft.choices.length > 5) throw new Error("A strategy has at most five choices.");
-    const line = (name: string, id: string, from: Omit<Line, "id">): Line => {
+    const all = collect();
+    const line = (name: string, id: string, from: Omit<Line, "id">): Line => all.try((): Line => {
       if (!from.text.trim()) throw new Error(`${name} is empty.`);
       this.verify(name, from.source);
       const since = from.source.kind === "written" && this.since(from.source.file, from.source.quote);
-      return { id, text: from.text.trim(), source: since ? { ...from.source, since } as Source : from.source };
-    };
+      return { id, text: from.text.trim(), source: since ? { ...from.source, since } as Source : from.source.kind === "web" ? { ...from.source, url: webAddress(name, from.source.url) } : from.source };
+    }) ?? { id, text: "", source: from.source };
     const lasting = (name: string, id: string, from: Omit<Line, "id">) => {
       // What a team did shows habits, not beliefs.
       if (from.source.kind === "guessed") throw new Error(`${name} is a guess from past work. Leave it out unless the project says it, and the page shows it as not written yet.`);
@@ -183,6 +184,7 @@ export class Store {
       }),
       number: draft.number && line("Main number", "n", draft.number),
     };
+    all.done();
     this.save({ company: draft.company.trim(), confirmed: false, vision: [vision], strategy: [plan] });
     return this.current()!;
   }
@@ -469,8 +471,8 @@ export class Store {
   }
 
   /** Saves the work to judge, once it covers every release of the period. */
-  startReview(changes: NewChange[], leftOut: Scope["leftOut"] = [], on = today()) {
-    const { scope, releases } = cover(this.period(on), changes, leftOut, (...args) => this.git(...args));
+  startReview(changes: NewChange[], leftOut: Scope["leftOut"] = [], on = today(), rest = "") {
+    const { scope, releases } = cover(this.period(on), changes, leftOut, (...args) => this.git(...args), rest);
     // Sources of an earlier review say nothing about this one.
     const context = this.context();
     const tools = (context && context.date > scope.from || scope.first ? context?.sources ?? [] : []).filter((s) => isBusiness(s.type));

@@ -46,16 +46,29 @@ export const draft = (): Draft => ({
   number: { text: "New users who send an invoice in their first week", source: guessed },
 });
 
+type Proof = (side: "for" | "against", finding: string, run: number) => "shows" | "hints" | "doubts" | "contradicts" | "silent";
+
 /** A judge whose verdict depends on the run number, so tests can stage agreement and disagreement. */
-export function fakeRunner(verdicts: (run: number, title: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }, words: (run: number, text: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "meets" }), question: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "nothing" }), choice: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" }), bets: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" })): Runner & { jobs: Job[] } {
+export function fakeRunner(verdicts: (run: number, title: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] }, words: (run: number, text: string) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "meets" }), question: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "nothing" }), choice: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" }), bets: (job: Job) => Partial<RawAnswer> & { verdict: RawAnswer["verdict"] } = () => ({ verdict: "none" }), proof: Proof = (side) => (side === "for" ? "shows" : "contradicts")): Runner & { jobs: Job[] } {
   const jobs: Job[] = [];
+  let named: { job: Job; bets: NonNullable<RawAnswer["bets"]> } | null = null;
   const run = (async (job: Job) => {
     jobs.push(job);
     return job.items.map((item) => {
       if (job.task === "words") return { item: item.id, ...words(job.run, item.title) };
       if (job.task === "gap") return { item: item.id, ...question(job) };
       if (job.task === "choice") return { item: item.id, ...choice(job) };
-      if (job.task === "bets") return { item: item.id, ...bets(job) };
+      if (job.task === "bets") {
+        const answer = bets(job);
+        named = { job, bets: answer.bets ?? [] };
+        return { item: item.id, ...answer };
+      }
+      if (job.task === "proof") {
+        // The real one isn't told which side a finding was named for. This one looks it up.
+        const at = named!.job.evidence!.find((e) => item.facts.startsWith(e.text))!.id;
+        const side = named!.bets.some((b) => b.text === item.title && b.for?.some((f) => f.id === at)) ? "for" : "against";
+        return { item: item.id, verdict: proof(side, item.facts, job.run), why: "It says no more than that." };
+      }
       const answer = verdicts(job.run, item.title);
       const line = answer.verdict === "fits" ? job.lines.find((l) => l.id === "c1")! : answer.verdict === "serves" ? job.lines.find((l) => l.kind === "mission")! : answer.verdict === "doesnt_fit" ? job.lines.find((l) => l.kind === "wont")! : undefined;
       return { item: item.id, line: line?.id ?? null, quote: line?.text ?? "", why: "It does something for someone.", against: "It could be read the other way.", ...answer };

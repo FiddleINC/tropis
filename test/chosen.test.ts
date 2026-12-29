@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { check } from "../src/judge.ts";
 import { Store } from "../src/store.ts";
 import type { Draft, Line } from "../src/types.ts";
-import { answerOf, keep, pastView, view } from "../src/view.ts";
+import { answerOf, keep, pastView, summary, view } from "../src/view.ts";
 import { draft, fakeRunner, project } from "./helpers.ts";
 
 const guess = (text: string): Omit<Line, "id"> => ({ text, source: { kind: "guessed", note: "Most commits are about this." } });
@@ -160,4 +160,30 @@ test("house rules for contributors are not a strategy", () => {
   const rule: Draft["wontDo"][number] = { text: "Work without tests", source: { kind: "written", file: "CONTRIBUTING.md", quote: "We do not accept pull requests without tests." } };
   assert.throws(() => store({ ...draft(), wontDo: [rule] }, dir), /contributors/);
   assert.ok(!store(draft(), dir).unread().some((section) => section.includes("CONTRIBUTING")));
+});
+
+test("a choice of a few days old can't be forgotten yet, also when the project is as young", async () => {
+  const dir = project({ "STRATEGY.md": "We make the first invoice effortless.\nWe get invoices paid faster.\n" });
+  const git = (...args: string[]) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { env: { ...process.env, GIT_AUTHOR_DATE: "2099-03-01T10:00:00Z", GIT_COMMITTER_DATE: "2099-03-01T10:00:00Z" } });
+  git("init", "-q");
+  git("add", ".");
+  git("commit", "-q", "-m", "Strategy");
+  const quote = (text: string): Omit<Line, "id"> => ({ text, source: { kind: "written", file: "STRATEGY.md", quote: text } });
+  const states = async (on: string) => {
+    const s = store({ ...draft(), choices: [quote("We make the first invoice effortless"), quote("We get invoices paid faster")] }, dir);
+    s.startReview(work(5), [], on);
+    await check(s, fits());
+    return view(s).strategy!.choices[1].state;
+  };
+  const young = await states("2099-03-05");
+  assert.equal(young.kind, "unknown");
+  assert.match(young.why, /too recent/);
+  assert.equal((await states("2099-04-20")).kind, "forgotten");
+});
+
+test("the numbers are given in one sentence that adds up", async () => {
+  const s = store(draft());
+  s.startReview(work(4), [], "2099-03-02");
+  await check(s, fakeRunner((_, title) => ({ verdict: title === "Change 1" ? "fits" : title === "Change 2" ? "upkeep" : "uncovered" })));
+  assert.equal(summary(view(s).changes), "Of 4 changes: 1 serve a choice, 1 keep things working, 2 aren't mentioned in the strategy.");
 });

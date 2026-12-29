@@ -2,6 +2,7 @@ import { decide } from "./confidence.ts";
 import { AREAS, AREA_IDS, isOld, sourceName } from "./context.ts";
 import { TERMS } from "./definitions.ts";
 import { answerKey, bets, flat, gap, inWords, isChosen, markKey, missionKey, openChoice, wordsContext, wordsKey } from "./judge.ts";
+import { partial } from "./period.ts";
 import { nextAsk, settled, unanswered } from "./interview.ts";
 import { linesOf, ownerSays, sameLine, today, type Store } from "./store.ts";
 import type { ChoiceState, Confidence, Context, Fact, Finding, FitVerdict, Line, Review, RunVerdict, Strategy } from "./types.ts";
@@ -74,11 +75,13 @@ function tally(choices: Line[], findings: Finding[]) {
 
 /** Nothing can be checked against a strategy that turns nothing down or that nobody chose. */
 const isThin = (s: Strategy) => !s.wontDo.length || !s.choices.some((c) => isChosen(c, s));
+/** Sooner than this, work can hardly have followed a choice yet. */
+const WEEKS = 4;
 /** With less new work than this, a choice without any is no news. */
 const ENOUGH = 5;
 
 /** Chosen and followed, chosen and forgotten, never chosen, or too early to tell. */
-function choiceState(line: Line, s: Strategy, versions: Strategy[], from: string, work: { serves: number; breaks: string[]; all: number }): ChoiceState {
+function choiceState(line: Line, s: Strategy, versions: Strategy[], from: string, to: string, work: { serves: number; breaks: string[]; all: number }): ChoiceState {
   if (!isChosen(line, s)) return { kind: "unchosen", why: "Never chosen. It is only a guess from past work." };
   const first = versions.find((v) => linesOf(v).some((l) => l.id[0] === line.id[0] && l.text === line.text))!.date;
   const since = line.source.kind === "written" ? line.source.since ?? null : line.source.kind === "guessed" ? s.confirmedOn ?? first : first;
@@ -91,9 +94,10 @@ function choiceState(line: Line, s: Strategy, versions: Strategy[], from: string
     return work.breaks.length ? { kind: "unknown", why: `${chosen} ${many(work.breaks.length)} did it, but ${since ? "before that" : "maybe before that"}.` } : { kind: "chosen", why: chosen };
   }
   if (work.serves) return { kind: "chosen", why: `${chosen} ${many(work.serves)} ${work.serves === 1 ? "serves" : "serve"} it.` };
-  if (since && since > from) return { kind: "unknown", why: `${chosen} That is too recent to tell whether the work follows it.` };
+  const young = (date: string) => date > from || Date.parse(to) - Date.parse(date) < WEEKS * 7 * 86_400_000;
+  if (since && young(since)) return { kind: "unknown", why: `${chosen} That is too recent to tell whether the work follows it.` };
   // It may be younger than the work, unless an earlier review already read it.
-  if (!since && first > from) return { kind: "unknown", why: `${chosen} So it isn’t clear whether the work came before it.` };
+  if (!since && young(first)) return { kind: "unknown", why: `${chosen} So it isn’t clear whether the work came before it.` };
   if (work.all < ENOUGH) return { kind: "unknown", why: `${chosen} There is too little new work to tell whether it is followed.` };
   return { kind: "forgotten", why: `${chosen} None of the ${work.all} new changes serve it.` };
 }
@@ -101,6 +105,13 @@ function choiceState(line: Line, s: Strategy, versions: Strategy[], from: string
 /** The answer as the agent reads it. What the founder said counts above what the checks saw. */
 export const answerOf = (c: { verdict: FitVerdict | null; uncovered: boolean; open: string | null }) =>
   c.verdict !== "cant_tell" ? c.verdict : c.open === "unchosen" ? "serves only a guess, not a choice" : c.open === "thin" ? "nothing to check against" : c.uncovered ? "not in the strategy" : c.verdict;
+
+/** The numbers in one sentence, so nobody has to count them. */
+export function summary(changes: { verdict: FitVerdict | null; uncovered: boolean; open: string | null }[]) {
+  const words: Record<string, string> = { fits: "serve a choice", doesnt_fit: "don't fit", upkeep: "keep things working", "not in the strategy": "aren't mentioned in the strategy", "serves only a guess, not a choice": "serve only a guess", "nothing to check against": "have nothing to be checked against", cant_tell: "can't be placed" };
+  const counts = Object.entries(words).map(([key, text]) => [changes.filter((c) => answerOf(c) === key).length, text] as const).filter(([n]) => n);
+  return `Of ${changes.length} changes: ${counts.map(([n, text]) => `${n} ${text}`).join(", ")}.`;
+}
 
 /** Whether a change brought something new. "unclear" is work the checks couldn't place, or haven't yet. */
 export const kindOf = (c: { verdict: FitVerdict | null; uncovered?: boolean; open?: string | null }) =>
@@ -110,7 +121,7 @@ export const kindOf = (c: { verdict: FitVerdict | null; uncovered?: boolean; ope
 export function view(store: Store) {
   const strategy = store.current();
   const context = business(store.contexts(), today());
-  if (!strategy) return { context, terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, openChoice: null, bets: [], ask: null, unanswered: [], strategyDraft: null, asked: 0, reviews: [], unreadable: 0, scope: null, spent: null, thin: false };
+  if (!strategy) return { context, terms: TERMS, strategy: null, changes: [], needsWontDo: false, score: null, waiting: 0, earlier: 0, yours: 0, question: null, openChoice: null, bets: [], ask: null, unanswered: [], strategyDraft: null, asked: 0, reviews: [], unreadable: 0, scope: null, partial: null, spent: null, thin: false };
   const answers = store.answers();
   const wording = wordsContext(strategy);
   // Words the strategy already has, in this line or another, are not a better draft.
@@ -164,10 +175,11 @@ export function view(store: Store) {
 
   const { counts, earlier, yours } = tally(strategy.choices, changes);
   const from = store.scope()?.from ?? changes.map((c) => c.date).sort()[0] ?? today();
+  const to = store.scope()?.to ?? changes.map((c) => c.date).sort().at(-1) ?? today();
   const fresh = changes.filter((c) => kindOf(c) === "new");
   const state = (line: Line) => {
     const cites = (kind: string) => changes.filter((c) => c.verdict === kind && c.toolVerdict === kind && c.line === line.text).map((c) => c.date);
-    return choiceState(line, strategy, store.versions(), from, { serves: changes.filter((c) => (c.verdict === "fits" || (c.open === "thin" && c.verdict === "cant_tell")) && c.lineId?.startsWith("c") && c.line === line.text).length, breaks: cites("doesnt_fit"), all: fresh.length });
+    return choiceState(line, strategy, store.versions(), from, to, { serves: changes.filter((c) => (c.verdict === "fits" || (c.open === "thin" && c.verdict === "cant_tell")) && c.lineId?.startsWith("c") && c.line === line.text).length, breaks: cites("doesnt_fit"), all: fresh.length });
   };
   const choices = strategy.choices.map((choice, i) => {
     const mission = decide(Object.values(answers[missionKey(choice.text, strategy)] ?? {}), () => strategy.confirmed);
@@ -224,6 +236,7 @@ export function view(store: Store) {
     reviews,
     unreadable: kept.unreadable,
     scope: store.scope(),
+    partial: partial(store.scope()),
     spent: store.spent(),
   };
 }
@@ -251,7 +264,7 @@ export function pastView(review: Review & { id: string }) {
       history: [], visionHistory: [],
     },
     changes: findings.map((f) => ({ ...f, key: f.id, kind: kindOf(f) })),
-    needsWontDo: false, score: null, earlier, yours, question: null, openChoice: review.choice ?? null, bets: review.bets ?? [], ask: null, unanswered: [], strategyDraft: null, asked: 0, waiting: 0, thin: isThin(s), reviews: [], unreadable: 0, scope: review.scope ?? null, spent: review.spent ?? null, checking: false, problem: "",
+    needsWontDo: false, score: null, earlier, yours, question: null, openChoice: review.choice ?? null, bets: review.bets ?? [], ask: null, unanswered: [], strategyDraft: null, asked: 0, waiting: 0, thin: isThin(s), reviews: [], unreadable: 0, scope: review.scope ?? null, partial: partial(review.scope ?? null), spent: review.spent ?? null, checking: false, problem: "",
   };
 }
 

@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { check, type Runner } from "../src/judge.ts";
+import { LeftOut } from "../src/period.ts";
 import { Store } from "../src/store.ts";
 import { keep, pastView, view } from "../src/view.ts";
 import { draft, fakeRunner, project } from "./helpers.ts";
@@ -265,4 +266,45 @@ test("what a check took is counted, and answers that are reused cost nothing", a
   assert.equal(tokens, runs * 100);
   await check(store, counted);
   assert.equal(view(store).spent!.runs, runs);
+});
+
+test("much work left out is listed and asked for before anything is judged", async () => {
+  const { store, ship } = repo();
+  const first = ship("2026-12-01", "Pay by card");
+  for (let i = 1; i <= 6; i++) ship("2026-12-02", `New report ${i}`);
+  for (let i = 1; i <= 4; i++) ship("2026-12-03", `fix: typo ${i}`);
+  ship("2026-12-04", "fix: a security hole in sign-in");
+  const work = [{ title: "Clients can pay by card", commits: [first] }];
+  assert.throws(() => store.startReview(work, [], TODAY), (e: Error) => e instanceof LeftOut && /New report 6/.test(e.message) && /security hole/.test(e.message) && !/typo/.test(e.message));
+  assert.deepEqual(store.changes(), []);
+  store.startReview(work, [], TODAY, "Reports for one customer");
+  await review(store, TODAY);
+  assert.equal(store.scope()!.ungrouped, 11);
+  assert.match(view(store).partial!, /1 of 12 commits.*11.*4 .*fixes or upkeep.*7/);
+  assert.equal(pastView(store.reviews().all[0]).partial, view(store).partial);
+});
+
+test("much grouped upkeep can't hide that half of the real work was left out", async () => {
+  const { store, ship } = repo();
+  const upkeep = Array.from({ length: 40 }, (_, i) => ship("2026-12-01", `fix: typo ${i}`));
+  const news = Array.from({ length: 12 }, (_, i) => ship("2026-12-02", `New report ${i}`));
+  const work = [{ title: "Small repairs", commits: upkeep }, { title: "Reports", commits: news.slice(0, 6) }];
+  assert.throws(() => store.startReview(work, [], TODAY), (e: Error) => e instanceof LeftOut && /New report 11/.test(e.message));
+  store.startReview(work, [], TODAY, "More reports");
+  await review(store, TODAY);
+  assert.match(view(store).partial!, /46 of 52 commits/);
+});
+
+test("a few small things left out don't hold up a review, and it doesn't call itself partial", async () => {
+  const { store, ship } = repo();
+  const all = Array.from({ length: 20 }, (_, i) => ship("2026-12-01", `Step ${i}`));
+  ship("2026-12-02", "One more");
+  store.startReview([{ title: "Clients can pay by card", commits: all }], [], TODAY);
+  assert.equal(view(store).partial, null);
+});
+
+test("every commit id that doesn't exist is named at once", () => {
+  const { store, ship } = repo();
+  const real = ship("2026-12-01", "Pay by card");
+  assert.throws(() => store.startReview([{ title: "A", commits: [real, "deadbeef"] }, { title: "B", commits: ["cafebabe"] }], [], TODAY), /deadbeef.*cafebabe.*git log/s);
 });

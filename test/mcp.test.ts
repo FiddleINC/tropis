@@ -4,8 +4,8 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { fileURLToPath } from "node:url";
 import { threeMonthsBefore } from "../src/period.ts";
-import { today } from "../src/store.ts";
-import { project } from "./helpers.ts";
+import { Store, today } from "../src/store.ts";
+import { commit, draft, project } from "./helpers.ts";
 
 test("the server offers at most six tools and none that confirms the strategy", async (t) => {
   const client = new Client({ name: "test", version: "0" });
@@ -28,4 +28,17 @@ test("what the agent saves about the business comes back with the strategy", asy
   assert.match((saved.content as { text: string }[])[0].text, /Not known: Who pays/);
   const { business } = await read();
   assert.equal(business.areas[0].facts[0].text, "People who work alone");
+});
+
+test("the agent can't explain away left out work before it has seen the list", async (t) => {
+  const dir = project();
+  const ids = Array.from({ length: 8 }, (_, i) => commit(dir, `New report ${i}`, `r${i}.txt`));
+  new Store(dir).saveDraft(draft());
+  const client = new Client({ name: "test", version: "0" });
+  const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp"], cwd: dir }));
+  t.after(() => client.close());
+  const result = await client.callTool({ name: "check_changes", arguments: { changes: [{ title: "A report", commits: [ids[0]] }], rest: "Nothing special" } });
+  assert.equal(result.isError, true);
+  assert.match((result.content as { text: string }[])[0].text, /7 of 8 commits[^]*New report 7/);
 });
