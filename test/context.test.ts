@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { sourceName } from "../src/context.ts";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { check } from "../src/judge.ts";
@@ -231,4 +232,12 @@ test("a number in a finding has to be in the words that are quoted for it", () =
   assert.throws(() => save(pieces("…")), /not in README\.md/);
   // Private sources give no quote, so there is nothing to compare.
   save(crm("9 of 40 accounts are agencies"));
+});
+
+test("a source isn't named twice when its place only repeats its kind", () => {
+  assert.equal(sourceName("analytics", "analytics"), "your analytics");
+  assert.equal(sourceName("crm", "CRM"), "your CRM");
+  assert.equal(sourceName("meetings", "meetings"), "your meeting notes");
+  assert.equal(sourceName("crm", "Deals"), "your CRM, Deals");
+  assert.equal(sourceName("other", "told by the founder"), "told by the founder");
 });

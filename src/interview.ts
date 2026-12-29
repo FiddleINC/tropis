@@ -60,7 +60,7 @@ function open(store: Store): Ask[] {
   }
   for (const bet of bets(store)) {
     if (!bet.ask || bet.accepted || bet.state === "supported" || bet.critique!.agree < 2) continue;
-    list.push({ kind: "bet", about: bet.about, question: bet.ask, why: `Your plan rests on this: “${bet.text}”. ${bet.why}`, options: [], topics: [...bet.rests, ...bet.for.map((e) => e.text), ...bet.against.map((e) => e.text)] });
+    list.push({ kind: "bet", about: bet.about, question: bet.ask, why: `Your plan rests on this: “${bet.text.replace(/\.$/, "")}”. ${bet.why}`, options: [], topics: [...bet.rests, ...bet.for.map((e) => e.text), ...bet.against.map((e) => e.text)] });
   }
   for (const id of MATTERS) {
     const { facts, question } = area(id) ?? {};
