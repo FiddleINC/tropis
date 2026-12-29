@@ -210,3 +210,21 @@ test("bank accounts and links that hold a key are refused", () => {
   for (const text of ["Paid to DE89 3704 0044 0532 0130 00 each month", "Paid to GB29NWBK60161331926819", "Paid to BE68539007547034 FROM the monthly report", "Paid to BE68 5390 0754 7034 FROM US", "See https://example.com/list?access_token=a1b2c3d4e5", "See https://me:pass123@example.com/list", "The key is sk-live-abcdefghij123456"]) assert.throws(() => save(text), /bank account|key/, text);
   for (const text of ["See https://example.com/list?page=2", "Order NL12 ABCD 2026 has 40 lines", "ISO 9001 2015 was renewed"]) save(text);
 });
+
+test("a number in a finding has to be in the words that are quoted for it", () => {
+  const store = open();
+  const site = (text: string, quote: string): NewFact => ({ text, how: { kind: "observed", from: "website", where: "https://ledgerly.example/pricing", date: DAY, quote } });
+  const save = (fact: NewFact) => store.saveContext(input([{ about: "buyer", facts: [fact] }]), DAY);
+  assert.throws(() => save(site("Teams pay 1,250 euros a year", "Free forever")), /1,250[^]*not in the words you quoted[^]*inferred/);
+  assert.throws(() => save(site("Teams have paid since 2019", "Teams pay")), /2019/);
+  assert.throws(() => save(site("Teams pay 12 euros", "Teams: 125 euros")), /12/);
+  for (const [text, quote] of [["Teams pay 1,250 euros a year", "Teams: € 1250 / year"], ["Teams pay 9.50 euros", "9,50 € per team"], ["Teams pay, seen on 20 December 2026", "Teams pay"], ["Teams pay", "Pay per team"], ["Teams pay in 2026", "Pay per team"], ["Small teams pay 18 euros, large ones 29", "Small € 18 … Large € 29"]]) save(site(text, quote));
+  const file = (text: string): NewFact => ({ text, how: { kind: "observed", from: "file", where: "README.md", date: DAY, quote: "People who work alone" } });
+  assert.throws(() => save(file("40 people who work alone")), /40/);
+  const pieces = (quote: string): NewFact => ({ text: "They work alone", how: { kind: "observed", from: "file", where: "README.md", date: DAY, quote } });
+  save(pieces("People who … work alone"));
+  assert.throws(() => save(pieces("People who … work in teams")), /not in README\.md/);
+  assert.throws(() => save(pieces("…")), /not in README\.md/);
+  // Private sources give no quote, so there is nothing to compare.
+  save(crm("9 of 40 accounts are agencies"));
+});

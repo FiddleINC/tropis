@@ -254,3 +254,12 @@ test("moving a choice up on the page works the advice out again, because the ord
   assert.equal(view(store).strategy!.choices[0].id, "c2");
   assert.equal(view(store).advice?.kind, "proceed", "without anyone asking for a check");
 });
+
+test("a direction that wasn't found is no fact about the company", async () => {
+  const { store } = await setup(pick("direction"), { before: (s) => s.saveDraft({ ...draft(), choices: draft().choices.map((c) => ({ ...c, source: { kind: "guessed" as const, note: "Most commits are about this." } })) }) });
+  const { facts } = candidates(store).find((c) => c.kind === "direction")!;
+  assert.match(facts, /No chosen direction was found in what was read: /);
+  assert.match(facts, /may have chosen one/);
+  assert.doesNotMatch(facts, /nobody/i);
+  assert.match(view(store).strategy!.choices[0].state.why, /^Nothing Tropis read says you chose this/);
+});

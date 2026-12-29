@@ -286,3 +286,37 @@ test("a question isn't asked again because of its own answer, also not in other 
     assert.equal(nextAsk(store), null);
   }
 });
+
+const guessed = () => ({ ...draft(), choices: draft().choices.map((c) => ({ ...c, source: { kind: "guessed" as const, note: "Most commits are about this." } })) });
+
+test("without a chosen direction the founder is asked for it, and told where Tropis looked", async () => {
+  const { store, look } = start(context([seen(WHO)]));
+  store.saveDraft(guessed());
+  await look();
+  const ask = nextAsk(store)!;
+  assert.deepEqual([ask.kind, ask.options], ["choice", []]);
+  assert.match(ask.question, /decided to put first/);
+  assert.match(ask.why, /found no chosen direction in what it read: your payments, Report\. .*only has a guess.*“Make the first invoice effortless”/);
+  reply(store, ask.id, "Agencies first", true, "2099-01-02");
+  assert.equal(view(store).strategyDraft!.choice, "Agencies first");
+  assert.ok(!nextAsk(store) || nextAsk(store)!.kind !== "choice", "it isn't asked twice");
+});
+
+test("a direction somebody chose is not asked for, and an open choice is asked instead", async () => {
+  const chosen = start(context([seen(WHO)]));
+  await chosen.look();
+  assert.notEqual(nextAsk(chosen.store)?.kind, "choice");
+  // The judge sees two customers, each with a finding of its own, until the founder has said who comes first.
+  const sides = (job: Job): ReturnType<ReturnType<typeof choice>> => {
+    const found = choice()(job);
+    return found.options ? { ...found, options: found.options.map((o, i) => (i ? o : { ...o, evidence: pick(job, WHO) })) } : found;
+  };
+  const both = start(context([seen(WHO), seen(AGENCIES)]), { choice: sides });
+  both.store.saveDraft(guessed());
+  await both.look();
+  const ask = nextAsk(both.store)!;
+  assert.equal(ask.options.length, 2);
+  reply(both.store, ask.id, "Agencies first", true, "2099-01-02");
+  await both.look();
+  assert.notEqual(nextAsk(both.store)?.kind, "choice", "an answer about who comes first is a direction");
+});

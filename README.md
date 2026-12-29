@@ -90,7 +90,7 @@ Vision, core values and the big goal follow Jim Collins and Jerry Porras, who ca
 |---|---|
 | **Chosen**, with its date | Someone wrote it or said it, or you confirmed it. You see how many changes serve it |
 | **Looks forgotten** | It was chosen at least four weeks ago, but five or more new changes went by and none serve it. For a line under "won't do": some work did it anyway |
-| **Never chosen** | It is only a guess from past work, so the work can't prove itself right |
+| **Nothing says you chose this** | It is a guess from past work, so the work can't prove itself right. You may have chosen it without writing it down, so Tropis asks |
 | **Too recent, too little new work, or no known date** | It is too early to tell, or the work may be older than the line |
 
 Rules for contributors, such as "no new dependencies", are not business choices and aren't used as such.
@@ -106,7 +106,7 @@ The page shows what Tropis knows about your business and how it knows it:
 | **A guess** | Claude worked it out. It says from what |
 | **Not known** | Nothing says it. If a source couldn't be read, the page names it, because that isn't proof that nothing is there |
 
-People who use your product and people who pay for it are kept apart. If two sources disagree, you see both, and anything older than half a year is marked. You can change every line, and Claude can't put back the words you replaced. The next review updates only what changed, and earlier reviews keep the picture of their day.
+People who use your product and people who pay for it are kept apart. A number from a file or website is saved only if it is in the words quoted for it. If two sources disagree, you see both, and anything older than half a year is marked. You can change every line, and Claude can't put back the words you replaced. The next review updates only what changed, and earlier reviews keep the picture of their day.
 
 This picture doesn't change the answers about your work. It is used to find the choice you haven't made and what your plan rests on.
 
@@ -139,7 +139,7 @@ It changes nothing itself. Your strategy stays as it is until you change it.
 
 **It shows the choice you haven't made.** If two or three directions pull against each other, such as two kinds of customer, the page puts them side by side. You see what speaks for each, with its source and date, what choosing it would cost you, and why it may be able to wait. Tropis doesn't pick one. A direction without evidence of its own is left out, work you called a detour speaks for nothing, and a trial you started on purpose isn't an open choice.
 
-**It asks you only what could change the advice.** One question at a time, at most five in a review, and none if enough is known. It starts with who the product is for if nothing says so, then the choice you haven't made, then what your plan rests on. Each question says why it matters. You can answer on the page or in Claude Code, say you don't know, or stop and go on later.
+**It asks you only what could change the advice.** One question at a time, at most five in a review, and none if enough is known. It starts with who the product is for if nothing says so, then the choice you haven't made, or what you put first if Tropis found no chosen direction, then what your plan rests on. Each question says why it matters. You can answer on the page or in Claude Code, say you don't know, or stop and go on later.
 
 - What you leave open stays on the page under "Still open", because the advice has a gap there.
 - A question comes back only when it rests on something new, not because it is worded differently.

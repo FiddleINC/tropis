@@ -25,6 +25,12 @@ export function sourceName(type: FactSource, where: string) {
   return [SOURCES[type], place].filter(Boolean).join(", ") || type;
 }
 
+/** What a claim that something wasn't found rests on. */
+export function whatWasRead(context: Pick<Context, "sources"> | null) {
+  const read = [...new Set((context?.sources ?? []).filter((s) => s.read).map((s) => sourceName(s.type, s.where)))];
+  return read.length ? `what it read: ${read.slice(0, 4).join("; ")}${read.length > 4 ? ` and ${read.length - 4} more` : ""}` : "what it read";
+}
+
 /** Where work outside the code shows up. */
 export const isBusiness = (type: FactSource) => !["file", "website", "git"].includes(type);
 
@@ -72,6 +78,17 @@ export function refuseContact(name: string, text: string) {
   if (hasContact(text)) throw new Error(`${name} holds contact details. Save only what was found, never names, addresses or numbers of people.`);
 }
 
+/** Numbers as plain digits, so 1,250 and 1250 are the same. */
+const numbers = (text: string) => (text.match(/\d+(?:[.,’' ]\d+)*/g) ?? []).map((n) => ({ said: n, digits: n.replace(/\D/g, "").replace(/^0+(?=\d)/, "") }));
+/** The day it was seen says itself where it comes from. */
+const DATES = /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December)(?: \d{4})?\b/g;
+/** A quote that exists can still be about something else. A number in the finding has to be in the words quoted for it. */
+function backed(name: string, text: string, quote: string, date: string) {
+  const there = new Set([date.slice(0, 4), ...numbers(quote).map((n) => n.digits)]);
+  const missing = numbers(text.replace(DATES, "")).filter((n) => !there.has(n.digits)).map((n) => n.said);
+  if (missing.length) throw new Error(`${name}: ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not in the words you quoted. Quote the words that say it. You can join short pieces of the same page with “…”. If no words say it, save it as inferred.`);
+}
+
 /** Checks and tidies what the agent found. `verify` makes sure words quoted from a file are in it. */
 export function clean(input: NewContext, date: string, verify: (name: string, file: string, quote: string) => void): Omit<Context, "corrected"> {
   const tidy = (name: string, text: string, max = 300) => {
@@ -103,7 +120,8 @@ export function clean(input: NewContext, date: string, verify: (name: string, fi
       }
       const where = place(name, how.from, how.where);
       if (how.from === "file") verify(name, where, quote);
-      if (how.from === "website" && !quote) throw new Error(`${name}: quote the words from ${where}.`);
+      if (how.from === "website" && !quote) throw new Error(`${name}: quote the words from ${where} that say this, not just any words from the page. If none do, save it as inferred.`);
+      if (how.from === "file" || how.from === "website") backed(name, what, quote, how.date);
       // Words from private sources stay there. Only the finding is kept.
       const keep = how.from === "file" || how.from === "website";
       return { id, text: what, how: { kind: "observed", from: how.from, where, date: how.date, ...(keep && { quote }) } };

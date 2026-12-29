@@ -125,3 +125,19 @@ The same ten companies, run once more after two changes: what people only say no
 **The four labels on assumptions in the third run** all say "Not tested yet" where we expected "Backed by evidence". That is the safer mistake.
 
 **Read this with care.** The rules were changed after seeing these same ten companies, so 29 of 30 says less than it would on companies nobody has tuned for. The results move by a few from run to run. The maker wrote the cases and the labels, and no founder has said whether the advice helped.
+
+## Three companies nobody tuned for, 29 December 2026
+
+Three public open source companies that Tropis had never been tried on. A good and a bad answer were written down for each before the first run. One run each at d0cb59c with Sonnet, and nothing was changed in between.
+
+| Company | Advice | As expected |
+|---|---|---|
+| A settled one with public income | Carry on | Yes |
+| One that closed soon after the date it was read | See how many people use it, then whether the free version can be paid for | Yes |
+| One that had written down who comes first, on a page Claude didn't read | Test whether people pay for the largest plan | **No** |
+
+**What went wrong.** Tropis said that nobody had chosen a direction, when it only hadn't found one. Quotes were real but about something else, so true numbers looked badly supported. Claude called left-out work routine when most of it wasn't, and added questions of its own.
+
+**What changed since.** Tropis now says where it looked and asks. A number has to be in the words quoted for it. Claude gets only the one question to ask. A wrong quote without a number can still get through.
+
+**Read this with care.** Three single runs are a small test, Claude may have known how these companies did, and no founder was there to answer.

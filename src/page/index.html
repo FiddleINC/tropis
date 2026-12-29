@@ -300,7 +300,7 @@ function strategyView() {
       listCard("values", s.values, "v+", h("p", { class: "say mut" }, "Not written yet"), "a core value", s.values.length >= 5),
       changes("Changes to your vision", s.visionHistory),
       h("div", { class: "part" }, h("h2", null, S.terms.strategy.name), meaning("strategy"), s.history.length ? h("p", { class: "mut" }, `This one holds since ${day(s.date)}.`) : null),
-      h("div", { class: "card" }, h("h3", null, S.terms.choice.name), meaning("choice"), s.choices.length ? null : h("p", null, "Nobody has chosen a direction yet."), h("ul", null, s.choices.map((c, i) =>
+      h("div", { class: "card" }, h("h3", null, S.terms.choice.name), meaning("choice"), s.choices.length ? null : h("p", null, "No chosen direction found yet."), h("ul", null, s.choices.map((c, i) =>
         row("choice", c, state(c), i && !S.past ? button("Move up", "move-" + c.id, () => send("/api/move", { id: c.id }, "Moved.", undoStrategy), "txt", { "aria-label": "Move up: " + c.text }) : null, c.offMission ? h("p", { class: "mut" }, "It isn’t clear how this serves your mission.") : null))), editing === "c+" ? editor({ id: "c+", text: "" }, "a choice") : s.choices.length < 5 ? h("div", null, edit({ id: "c+" }, "a choice", "Add one")) : null),
       listCard("wontDo", s.wontDo, "w+", h("p", null, "Nothing yet. Add something so the work can be checked."), "something you won’t do"),
       pair(["challenge", s.challenge, { id: "h" }], ["number", s.number, { id: "n" }]),
@@ -398,7 +398,7 @@ function thinCard() {
   return h("div", { class: "card" }, h("h3", null, "What can be said already"),
     h("p", null, `${count(fresh.length, "change brings", "changes bring")} something new${upkeep ? `, and ${count(upkeep, "keeps", "keep")} things working` : ""}.${unclear ? ` For ${count(unclear, "other", "others")} the checks can’t tell.` : ""}`),
     people.length ? [h("p", null, "The new work is for:"), h("ul", null, people.map((p) => h("li", { class: "ln has" }, h("p", { class: "name" }, p.name), pips(p.n), h("span"))))] : null,
-    guesses.length ? [h("p", null, `It looks as if you are betting on ${and(guesses.map((c) => `“${c.text}”`))}. Nobody has said so, and it is only a guess from the work itself.`), S.past ? null : h("div", { class: "row foot" }, button("See the draft strategy", "see-draft", () => { tab = "strategy"; render(); scrollTo(0, 0); }))] :
+    guesses.length ? [h("p", null, `It looks as if you are betting on ${and(guesses.map((c) => `“${c.text}”`))}. Nothing Tropis read says so. It is a guess from the work itself.`), S.past ? null : h("div", { class: "row foot" }, button("See the draft strategy", "see-draft", () => { tab = "strategy"; render(); scrollTo(0, 0); }))] :
       !s.choices.length ? h("p", null, "Nothing in the project names a choice.") : null);
 }
 
@@ -447,7 +447,7 @@ function item(c) {
     shown && c.verdict ? h("div", { class: "why" }, h("dl", null,
       c.why ? [h("dt", null, "Reason"), h("dd", null, c.why)] : null,
       c.toolVerdict !== "cant_tell" || c.uncovered || c.open ? [h("dt", null, "Who it’s for"), h("dd", null, c.who || "Unknown. The facts don’t say.")] : null,
-      h("dt", null, "Strategy"), h("dd", null, c.line ? [`“${c.line}”`, h("div", { class: "src" }, c.lineFrom), c.open ? h("div", null, c.open === "unchosen" ? "The checks see a link to this line, but nobody has chosen it. It is a guess from past work, so the work can’t prove itself right." : "The checks see a link to this line. But the strategy doesn’t say what you turn down, and then almost anything fits.") : null] : c.uncovered ? "Doesn’t mention work like this." : c.toolVerdict === "upkeep" ? "Keeping the product working needs no line." : "No line clearly covers it."),
+      h("dt", null, "Strategy"), h("dd", null, c.line ? [`“${c.line}”`, h("div", { class: "src" }, c.lineFrom), c.open ? h("div", null, c.open === "unchosen" ? "The checks see a link to this line, but nothing Tropis read says you chose it. It is a guess from past work, so the work can’t prove itself right." : "The checks see a link to this line. But the strategy doesn’t say what you turn down, and then almost anything fits.") : null] : c.uncovered ? "Doesn’t mention work like this." : c.toolVerdict === "upkeep" ? "Keeping the product working needs no line." : "No line clearly covers it."),
       h("dt", null, "Three checks"), h("dd", null, c.agree === 3 ? "All three agree. That makes the answer stable, not proven." : c.agree === 2 ? "Two of three agree." : "All three differ.",
         h("div", null, button(all ? "Hide the checks" : "Read each check", "checks-" + c.id, () => { all ? checks.delete(c.id) : checks.add(c.id); render(); }, "txt", { "aria-expanded": String(all) })),
         all ? h("ol", { class: "checks" }, c.runs.map((r) => h("li", null, h("span", { class: "name" }, RUN[r.verdict]), h("p", null, r.why || "It gave no reason that counts."), r.line ? h("p", { class: "src" }, `It relied on “${r.line}”`) : null))) : null),

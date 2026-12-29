@@ -83,7 +83,7 @@ const ENOUGH = 5;
 
 /** Chosen and followed, chosen and forgotten, never chosen, or too early to tell. */
 function choiceState(line: Line, s: Strategy, versions: Strategy[], from: string, to: string, work: { serves: number; breaks: string[]; all: number }): ChoiceState {
-  if (!isChosen(line, s)) return { kind: "unchosen", why: "Never chosen. It is only a guess from past work." };
+  if (!isChosen(line, s)) return { kind: "unchosen", why: "Nothing Tropis read says you chose this. It is a guess from past work." };
   const first = versions.find((v) => linesOf(v).some((l) => l.id[0] === line.id[0] && l.text === line.text))!.date;
   const since = line.source.kind === "written" ? line.source.since ?? null : line.source.kind === "guessed" ? s.confirmedOn ?? first : first;
   const chosen = since ? `Chosen since ${inWords(since)}.` : "Chosen in writing, on an unknown date.";

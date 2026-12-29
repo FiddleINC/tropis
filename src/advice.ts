@@ -1,5 +1,5 @@
 import { strength } from "./confidence.ts";
-import { isBusiness, isOld, SOURCES } from "./context.ts";
+import { isBusiness, isOld, SOURCES, whatWasRead } from "./context.ts";
 import { stillOpen } from "./interview.ts";
 import { ASK, conflicting, criticise, critique, deeds, INSTRUCTIONS, known, LABEL, questionWaiting, rotate, RUNS, type Assessed, type Job } from "./judge.ts";
 import { hash, today, type Store } from "./store.ts";
@@ -16,7 +16,7 @@ export function candidates(store: Store): Candidate[] {
   if (!s) return [];
   const list: Omit<Candidate, "id">[] = [];
   if (now.openChoice) list.push({ kind: "choose", title: "Make the choice that is open", facts: `${now.openChoice.question} ${now.openChoice.options.map((o) => `${o.text}: ${o.means}`).join(" ")} Why it may be able to wait: ${now.openChoice.against}` });
-  if (now.thin) list.push({ kind: "direction", title: "Choose a direction", facts: !s.choices.some((c) => c.state.kind !== "unchosen") ? "Nobody has chosen a direction. The choices are only guesses from past work." : "Nothing says what the company turns down, so almost any work seems to fit." });
+  if (now.thin) list.push({ kind: "direction", title: "Choose a direction", facts: !s.choices.some((c) => c.state.kind !== "unchosen") ? `No chosen direction was found in ${whatWasRead(store.context()).replace("it read", "was read")}. The founder may have chosen one that isn’t written there, so it isn’t known whether there is one.${s.choices.length ? " The choices are only guesses from past work." : ""}` : "Nothing says what the company turns down, so almost any work seems to fit." });
   // What the critics reject is no ground to stand on.
   const bets = now.bets.filter((b) => b.critique!.agree > 1);
   const facts = (b: (typeof bets)[number]) => `${LABEL[b.state]}. ${b.why} ${b.matters}${b.settle ? ` What would settle it: ${b.settle}` : ""}`;
