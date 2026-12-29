@@ -277,13 +277,13 @@ export async function check(store: Store, runner: Runner, atOnce = 3): Promise<v
   const start = Date.now();
   try {
     await judge(store, async (job) => {
-      spent.runs++;
       const answers = await runner(job);
-      spent.tokens += answers.tokens ?? 0;
+      // The demo's answers are written by hand and take nothing.
+      if (answers.tokens !== undefined) spent.runs++, (spent.tokens += answers.tokens);
       return answers;
     }, atOnce);
   } finally {
-    // Runs that failed were used up too.
+    // What was used before an error counts too.
     if (spent.runs) store.addSpent({ ...spent, seconds: Math.round((Date.now() - start) / 1000) });
   }
 }

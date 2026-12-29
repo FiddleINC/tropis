@@ -317,7 +317,7 @@ function item(c) {
         h("div", null, button(all ? "Hide the checks" : "Read each check", "checks-" + c.id, () => { all ? checks.delete(c.id) : checks.add(c.id); render(); }, "txt", { "aria-expanded": String(all) })),
         all ? h("ol", { class: "checks" }, c.runs.map((r) => h("li", null, h("span", { class: "name" }, RUN[r.verdict]), h("p", null, r.why || "It gave no reason that counts."), r.line ? h("p", { class: "src" }, `It relied on “${r.line}”`) : null))) : null),
       c.against ? [h("dt", null, "Case against"), h("dd", null, c.against)] : null,
-      h("dt", null, "Shipped"), h("dd", null, new Date(c.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" }) + (c.release ? `, in ${c.release}` : c.release === null ? ", not in a release yet" : ""))), answer(c)) : null);
+      h("dt", null, "Finished"), h("dd", null, new Date(c.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" }) + (c.release ? `, in ${c.release}` : c.release === null ? ", not in a release yet" : ""))), answer(c)) : null);
 }
 
 function workView() {

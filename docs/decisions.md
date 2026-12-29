@@ -56,6 +56,10 @@
 | What the founder writes over a finding stays, and the agent can't bring the old finding back in the same words | Otherwise every review undoes their correction. |
 | Findings older than half a year are marked as old | A simple rule everyone can check. The length is a guess. |
 | The judges don't read the business context yet | It would judge all saved work again under rules nobody has tested. The advice in steps 08 and 10 uses it first. |
+| A first review covers three months or the whole history if that is shorter. A later one starts at the last reviewed commit, or by date if the history was rewritten | The last 20 commits were only about two weeks in the test on three companies, and mostly upkeep. |
+| Code finds the releases, from tags and the changelog, and judges nothing while one has no change and no reason to be left out | An agent that only reads the newest commits would miss them without noticing. Fix releases (a third number above zero) are optional and trial versions are ignored. |
+| At most 30 changes a review, 60 before. The agent is asked for 20 | Three months would otherwise cost far more of the user's plan than two weeks did. |
+| A release counts as covered by one of its commits | Code can't tell which commit mattered most, so a small change can stand for a big release. The page shows how many commits are in no change. |
 | A line is pointed out only when two of three runs say so and give a reason | One run alone would nag. |
 | A draft the owner uses isn't criticised again, and "Keep mine" holds until the words change | Otherwise it never ends. |
 | The old free vision sentence of a saved strategy becomes the big goal | Nothing is lost, and the wording check says so if it isn't one. |
