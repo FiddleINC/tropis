@@ -60,6 +60,8 @@ Everything else: choose, do it, and say what you chose.
 
 ## Before the repository becomes public
 
-`docs/` holds the launch plan, the paid plan and competitor notes, and this file links to the private workspace. Publish from a fresh repository without `docs/`, the workspace and maker documents sections of this file, and this history.
+`docs/` holds the launch plan, the paid plan and competitor notes, this file links to the private workspace, and the issues and history hold plans too. So this repository stays private.
 
-Then, in the README, replace "build it from source" and the clone steps with the npm command once the package is out, and update "Your data" when usage counts are added.
+- `npm run public -- <new folder> <names of the owner's other projects>` writes the version anyone may read, without history. It stops when something private is in it.
+- The README there already uses the npm command, so publish the package and the release with `tropis.mcpb` at the same moment.
+- Nothing is counted until `RECEIVER` in `src/usage.ts` has a key.

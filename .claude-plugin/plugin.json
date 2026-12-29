@@ -1,0 +1,11 @@
+{
+  "name": "tropis",
+  "displayName": "Tropis",
+  "description": "Checks whether the work you ship still serves your product's own strategy, and says how sure it is.",
+  "author": { "name": "FiddleINC", "url": "https://github.com/FiddleINC" },
+  "homepage": "https://github.com/FiddleINC/tropis#readme",
+  "repository": "https://github.com/FiddleINC/tropis",
+  "license": "AGPL-3.0-only",
+  "privacyPolicyUrl": "https://github.com/FiddleINC/tropis/blob/main/PRIVACY.md",
+  "mcpServers": { "tropis": { "command": "npx", "args": ["-y", "tropis", "mcp"] } }
+}

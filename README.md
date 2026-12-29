@@ -4,7 +4,9 @@
 
 Tropis is an [MCP](https://modelcontextprotocol.io/docs/getting-started/intro) server for [Claude Code](https://code.claude.com/docs/en/overview), Codex and the Claude and ChatGPT desktop apps, with a web page that runs on your computer. It drafts your vision, mission and strategy from what is already in your project. You correct the draft, and it checks your recent changes against it.
 
-**License:** [AGPL-3.0](LICENSE). **Status:** early. It is tried most in Claude Code. It is not on npm yet, so you build it from source.
+**This is an open research project.** The question is whether an AI can tell a founder that their work has left their strategy, and be honest about how sure it is. The [test results](#what-the-tests-show) are public, misses included. If you say yes, a few [usage counts](PRIVACY.md) help to find out.
+
+**License:** [AGPL-3.0](LICENSE). **Status:** early, and tried most in Claude Code.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="design/readme/result-dark.png">
@@ -28,10 +30,7 @@ Coding agents make it easy to ship a lot. Each change can look sensible while th
 The demo shows a made-up company. It needs no AI, no account and no project of yours, only Git and Node 22.18 or later.
 
 ```sh
-git clone https://github.com/FiddleINC/tropis.git
-cd tropis
-npm install && npm run build
-node dist/cli.js demo
+npx tropis demo
 ```
 
 It prints the address of the page:
@@ -42,14 +41,14 @@ An example with a made-up company: http://127.0.0.1:53124/
 
 ## Use it on your project
 
-You need Claude Code or Codex, installed and signed in, because separate runs of it judge the work. Then add Tropis to the app you use, from the `tropis` folder:
+You need Claude Code or Codex, installed and signed in, because separate runs of it judge the work. Then add Tropis to the app you use:
 
 | App | How to add it | What judges |
 |---|---|---|
-| **Claude Code** | `claude mcp add --scope user tropis -- node "$PWD/dist/cli.js" mcp` | Claude Code |
-| **Codex** and the **ChatGPT desktop app** | `codex mcp add tropis -- node "$PWD/dist/cli.js" mcp`. They share their settings, so once is enough. Restart the app | Codex |
-| **Claude desktop app** | `npm run desktop`, then in the app Settings → Extensions → Advanced settings → Install Extension, and pick `dist/tropis.mcpb` | Claude Code |
-| **Another app** that can start a local MCP server | Command `node`, arguments the full path of `dist/cli.js` and `mcp` | Claude Code, or else Codex |
+| **Claude Code** | `claude mcp add --scope user tropis -- npx -y tropis mcp`, or as a plugin: `/plugin install tropis --marketplace FiddleINC/tropis` | Claude Code |
+| **Codex** and the **ChatGPT desktop app** | `codex mcp add tropis -- npx -y tropis mcp`. They share their settings, so once is enough. Restart the app | Codex |
+| **Claude desktop app** | Download `tropis.mcpb` from the [latest release](https://github.com/FiddleINC/tropis/releases/latest), then in the app Settings → Extensions → Advanced settings → Install Extension | Claude Code |
+| **Another app** that can start a local MCP server | Command `npx`, arguments `-y`, `tropis` and `mcp` | Claude Code, or else Codex |
 
 It doesn't work on claude.ai, chatgpt.com or a phone. Those reach only servers on the internet, and Tropis stays on your computer.
 
@@ -198,20 +197,36 @@ The AI is never asked how sure it is. Each change is judged in three separate ru
 
 If fewer than two agree, the answer is "Can't tell". High confidence means the answer is stable. It doesn't prove the answer is right.
 
+## What the tests show
+
+All of these ran with Claude Code. The companies and the expected answers are in [`eval/`](eval), so you can repeat them on your own plan.
+
+| Test | Result |
+|---|---|
+| Hard cases on three made-up companies, judged as we labelled them | 29 of 30 |
+| Ordinary cases on made-up companies, before the latest change to the rules | 58 of 60 |
+| The right people named as the ones a change is for | 7 of 8 |
+| The strategy's own wording, on made-up lines, one try each | 55 of 55 |
+| Assumptions, given a label we allow | 26 of 30 |
+| The one recommendation is one a careful adviser could make | 23 to 30 of 30, over five tries |
+| Three real companies it wasn't tuned for, first try | 2 of 3 |
+
+**What this doesn't show.** We wrote the made-up companies and the labels, and changed some rules after seeing the results on the same companies. Results move by a few from run to run. No founder has told us yet whether the advice helped. [All results](eval/RESULTS.md) include what went wrong each time and what we changed.
+
 ## Limits
 
 - **It reads what Git says, not your code.** The judges see commit messages, file names and Claude's short notes. Vague commits give vague answers. For work outside the code they see only Claude's note.
-- **Its accuracy on real projects isn't measured.** On made-up companies it matched our labels in 29 of 30 hard cases and 58 of 60 ordinary ones, and named the right people in 7 of 8. The ordinary cases were tried before the latest change to the rules. We wrote both the cases and the labels. On three real companies the current rules no longer call unlisted work wrong, but no founder has checked those answers. The check of the strategy's own wording got all 55 made-up lines right, in one try each. For the assumptions, it gave a label we allow in 26 of 30 runs on made-up companies. The other four said "Not tested yet" where we expected "Backed by evidence". The one recommendation was one a careful adviser could make in 27 to 30 of 30 runs, after we had changed the rules on those same companies. No founder has told us yet whether the advice helped. [Results and how they were made](eval/RESULTS.md).
+- **Its accuracy on real projects isn't measured.** The tests below are small, and we wrote most of the cases and the labels.
 - **It uses your Claude or ChatGPT plan.** A review holds at most 30 changes. A first one of 20 usually starts about thirty short runs. Answers are saved and reused until the change or the strategy it was judged by changes.
 - **In Codex and the desktop apps it is new.** The results above come from Claude Code. Codex runs get no shell, web or project settings, but they do see your personal `AGENTS.md` and are told to ignore it.
 - **It can't tell you whether the strategy is good.** It checks the work against it, and shows what is known for and against what it rests on.
 
 ## Your data
 
-- **Tropis has no server, account or tracking.** It sends nothing to its makers.
+- **Tropis has no server and no account.** After your first result it asks once whether it may send a few usage counts, such as "a review finished, 6 answers fit with high confidence". Until you say yes it sends nothing. Your strategy, code, file names and anything you typed are never sent. You can see every message on the page and stop it there, and `DO_NOT_TRACK=1` means it never asks. [Privacy](PRIVACY.md) has the whole list.
 - **Your AI sees what it reads.** Your documents, strategy, commit messages and any business tools you let it use go to Anthropic or OpenAI through your own account, under your own terms with them. In their own apps the work is judged only by the same company's program.
 - **From business tools it keeps only short findings.** Claude is told to leave out names and anything private, and Tropis refuses e-mail addresses, phone numbers, bank account numbers and links that hold a key. It can't recognise a name, so look at the Business page once.
-- **Outside your project it keeps one thing:** the folders you named in a chat, in `~/.tropis/projects.json`, so the next chat can offer them.
+- **Outside your project it keeps two files in `~/.tropis/`:** the folders you named in a chat, so the next chat can offer them, and your answer about the usage counts with the messages sent.
 - **Everything else is saved in your project,** as readable JSON in a `.tropis/` folder. That folder keeps itself out of Git, so your strategy isn't published by accident. Each review is a file of its own in `.tropis/reviews/`, without your commit messages. Delete the folder to start again.
 - **The page only answers your own computer.** It loads nothing from the internet.
 
@@ -221,9 +236,9 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 | Command | What it does |
 |---|---|
-| `node dist/cli.js mcp` | Runs the MCP server. Your app starts this for you |
-| `node dist/cli.js page [folder]` | Serves the page for a project and prints its address |
-| `node dist/cli.js demo` | Serves the page with the made-up company |
+| `npx tropis mcp` | Runs the MCP server. Your app starts this for you |
+| `npx tropis page [folder]` | Serves the page for a project and prints its address |
+| `npx tropis demo` | Serves the page with the made-up company |
 
 ### MCP tools
 
@@ -249,8 +264,11 @@ All are optional environment variables.
 | `TROPIS_CLAUDE`, `TROPIS_CODEX` | looked up | Path to Claude Code or Codex, if it isn't found |
 | `TROPIS_NO_OPEN` | not set | Set it to `1` to stop the browser from opening |
 | `TROPIS_PORT` | any free port | Fixed port for `page` and `demo` |
+| `DO_NOT_TRACK` | not set | Set it to `1` and Tropis never counts anything and never asks |
 
 ## Contributing
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
 
 The most useful thing to send is an answer Tropis got wrong, and why. Leave out anything private. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the tests and send a change.
 

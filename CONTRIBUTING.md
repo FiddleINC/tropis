@@ -12,7 +12,11 @@ Replace names and anything private with made-up ones. Issues are public.
 
 ## Send a change
 
-Code needs a contributor agreement, because a paid version may later share it. The agreement isn't ready yet, so please open an issue before you write code. We can't merge outside code until it is.
+Please open an issue before you write a lot of code. The first time you send a change, read the short [contributor agreement](CLA.md) and add this comment to your pull request:
+
+> I have read the contributor agreement and I agree to it.
+
+You keep the rights to your work. The agreement also lets the maintainer offer Tropis under another licence than the AGPL.
 
 ## Set up
 
@@ -40,6 +44,7 @@ npm run eval:words  # tries the wording check on made-up lines, fifteen short ru
 | `src/context.ts` | What Tropis needs to know about a business, and what it refuses to save |
 | `src/judge.ts` | What the judges are asked, and the three runs |
 | `src/agents.ts` | How Claude Code and Codex are started to judge |
+| `src/usage.ts` | The usage counts, and the fixed list of what can be sent |
 | `src/confidence.ts` | How the three answers become one, with a confidence |
 | `src/store.ts` | The files in `.tropis/` |
 | `src/page/` | The local page and its server |

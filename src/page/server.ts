@@ -7,6 +7,7 @@ import { check, takeUp, type Runner } from "../judge.ts";
 import { reply as answerAsk } from "../interview.ts";
 import type { Mark, Store } from "../store.ts";
 import type { AreaId } from "../types.ts";
+import type { Usage } from "../usage.ts";
 import { keep, pastView, view } from "../view.ts";
 
 export interface Page {
@@ -29,7 +30,7 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
   return JSON.parse(text || "{}");
 }
 
-export async function servePage(store: Store, runner: Runner, port = 0): Promise<Page> {
+export async function servePage(store: Store, runner: Runner, port = 0, usage?: Usage): Promise<Page> {
   const token = randomBytes(24).toString("hex");
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8").replace("__TOKEN__", token);
   // The font ships with the tool, so opening the page tells no other server anything.
@@ -50,9 +51,11 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         await check(store, runner);
       } while (again);
       keep(store);
+      usage?.review(store, view(store));
     })()
       .catch((error: Error) => {
         problem = error.message;
+        usage?.error(problem);
         throw error;
       })
       .finally(() => (running = null));
@@ -81,7 +84,7 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
       if (req.method === "GET") {
         if (path === "/") return reply(200, "text/html; charset=utf-8", html);
         if (path === "/geist.woff2") return reply(200, "font/woff2", font);
-        if (path === "/api/state") return json(200, { ...view(store), checking: !!running, problem });
+        if (path === "/api/state") return json(200, { ...view(store), checking: !!running, problem, usage: usage?.state() ?? null });
         if (path === "/api/review") {
           const review = store.reviews().all.find((r) => r.id === searchParams.get("id"));
           return review ? json(200, pastView(review)) : json(404, { error: "This review is gone." });
@@ -91,7 +94,9 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
       if (req.method !== "POST" || req.headers["x-tropis-token"] !== token) return json(403, { error: "Reload the page." });
       const input = await body(req);
       if (path === "/api/confirm") {
+        const already = store.current()?.confirmed;
         store.confirm();
+        if (!already) usage?.send({ event: "strategy_confirmed" });
         inBackground();
       } else if (path === "/api/line") {
         store.editLine(String(input.id), String(input.text ?? ""), { fromToday: input.fromToday === true, reason: String(input.reason ?? "").slice(0, 300) });
@@ -102,7 +107,10 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
         const keys: unknown[] = Array.isArray(input.keys) ? input.keys : [input.key];
         const answers = view(store).changes.filter((c) => c.toolVerdict && keys.includes(c.key));
         if (!keys.length || answers.length !== keys.length) return json(409, { error: "This answer has changed. Reload the page." });
-        for (const answer of answers) store.judgeAnswer(answer.key, mark as Mark | null, answer.toolVerdict!);
+        for (const answer of answers) {
+          store.judgeAnswer(answer.key, mark as Mark | null, answer.toolVerdict!);
+          if (mark) usage?.send({ event: "answer_marked", said: answer.toolVerdict!, confidence: answer.confidence!, mark: mark as Mark });
+        }
         if (unsettled(store)) inBackground();
       } else if (path === "/api/fact") {
         // A finding is numbered again when the agent saves, so its words must still be the ones on the page.
@@ -141,6 +149,9 @@ export async function servePage(store: Store, runner: Runner, port = 0): Promise
       } else if (path === "/api/undo") {
         store.undo();
         if (store.current()?.confirmed) inBackground();
+      } else if (path === "/api/usage") {
+        if (typeof input.on !== "boolean") return json(400, { error: "Say yes or no." });
+        usage?.answer(input.on, store, view(store));
       } else if (path === "/api/check") {
         inBackground();
       } else {

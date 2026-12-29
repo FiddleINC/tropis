@@ -1,0 +1,8 @@
+{
+  "name": "tropis",
+  "owner": { "name": "FiddleINC", "url": "https://github.com/FiddleINC" },
+  "metadata": { "description": "Tropis, an open research project about strategy and coding agents" },
+  "plugins": [
+    { "name": "tropis", "source": "./", "description": "Checks whether the work you ship still serves your product's own strategy, and says how sure it is." }
+  ]
+}

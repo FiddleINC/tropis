@@ -119,6 +119,7 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
     sources: [...november.sources, { type: "analytics", where: "Returning users", read: true }, { type: "documents", where: "Monthly report", read: true }, { type: "documents", where: "December plan", read: true }, { type: "crm", where: "", read: false, note: "Your coding agent has no access to it" }],
   };
   store.saveContext(november, "2026-11-24");
+  // Only what the visitor changes takes a moment, so they can see that it is checked again.
   let first = true;
   const runner: Runner = async (job) => {
     if (!first) await new Promise((done) => setTimeout(done, 600));
@@ -181,11 +182,11 @@ export async function demo(): Promise<{ store: Store; runner: Runner }> {
   store.startReview(dated(earlier, (i) => `2026-11-${String(20 - i * 3).padStart(2, "0")}`), [], "2026-11-24");
   await check(store, runner);
   keep(store, "2026-11-24");
-  first = false;
   store.saveContext(december, "2026-12-23");
   log("2.9.0 - 2026-12-22", "2.8.0 - 2026-12-20", "2.7.0 - 2026-12-14", "2.6.0 - 2026-11-20", "2.5.0 - 2026-11-08");
   store.startReview(dated(rows, (i) => `2026-12-${String(22 - i).padStart(2, "0")}`), [], "2026-12-23");
   await check(store, runner);
   keep(store);
+  first = false;
   return { store, runner };
 }
