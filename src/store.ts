@@ -28,6 +28,9 @@ const source = z.union([
   z.looseObject({ kind: z.enum(["suggested", "you"]) }),
 ]);
 const line = z.looseObject({ id: z.string(), text: z.string(), source });
+const strength = z.looseObject({ level: z.enum(["strong", "fair", "thin", "none"]), limits: z.array(z.string()) }).optional();
+const critique = z.looseObject({ against: z.string(), change: z.string(), agree: z.number(), runs: z.array(z.looseObject({ stands: z.boolean(), against: z.string() })) }).optional();
+const weighed = z.array(z.looseObject({ text: z.string(), from: z.string(), votes: z.array(z.string()).optional() }));
 const answer = z.enum(["fits", "doesnt_fit", "upkeep", "cant_tell"]);
 const how = z.union([
   z.looseObject({ kind: z.literal("observed"), from: z.string(), where: z.string(), date: z.string() }),
@@ -47,8 +50,8 @@ const READABLE = z.looseObject({
     releases: z.array(z.looseObject({ name: z.string(), date: z.string() })), leftOut: z.array(z.looseObject({ release: z.string(), why: z.string() })),
     outside: z.looseObject({ changes: z.number(), read: z.array(z.string()), unread: z.array(z.string()) }).optional(),
   }).nullish(),
-  choice: z.looseObject({ question: z.string(), against: z.string(), options: z.array(z.looseObject({ text: z.string(), means: z.string(), evidence: z.array(z.looseObject({ text: z.string(), from: z.string() })) })) }).nullish(),
-  bets: z.array(z.looseObject({ text: z.string(), state: z.string(), why: z.string(), matters: z.string(), limits: z.string(), settle: z.string(), rests: z.array(z.string()), for: z.array(z.looseObject({ text: z.string(), from: z.string() })), against: z.array(z.looseObject({ text: z.string(), from: z.string() })), accepted: z.looseObject({ text: z.string(), from: z.string() }).nullable() })).optional(),
+  choice: z.looseObject({ strength, critique, question: z.string(), against: z.string(), options: z.array(z.looseObject({ text: z.string(), means: z.string(), evidence: z.array(z.looseObject({ text: z.string(), from: z.string() })) })) }).nullish(),
+  bets: z.array(z.looseObject({ strength, critique, text: z.string(), state: z.string(), why: z.string(), matters: z.string(), limits: z.string(), settle: z.string(), rests: z.array(z.string()), for: weighed, against: weighed, accepted: z.looseObject({ text: z.string(), from: z.string() }).nullable() })).optional(),
   interview: z.array(z.looseObject({ question: z.string(), answer: z.string().nullable() })).optional(),
   spent: z.looseObject({ runs: z.number(), seconds: z.number(), tokens: z.number() }).nullish(),
   strategy: z.looseObject({

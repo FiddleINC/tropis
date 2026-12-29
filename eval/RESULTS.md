@@ -85,3 +85,5 @@ A review of the tool on four real projects came first. There, 6 of 12 assumption
 **The five misses are all too careful.** They say "Not tested yet" where we expected "Backed by evidence". Most are about why people do something or what they will do later, such as "schools will keep renewing", which past payments only point to.
 
 **Read this with care.** The maker wrote the companies and the labels. The instructions for weighing evidence were changed after seeing the first try on this same set, so the second try flatters them. A difference of one or two runs can be chance. A run counts as right when one assumption on the expected subject has an allowed label, so a wrong label next to it can go unseen.
+
+**The same four real projects again.** With these changes, 1 of 12 assumptions had a wrong label, against 6 of 12 before. A note that "nothing shows small teams have the problem" had counted as evidence against it. Since then, words alone never count as evidence against something, just as they never backed it. Each project was reviewed once, the maker judged the labels, and in one project the first review had been started in a slightly different way.

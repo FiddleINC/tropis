@@ -1,4 +1,4 @@
-import type { Answer, Confidence, Verdict } from "./types.ts";
+import type { Answer, Confidence, Strength, Verdict } from "./types.ts";
 
 export interface Decision {
   verdict: Verdict;
@@ -36,4 +36,44 @@ export function decide(answers: Answer[], confirmed: (line: string | null) => bo
   if (verdict !== "uncovered") return { verdict, confidence, ...shared, uncovered: false };
   // A draft may simply have missed it. Once the owner says the strategy is complete, work it doesn't mention is outside it.
   return sure ? { verdict: "doesnt_fit", confidence, ...shared, uncovered: true } : { verdict: "cant_tell", confidence: "none", ...shared, uncovered: true };
+}
+
+/** What is known about the evidence behind an assessment. */
+export interface Grounds {
+  /** Findings that settle it by themselves. */
+  settling: number;
+  /** Findings that say something about it, but don't settle it. */
+  other: number;
+  bothSides: boolean;
+  few: boolean;
+  early: boolean;
+  old: boolean;
+  /** Two sources say different things about it. */
+  conflict: boolean;
+  /** Places that could show more, but couldn't be read. */
+  unread: string;
+  /** Not all three checks read every finding the same way. */
+  split: boolean;
+  /** Most critics say the assessment doesn't stand. */
+  doubted: boolean;
+}
+
+/** Plain code says how strong the evidence is. Three checks that agree about weak evidence don't make it strong. */
+export function strength(g: Grounds): Strength {
+  if (!g.settling && !g.other) return { level: "none", limits: [] };
+  const limits = [
+    g.doubted && "most checks don’t agree with it",
+    !g.settling && "nothing found settles it",
+    g.few && "it is about few people",
+    g.early && "it is too early to tell",
+    g.settling === 1 && "it is a single finding",
+    g.bothSides && "the findings point both ways",
+    g.conflict && "two sources don’t agree",
+    g.old && "it is more than half a year old",
+    g.split && "the checks don’t all read it the same way",
+    g.unread && `${g.unread} couldn’t be read`,
+  ].filter((l): l is string => !!l);
+  // These alone are reason enough not to lean on it.
+  const shaky = g.doubted || !g.settling || g.few || g.early;
+  return { level: shaky || limits.length > 2 ? "thin" : limits.length ? "fair" : "strong", limits };
 }
