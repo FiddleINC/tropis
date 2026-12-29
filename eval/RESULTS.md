@@ -148,6 +148,10 @@ Three public open source companies that Tropis had never been tried on. A good a
 | A new one without a written direction | As expected: it says where it looked and asks what was decided |
 | A new one with no public work since August | **No answer**, because the last three months were empty |
 
-It showed two more faults, both fixed since: a first review now goes back from the last commit after a pause, and a missing number no longer turns something on the page into a guess. One is still open. Twice the advice was to count who pays, which a founder may already know. The ten made-up companies gave 27 of 30 sensible recommendations, against 29 before. What the advisers are told is the same for those companies, so that is the spread between runs.
+It showed two more faults, both fixed since: a first review now goes back from the last commit after a pause, and a missing number no longer turns something on the page into a guess. The ten made-up companies gave 27 of 30 sensible recommendations, against 29 before. What the advisers are told is the same for those companies, so we read that as the spread between runs.
 
-**Read this with care.** Three single runs are a small test, Claude may have known how these companies did, and no founder was there to answer.
+**Third try, at 8dcda48.** The one that missed and the one without an answer. Both fixes held: the paused company got a review of the three months before its last commit, and nothing on a page became a guess. One finding lost its numbers, because Claude dropped them instead of quoting them.
+
+**Still open.** Payments and usage couldn't be read for any of the three companies, and each time the recommendation was to find out who pays or switches. A founder may know that by heart, and one of these companies says in public that thousands of customers pay. The critics said so themselves and still let it stand. In the third try the open question asked for the same thing as the first step.
+
+**Read this with care.** Single runs are a small test, Claude may have known how these companies did, and no founder was there to answer.
