@@ -218,9 +218,11 @@ export function validate(job: Job, raw: RawAnswer): Answer {
     const those = (ids: string[] | undefined, fits: (e: Evidence) => boolean) => [...new Set(ids ?? [])].filter((id) => known.has(id) && fits(known.get(id)!));
     // What was shipped and what somebody guessed say nothing about customers.
     const findings = (list: Shown[] | undefined): Shown[] => those(list?.map((s) => s.id), (e) => e.what === "business" && e.known !== "guess").map((id) => ({ id, shows: list!.find((s) => s.id === id)!.shows === "does" ? "does" : "says" }));
+    // A finding that speaks for both sides says nothing.
+    const only = (list: Shown[] | undefined, other: Shown[] | undefined) => findings(list?.filter((s) => !other?.some((o) => o.id === s.id)));
     const bets = (raw.bets ?? []).map((b): FoundBet => ({
       text: short(b.text), rests: those(b.rests, (e) => e.what !== "business"), matters: short(b.matters), limits: short(b.limits), settle: short(b.settle), ask: short(b.ask), about: b.about && AREA_IDS.includes(b.about) ? b.about : "traction",
-      where: (b.where ?? []).filter((w) => w in SOURCES), for: findings(b.for), against: findings(b.against), accepted: those(b.accepted, (e) => e.known === "said by the founder"),
+      where: (b.where ?? []).filter((w) => w in SOURCES), for: only(b.for, b.against), against: only(b.against, b.for), accepted: those(b.accepted, (e) => e.known === "said by the founder"),
     })).filter((b) => b.text && b.matters && b.rests.length).slice(0, 3);
     return raw.verdict === "bets" && bets.length ? { verdict: "bets", line: null, against: "", bets } : { verdict: "none", line: null, against: "" };
   }
@@ -405,7 +407,12 @@ export function bets(store: Store): Bet[] {
     const seen = (e: Shown) => at.get(e.id)!.known === "seen";
     const backs = b.for.some((e) => e.shows === "does" && seen(e));
     const { state, why } = ((): Pick<Bet, "state" | "why"> => {
-      if (b.against.length) return backs ? { state: "mixed", why: "Some of what is known speaks for it and some against it." } : { state: "contradicted", why: "What is known speaks against it." };
+      if (b.against.length) {
+        const does = b.against.some((e) => e.shows === "does" && seen(e));
+        // What people do outweighs what others say.
+        if (backs || (!does && b.for.some(seen))) return { state: "mixed", why: "Some of what is known speaks for it and some against it." };
+        return { state: "contradicted", why: does ? "It shows in what people do." : b.against.some(seen) ? "People say so, but nothing shows what they do." : "You have said so. Nothing else shows it yet." };
+      }
       if (backs) return { state: "supported", why: "It shows in what people do, not only in what they say." };
       if (b.for.some(seen)) return { state: "untested", why: "People say so, but nothing shows them doing it." };
       if (b.for.length) return { state: "untested", why: "Only you have said so. Nothing else shows it yet." };

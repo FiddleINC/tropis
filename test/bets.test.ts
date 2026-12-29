@@ -68,6 +68,23 @@ test("evidence against a bet is shown with it, and both sides together are mixed
   assert.deepEqual([both.bet.state, both.bet.limits], ["mixed", "Three people is a small sample."]);
 });
 
+test("what people say on both sides is mixed, and what they do weighs more", async () => {
+  const facts = context([seen("12 people asked for reminders", "meetings"), seen("5 people said reminders annoy them", "meetings"), seen("20 people switched reminders off", "analytics")]);
+  const words = await setup(facts, say({ for: ["s:12 people asked"], against: ["s:5 people said"] }));
+  assert.equal(words.bet.state, "mixed");
+  const use = await setup(facts, say({ for: ["s:12 people asked"], against: ["d:20 people switched"] }));
+  assert.equal(use.bet.state, "contradicted");
+  assert.match(use.bet.why, /what people do/);
+  const only = await setup(facts, say({ against: ["s:5 people said"] }));
+  assert.equal(only.bet.state, "contradicted");
+  assert.match(only.bet.why, /nothing shows what they do/);
+});
+
+test("a finding named on both sides counts for neither", async () => {
+  const { bet } = await setup(context([seen("40 people signed up")]), say({ for: ["d:40 people"], against: ["d:40 people"] }));
+  assert.deepEqual([bet.state, bet.for, bet.against], ["untested", [], []]);
+});
+
 test("old evidence is marked as old", async () => {
   const { bet } = await setup(context([seen("3 people pay for reminders", "payments", "2020-01-05")]), say({ for: ["d:3 people pay"] }));
   assert.match(bet.for[0].from, /more than half a year old/);
