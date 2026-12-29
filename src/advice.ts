@@ -51,9 +51,11 @@ function voted(list: Candidate[], runs: Answer[]) {
   return list.map((c) => ({ candidate: c, runs: picks.filter((r) => r.advice.about === c.id) })).filter((v) => v.runs.length).sort((a, b) => b.runs.length - a.runs.length);
 }
 
-const item = (v: ReturnType<typeof voted>[number], list: Candidate[], evidence: { id: string; text: string }[]): Assessed => {
+/** What the critics read. They also get what the adviser left out, or nobody would notice. */
+const item = (v: ReturnType<typeof voted>[number], { list, all, questions }: NonNullable<ReturnType<typeof brief>>): Assessed => {
   const { advice, why } = v.runs[0];
-  return { title: advice.text, facts: `A recommendation for what comes next.\nWhy: ${why}${advice.depends && ` ${advice.depends}`}\nFirst step: ${advice.next}\nIt rests on:\n${evidence.filter((e) => advice.evidence.includes(e.id)).map((e) => `- ${e.text}`).join("\n")}\nEverything that was considered:\n${list.map((c) => `- ${c.title}. ${c.facts}`).join("\n")}` };
+  const lines = (cited: boolean) => all.evidence.filter((e) => advice.evidence.includes(e.id) === cited).map((e) => `- ${e.text}${e.what === "work" ? " (finished work)" : e.what === "strategy" ? " (their strategy)" : ` (${e.known})`}`).join("\n");
+  return { title: advice.text, facts: `A recommendation for what comes next.\nWhy: ${why}${advice.depends && ` ${advice.depends}`}\nFirst step: ${advice.next}\nIt rests on:\n${lines(true)}\nAlso known, but not cited:\n${lines(false)}${questions.length ? `\nNot answered yet:\n${questions.map((q) => `- ${q}`).join("\n")}` : ""}\nEverything that was considered:\n${list.map((c) => `- ${c.title}. ${c.facts}`).join("\n")}` };
 };
 
 /** The runs that are still needed for the recommendation: three advisers, then three critics for the one that is up. */
@@ -65,7 +67,7 @@ export function adviceJobs(store: Store): { job: Job; keys: Map<string, string> 
   const open = RUNS.filter((run) => !done[run]);
   if (open.length) return open.map((run) => ({ job: { task: "advice", run, company: s.company, context: s.challenge?.text ?? "", lines: [], items: [{ id: "advice", title: "What this company needs next", facts: "" }], evidence: all.evidence, sources: store.context()!.sources, candidates: rotate(list, run), questions }, keys: new Map([["advice", key]]) }));
   for (const v of voted(list, Object.values(done))) {
-    const a = item(v, list, all.evidence);
+    const a = item(v, now);
     const said = critique(store, a);
     if (!said) return criticise(store, [a]);
     if (said.agree > 1) return [];
@@ -84,7 +86,7 @@ export function advice(store: Store): Advice | null {
   const order = voted(list, runs);
   let rejected: Advice["rejected"] = null;
   for (const v of order) {
-    const said = critique(store, item(v, list, all.evidence));
+    const said = critique(store, item(v, now));
     if (!said) return null;
     if (said.agree < 2) {
       rejected ??= { text: v.runs[0].advice.text, against: said.critique.against };

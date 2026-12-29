@@ -213,3 +213,11 @@ test("a long reason ends with a whole sentence, and what it depends on has a pla
   const { advice: words } = await setup(pick("proceed", { why: "pay ".repeat(100) }));
   assert.ok(words!.why.length <= 300 && words!.why.endsWith("pay…"));
 });
+
+test("the critics see what the adviser left out, and what nobody has answered", async () => {
+  const { runner } = await setup(pick("proceed"), { context: facts({ traction: [seen("30 of 40 freelancers paid"), seen("35 of them left within a month")] }), adviserFacts: ["30 of 40"] });
+  const { facts: said } = runner.jobs.findLast((j) => j.task === "challenge")!.items[0];
+  const [cited, rest] = said.split("Also known, but not cited:");
+  assert.ok(cited.includes("30 of 40") && !cited.includes("35 of them") && rest.includes("35 of them left") && !rest.includes("30 of 40"));
+  assert.match(rest, /Not answered yet:\n- Who is this for first/);
+});
