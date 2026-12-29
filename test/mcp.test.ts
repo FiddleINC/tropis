@@ -61,6 +61,37 @@ process.stdin.on("data", (d) => (said += d)).on("end", () => {
 });
 `;
 
+test("what the person answers on the page reaches the chat with the new advice when the agent reads again", async (t) => {
+  const dir = project();
+  const store = new Store(dir);
+  store.saveDraft(draft());
+  store.saveContext({ payer: "unknown", areas: [{ about: "traction", facts: [{ text: "Some of them pay", how: { kind: "inferred", because: "The README says so.", from: "README.md" } }] }, { about: "stage", facts: [], question: "How far are you?" }], sources: [] });
+  store.saveChanges([{ title: "Reminders by text message", commits: [], date: today() }]);
+  await check(store, fakeRunner(() => ({ verdict: "fits", who: "Freelancers" })));
+  const { ask } = view(store);
+  const bin = join(project(), "claude.cjs");
+  writeFileSync(bin, CLAUDE);
+  chmodSync(bin, 0o755);
+  const client = new Client({ name: "test", version: "0" });
+  const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp"], cwd: dir, env: { PATH: process.env.PATH!, TROPIS_CLAUDE: bin, TROPIS_NO_OPEN: "1" } }));
+  t.after(() => client.close());
+  const call = async (name: string) => ((await client.callTool({ name, arguments: {} })).content as { text: string }[])[0].text;
+  // A check brings the review up to date first.
+  await call("check_changes");
+  const before = JSON.parse(await call("read_strategy")).lastReview;
+  assert.equal(before.ask.id, ask!.id);
+  const url = await call("open_page");
+  const token = /name="token" content="(\w+)"/.exec(await (await fetch(url)).text())![1];
+  assert.equal((await fetch(`${url}api/ask`, { method: "POST", headers: { "x-tropis-token": token }, body: JSON.stringify({ id: ask!.id, answer: "People who work alone" }) })).status, 200);
+  assert.match(JSON.parse(await call("read_strategy")).lastReview.changed, /call check_changes with only the folder/);
+  assert.equal(JSON.parse(await call("check_changes")).advice.text, "Carry on");
+  const now = JSON.parse(await call("read_strategy"));
+  assert.equal(now.lastReview.advice.text, "Carry on");
+  assert.notEqual(now.lastReview.ask?.id, ask!.id);
+  assert.match(JSON.stringify(now.business), /People who work alone/);
+});
+
 test("an answer that changes the advice brings the new advice back with it", async (t) => {
   const dir = project();
   const store = new Store(dir);

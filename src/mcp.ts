@@ -9,6 +9,7 @@ import * as z from "zod/v4";
 import { missing, runnerFor } from "./agents.ts";
 import { AREAS, AREA_IDS, SOURCES } from "./context.ts";
 import { define, TERMS } from "./definitions.ts";
+import { unsettled } from "./advice.ts";
 import { reply, type Ask } from "./interview.ts";
 import { LeftOut } from "./period.ts";
 import { servePage, type Page } from "./page/server.ts";
@@ -40,6 +41,7 @@ export const HOW = `Tropis checks a product's recent work against its own strate
    - If it answers that it is still checking, call check_changes again with only the folder until the result is there. Don't guess the result meanwhile.
 5. Tell the person the result in a few sentences and give them the page address. Lead with "advice": the recommendation in its own words, why, the first step and how strong the evidence is. If its kind is "ask", there is no advice yet: say that it waits for their answer, pass on the question under "ask" and leave it at that. If it can still change because the strategy is a draft or a question is open, say so. It is the only advice: never add a recommendation, a ranking or a question of your own. If "partial" says that much of the work was left out, say that first and word for word, because the result is only about the rest. Never describe the work that was left out. Use the numbers in "summary" and never count yourself. They confirm and correct the strategy there. If a line under "wording" isn't what it is called, name the most important one and why. If you mention one of the "bets", give its state and its "strength" as they are, and never make thin evidence sound sure. If there is a "question", it is about work their strategy doesn't mention. Pass it on in its own words and say they can answer it on the page. Never answer it for them, and don't call that work wrong: "not in the strategy" may mean the strategy is incomplete. If "noClearStrategy" is true, say that you found no clear strategy in what you read, never that there is none, and say what the work was and who it was for without calling it right or wrong. If a choice is "forgotten", name it and say why.
 6. If there is an "ask", it is the one question whose answer could change the advice most. Say why it is asked, in its own words, and that they can answer here or on the page. Give the options if it has any, and never recommend one. When they answer, call answer_question with their own words. It returns the advice as it is now and the next question, or none when enough is known. If the advice has changed, tell them the new one and what changed it. Ask one at a time, and stop when they want to: what they leave open stays marked as open. Never answer for them, never put words in their mouth, and never ask a question of your own on top.
+7. If the person says they answered, confirmed or changed something on the page, don't start a new review. Call read_strategy: it brings what they changed, and "lastReview" holds the advice as it is now. Tell them what is different. When they ask whether they are building the right things and there is new work, the last review is not the answer: do the steps above.
 
 What the words mean, and nothing else:
 ${define("vision", "values", "mission", "goal", "strategy", "challenge", "choice", "wontDo", "number")}
@@ -61,6 +63,13 @@ const listed = (all: string[], most = 300) => ({
   documents: all.slice(0, most),
   ...(all.length > most && { more: `${all.length - most} more documents, deeper in the project, are not listed. You can read one by its path if another document or the person names it. Tell the person that you haven't seen the rest.` }),
 });
+
+/** The last review as it stands now. What the person did on the page never reaches the chat by itself. */
+function lastReview(store: Store, url: string) {
+  const now = view(store);
+  if (now.waiting || unsettled(store)) return { changed: "Something was changed or answered on the page, or a check has not finished. If the person asks about that, call check_changes with only the folder to get the advice as it is now." };
+  return { date: store.reviews().all.at(-1)?.date, advice: advised(now.advice), ask: asked(now.ask), stillOpen: now.unanswered.length, strategyDraft: drafted(now, url), page: url };
+}
 
 /** What the agent gets back from a check. Only the question that is asked now, because it passes on whatever it gets. */
 export function result(store: Store, url: string) {
@@ -211,12 +220,13 @@ export function serve(root?: string) {
       }),
       annotations: { ...SAFE, readOnlyHint: true },
     }, async (input, ctx) => {
-      const { store } = at(input.folder, ctx);
+      const session = at(input.folder, ctx);
+      const { store } = session;
       if (input.read) return text(input.read.length ? Object.fromEntries(input.read.map((name) => [name, store.readOut(name)])) : listed(store.documents()));
       const { from, to, idle, first, history, releases, commits } = store.period();
       const cantCheck = missing(app(ctx));
       return text({
-        ...(cantCheck && { cantCheck }), folder: store.root, strategy: view(store).strategy, business: store.context(), period: { from, to, ...(idle && { idle }), first, history, releases: releases.map((r) => ({ name: r.name, date: r.date, commits: r.commits.length, ...(r.small && { small: true }) })), commits: commits.length },
+        ...(cantCheck && { cantCheck }), folder: store.root, strategy: view(store).strategy, business: store.context(), ...(store.run() && store.current() && { lastReview: lastReview(store, (await session.serve()).url) }), period: { from, to, ...(idle && { idle }), first, history, releases: releases.map((r) => ({ name: r.name, date: r.date, commits: r.commits.length, ...(r.small && { small: true }) })), commits: commits.length },
         // Codex cuts a server's instructions short and other apps may not show them at all.
         ...(app(ctx) !== "claude-code" && { how: HOW }),
       });
