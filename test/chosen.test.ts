@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { check } from "../src/judge.ts";
 import { Store } from "../src/store.ts";
 import type { Draft, Line } from "../src/types.ts";
-import { keep, pastView, view } from "../src/view.ts";
+import { answerOf, keep, pastView, view } from "../src/view.ts";
 import { draft, fakeRunner, project } from "./helpers.ts";
 
 const guess = (text: string): Omit<Line, "id"> => ({ text, source: { kind: "guessed", note: "Most commits are about this." } });
@@ -69,6 +69,8 @@ test("work the founder says is something else doesn't serve the choice", async (
   assert.match(why(), /2 .*serve it/);
   s.judgeAnswer(view(s).changes[0].key, "upkeep", "cant_tell");
   assert.match(why(), /1 .*serves it/);
+  // The agent reads the founder's answer as well.
+  assert.deepEqual(view(s).changes.map(answerOf).sort(), ["nothing to check against", "upkeep"]);
 });
 
 test("work the checks can't place isn't called new", async () => {
