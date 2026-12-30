@@ -30,6 +30,8 @@ npm run eval:border # tries the hard cases, about twelve short runs
 npm run eval:words  # tries the wording check on made-up lines, fifteen short runs
 ```
 
+Put `TROPIS_AGENT=codex` in front of `npm run eval` or `npm run eval:border` to have Codex judge instead.
+
 ## Where things are
 
 | Path | What it is |

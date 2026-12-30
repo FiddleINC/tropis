@@ -1,11 +1,12 @@
 // node eval/run.ts                 judge with your own Claude Code, 120 short runs
+// TROPIS_AGENT=codex judges with your own Codex instead
 // EVAL_COMPANIES=3 limits it to the first three companies, 12 runs each
 // node eval/run.ts export <dir>    write every judging job to a file instead
 // node eval/run.ts report <dir>    score the answers found beside those files
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { claudeRunner } from "../src/agents.ts";
+import { runnerFor } from "../src/agents.ts";
 import { check, pendingJobs, prompt, schema, type Job, type Runner } from "../src/judge.ts";
 import { hash, Store } from "../src/store.ts";
 import { view } from "../src/view.ts";
@@ -51,7 +52,7 @@ if (mode === "export") {
 
 for (const [set, list] of Object.entries(sets)) {
   for (const { store } of list) {
-    const judge = mode === "report" ? fromFiles(set) : claudeRunner();
+    const judge = mode === "report" ? fromFiles(set) : runnerFor();
     // Only the fit of the changes is measured here.
     const runner: Runner = async (job) => (job.task === "fit" ? judge(job) : job.items.map((i) => ({ item: i.id, verdict: "cant_tell" as const })));
     await check(store, runner);

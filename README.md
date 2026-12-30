@@ -151,6 +151,7 @@ It changes nothing itself. Your strategy stays as it is until you change it.
 
 - What you leave open stays on the page under "Still open", because the advice has a gap there.
 - A question comes back only when it rests on something new, not because it is worded differently.
+- What you do on the page doesn't show up in your chat by itself. Say that you answered there, and your agent reads it again, with the new advice.
 - Your answer is saved with its date and used right away. If it changes your direction, Tropis drafts the change, and it enters your strategy only when you say yes.
 
 **It shows what has to be true for your plan to work.** Tropis names up to three assumptions that your strategy or your work rests on, and what is known about each:
@@ -231,7 +232,7 @@ If fewer than two agree, the answer is "Can't tell". High confidence means the a
 
 | Tool | What it does |
 |---|---|
-| `read_strategy` | Reads the saved strategy, whether you confirmed it, what is known about the business, and the period the next review covers. For an app that can't open files it also reads the project's documents and commit titles |
+| `read_strategy` | Reads the saved strategy, whether you confirmed it, what is known about the business, the advice of the last review as it is now, and the period the next review covers. For an app that can't open files it also reads the project's documents and commit titles |
 | `save_context` | Saves what is known about the business, with where each finding came from |
 | `save_strategy` | Saves a draft. It can't replace a strategy you confirmed or edited |
 | `check_changes` | Has the work of the period judged against the strategy, up to 30 changes |
