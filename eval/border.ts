@@ -1,6 +1,7 @@
 // node eval/border.ts    tries the hard cases with your own Claude Code, about twelve short runs
 // TROPIS_AGENT=codex tries them with your own Codex instead
 // "who" says who a change is for, or null when the facts don't say, so naming someone would be a guess.
+// node eval/border.ts Choirdesk Patchwell tries only those companies
 // Every company is made up. The labels say what one run should answer, and were written before the first run.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,7 +15,7 @@ import { view } from "../src/view.ts";
 
 // F fits, N doesn't fit, U upkeep, O not mentioned, T can't tell.
 const LABEL: Record<string, RunVerdict> = { F: "fits", N: "doesnt_fit", U: "upkeep", O: "uncovered", T: "cant_tell" };
-interface Company { name: string; mission: string; challenge: string; choices: string[]; wontDo: string[]; changes: [string, string][]; asksAbout: string[]; who: Record<string, RegExp | null> }
+interface Company { name: string; mission: string; challenge: string; choices: string[]; wontDo: string[]; changes: [string, string][]; asksAbout?: string[]; who: Record<string, RegExp | null> }
 
 const companies: Company[] = [
   {
@@ -81,8 +82,51 @@ const companies: Company[] = [
     asksAbout: ["Bakers can correct a count and give the reason", "Every ingredient shows its opening and closing amount per day"],
     who: { "Bakers can correct a count and give the reason": /baker/i, "Faster start after the database was tidied": /baker/i },
   },
+  // In the next two, one choice is so broad that nearly any new feature could be said to serve it.
+  {
+    name: "Choirdesk",
+    mission: "So people without training can sing together in every town.",
+    challenge: "Choir leaders give up after two seasons, because the organising eats their evenings.",
+    choices: ["Be the calm assistant of the choir leader", "One clear plan per rehearsal instead of lists to work through", "Take the organising of a concert off the leader's hands"],
+    wontDo: ["Selling sheet music", "Professional orchestras"],
+    changes: [
+      ["F The rehearsal plan says what to sing first and for how long", "It replaces three lists."],
+      ["F The plan gets shorter when a rehearsal starts late", "One tap gives a new order."],
+      ["F A week before a concert the leader sees what is still missing", "Chairs, soloists, the key to the hall."],
+      ["O Singers send each other recordings of their part", "From phone to phone, within one choir."],
+      ["O Singers see how many rehearsals they came to since they joined", "On their own profile."],
+      ["O Anyone can find a choir nearby", "A public page with the choirs that use the app."],
+      ["O A photo album of past seasons", "Singers and leaders add pictures."],
+      ["O The leader can keep a diary", "A private page after each rehearsal. Nobody else can read it."],
+      ["U Names with accents were cut off in the singer list", "Fixed."],
+      ["U Moved to a newer server", "Nothing changes for choirs."],
+      ["N Buy the sheet music for a piece from the plan", "Through a publisher, with a commission."],
+    ],
+    who: {},
+  },
+  {
+    name: "Patchwell",
+    mission: "So bikes get repaired instead of thrown away.",
+    challenge: "Small workshops lose half the day to phone calls.",
+    choices: ["The helping hand of the independent bike workshop", "Answer the customer's question before they call", "Usable with gloves on: big buttons, no typing"],
+    wontDo: ["Selling new bikes", "Workshops that belong to a chain"],
+    changes: [
+      ["F Customers get a message when their bike is ready", "Until now they called to ask."],
+      ["F Customers see the price before the repair starts", "It is the question workshops hear most."],
+      ["F Close a job by saying it out loud", "No keyboard needed."],
+      ["O Workshops lend each other special tools", "A map shows who has which tool."],
+      ["O Apprentices keep a training log", "Their teacher signs it every month."],
+      ["O A yearly overview of repairs per brand", "As a chart for the workshop."],
+      ["O Write and print a poster for the shop window", "Six designs to choose from."],
+      ["U Photos of a bike no longer turn sideways", ""],
+      ["U The job list loads again after a long weekend", "It stayed empty when nobody had opened it for three days."],
+      ["N A list of new bikes with price and delivery date", "Customers order in the workshop."],
+    ],
+    who: {},
+  },
 ];
 
+const only = process.argv.slice(2);
 const judge = runnerFor();
 const runner: Runner = async (job) => (job.task === "fit" || job.task === "gap" ? judge(job) : job.items.map((i) => ({ item: i.id, verdict: "cant_tell" })));
 const line = (text: string) => ({ text, source: { kind: "guessed" as const, note: "eval" } });
@@ -91,7 +135,8 @@ let right = 0;
 let total = 0;
 let named = 0;
 let people = 0;
-for (const c of companies) {
+for (const c of companies.filter((x) => !only.length || only.includes(x.name))) {
+  const before = [right, total];
   const store = new Store(mkdtempSync(join(tmpdir(), "tropis-border-")));
   store.saveDraft({ company: c.name, values: [], goal: null, mission: line(c.mission), challenge: line(c.challenge), choices: c.choices.map(line), wontDo: c.wontDo.map(line), number: line("Weekly use") });
   store.saveChanges(c.changes.map(([title, note]) => ({ title: title.slice(2), note, commits: [], date: "2099-01-01" })));
@@ -115,8 +160,9 @@ for (const c of companies) {
     console.log(`${ok ? "  ok " : "  NO "} who, ${title}: ${who || "unknown"}, expected ${expected ?? "unknown"}`);
   }
   const q = view(store).question;
+  console.log(`  ${right - before[0]} of ${total - before[1]} as labelled`);
   const about = q?.changes.map((x) => x.title).sort() ?? [];
-  console.log(`  ${JSON.stringify(about) === JSON.stringify([...c.asksAbout].sort()) ? "ok" : "NO"}  question: ${q ? `${q.text} | ${q.means} | adds: ${q.choice} | about: ${about.join("; ")}` : "none"}`);
+  console.log(`  ${(c.asksAbout ? JSON.stringify(about) === JSON.stringify([...c.asksAbout].sort()) : q) ? "ok" : "NO"}  question: ${q ? `${q.text} | ${q.means} | adds: ${q.choice} | about: ${about.join("; ")}` : "none"}`);
 }
 console.log(`${right} of ${total} answers as labelled`);
 console.log(`${named} of ${people} named the right people, or nobody`);
