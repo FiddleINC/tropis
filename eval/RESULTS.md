@@ -169,3 +169,29 @@ It showed two more faults, both fixed since: a first review now goes back from t
 - **First rules:** 19 drafts. Many were the mission with "every" in front, and a few named the product or worked in something the company won't do.
 - **Rules as they are now:** 24 drafts. Most name something a stranger could check, such as "No one who drives for a living pays tax on money they spent earning it".
 - **Still weak:** a few describe the product, two pairs say nearly the same, and one adds a detail nobody gave ("in our country"). The rules weren't tuned further, because the founder picks or changes a draft.
+
+## Codex as the judge, 2 January 2027
+
+Until now only Claude had been measured as the judge. Here Codex judged the same sets with the same rules, the way the tool really runs, on a signed-in computer. Codex answered with gpt-6.3-astra, reasoning off. Claude's two runs of the hard cases are from 29 December 2026.
+
+| Set | Claude | Codex |
+|---|---|---|
+| Hard cases judged as labelled, two runs each | 29 of 30, both times | 29 of 30, both times |
+| Named the right people, or nobody when the facts don't say | 7 of 8, both times | 5 of 8, both times |
+| Question about the expected changes | 3 of 3, both times | 3 of 3, both times |
+| `npm run eval`, the first three companies, once | 58 of 60 (26 December) | 58 of 60, and 52 of 53 with high confidence |
+| Another company's strategy, the same three companies | 38 of 39 "doesn't fit", 1 fits (26 December) | 38 of 39 "doesn't fit", 1 fits |
+
+**Codex's misses.** The new app icon was called upkeep instead of not mentioned, as with Claude. Codex twice named people where the facts don't say who a change is for. For the faster start in the bakery tool it said unknown, as Claude does. In the ordinary cases a required sign-in was "can't tell" instead of doesn't fit, and a new icon set was called upkeep, with high confidence, instead of can't tell.
+
+**On real work the two disagree.** Both judged the same 21 changes from this project's own history against the same draft strategy.
+
+| Answer | Claude | Codex |
+|---|---|---|
+| Fits | 10 | 19 |
+| Not mentioned | 8 | 0 |
+| Upkeep | 3 | 2 |
+
+They agree on 12 of 21. Everything Claude called "not mentioned" became "fits" with Codex, each time by all three runs. Codex put those changes under two broad lines of the strategy. So with Codex the question about work that the strategy doesn't mention had nothing to ask about.
+
+**Read this with care.** Nobody has labelled these 21 changes, so this shows that the judges differ, not which one is right. Claude's own runs were split on 4 of the 8. The made-up cases don't show the difference, because their unmentioned work is clearly unrelated to the strategy. A set with new work close to a broad line is missing. It was one project and one try.
